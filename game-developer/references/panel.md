@@ -1,18 +1,46 @@
 # Panel: the owner's local view of the game
 
-`scripts/panel.py` serves one page on 127.0.0.1 with five sections: Overview, Todo, Media, Performance, Launch. Standard library only, any game and any engine. Every value is read from the project on each request; a section with no data says so. The server binds no other address and does not accept another `Host`.
+`scripts/panel.py` serves one page on 127.0.0.1 with six sections: Overview, Final game, Todo, Media, Performance, Launch. Standard library only, any game and any engine. Every value is read from the project; a section with no data says so; nothing is invented. The server binds no other address and does not accept another `Host`.
 
 ## What it reads
 
 | Section | Source | How it is labelled |
 |---|---|---|
-| Tasks, Next, Done | `GAME_TASKS.md` rows, columns found by header name | `[/]` or `[~]` is running; an open row with a `docs/progress/` note is "inferred" |
+| Summary tiles | tasks, gates, `.git/logs/HEAD` (git is never run), watched file times | counts; "changed since the last commit" and "changed in 24 h" are file times |
+| Running now | `[/]`/`[~]` rows, plus open rows with a `docs/progress/` note | age = progress file change, "not a live signal" |
+| Needs a look | gates whose status is FAIL and not superseded (see "Superseded gates"), `[!]` rows, the newest lint JSON of each scene and root in `docs/lint` that still has `issues > 0` (or `status: FAIL`) | file and file time |
+| Today | done tasks, gates, images (grouped by prefix), commits, all changed since local midnight | "file changed" for tasks, gates and images |
+| Tasks, Next, Done | `GAME_TASKS.md` rows, columns found by header name (Fase/Track = track) | `[/]` or `[~]` is running; an open row with a `docs/progress/` note is "inferred" |
+| All tasks (table) | same rows | filter by state, track, text; sort; group by track with done/total |
+| Progress by track | the track column | done / total, running, blocked, to do |
 | Needs you | `[WAIT-USER]` or a note saying the owner picks or decides | inferred from registry notes |
-| Done times | changed time of the evidence or progress file | "file changed", never a completion time |
-| Gates, Decisions, Engine gaps | `docs/gates`, `DECISIONI.md`, `engine_issues:` lines | as written in the file |
-| Media | `screenshots`, `captures`, `docs/screens` | type guessed from file names, task inferred from progress notes |
+| Gates (table) | `docs/gates/*.md`: first word of `status:` (or `esito:`), `date:`, items under `risks:` | as written; "no status" when there is none; a FAIL replaced by a newer PASS keeps its row with the badge "FAIL, superseded by NAME" |
+| Decisions (table) | `DECISIONI.md`: `- ` lines or table rows that start with a date | date and source as written, newest first |
+| Final game | `GDD.md` (front matter + `##` sections, bullets and `key: value` lines), `DECISIONI.md` rows dated after the lock, `docs/design/*.md` (title + first line), `GAME_CONTEXT.md`, every task not done | badge "GDD" or "decision DATE"; a GDD line is "superseded" only when a later decision starts with the same label (`Timer: ...`); other decisions are grouped by that label when two or more share it |
+| Engine gaps | `engine_issues:` lines | as written |
+| Media | `screenshots`, `captures`, `docs/screens` (newest 2000 sent, total shown) | type guessed from file names, task inferred from progress notes |
 | Performance | `GPU x ms / CPU y ms` in gates and progress notes, bench JSON in `docs`, target from `GDD.md` | source file and its time; a warning when the CPU figure sits on a display refresh |
 | Launch | `launch/` and the installed `game-launch-strategist` skill | real state or "not started" |
+
+## Page behaviour
+
+- **Theme**: auto (follows `prefers-color-scheme`), light, dark; button in the sidebar, saved in the browser's `localStorage` (per port). Applied in `<head>` before the CSS, so no flash. All colour pairs pass WCAG AA in both themes; every state badge has an icon and a word, never colour alone (done ✓ green, running ◐ orange, to do ○ red, blocked ⚠ purple, built ◆ blue).
+- **Auto-update**: every 60 s the page asks `GET /api/sig`, a hash of file times and sizes (no file is opened). Only when it changed does it load `/api/state` (ETag, 304 when unchanged). A check that finds nothing moves the next one to 120 s; a change brings it back to 60 s. Never more often than once a minute. Pause and "Check now" in the sidebar; filters, scroll and theme survive an update.
+- **Notifications** (opt-in button, browser Notification API): only when a task becomes done or a gate becomes FAIL, compared with the previous state seen in that tab.
+- **Gallery**: Media has "By group" and "Gallery" views, filters by type, date, task and file prefix, lazy thumbnails, and a full-screen viewer (arrow keys, Esc).
+- **Source links**: gate titles, design docs and the decision log open as plain text through `GET /file?p=...`.
+
+## Routes
+
+| Route | What |
+|---|---|
+| `GET /` | the page (CSP: no outside request) |
+| `GET /api/state` | the whole state as JSON |
+| `GET /api/sig` | `{"signature"}` for the cheap poll |
+| `GET /img?p=` | an image inside a media folder |
+| `GET /file?p=` | read only, `text/plain` with `CSP: sandbox`; allow-list: `GDD.md`, `DECISIONI.md`, `GAME_CONTEXT.md`, `GAME_TASKS.md`, `.md` directly in `docs/gates`, `docs/progress`, `docs/design`, `.json` directly in `docs/lint` |
+| `GET /launch/STATUS.html`, `/launch/REPORT.html` | sandboxed launch pages |
+| `POST /api/command` | the only write: token + listening + a request the page offers |
 
 ## How the parent runs it
 
@@ -23,8 +51,23 @@ python scripts/panel.py --project PROJECT --heartbeat 600    # or every 30 s for
 python scripts/panel.py --project PROJECT --drain            # print the waiting commands, one JSON per line, and empty the queue
 ```
 
-- **Listening.** The buttons work only while `.gds/panel-listening` is younger than 2 minutes. Without a heartbeat the panel is view-only and says so. A long wait with no heartbeat also shows view-only, so start a bounded `--heartbeat SECONDS` before one.
+- **Listening.** The buttons work only while `.gds/panel-listening` is younger than 2 minutes. Without a heartbeat the panel is view-only and says so. A long wait with no heartbeat also shows view-only, so start a bounded `--heartbeat SECONDS` before one. The page notices a change of listening state at its next check (60-120 s).
 - **Drain at every step**, and before reporting to the owner.
 - **Commands.** `{"id", "ts", "type": "answer", "task", "question", "text"}` is the owner's answer: record it in `DECISIONI.md` and act on it. `{"id", "ts", "type": "market_check"}` asks for the market check of `game-launch-strategist`, which writes only in `launch/`.
-- **Nothing runs by itself.** The server never executes a command. It writes only `.gds/panel-commands.jsonl`, only while listening, and accepts only a question the registry currently asks or a market check that is actually available.
+- **Nothing runs by itself.** The server never executes a command. It writes only `.gds/panel-commands.jsonl`, only while listening, and accepts only a question the registry currently asks or a market check that is actually available. Every text from the project reaches the page as JSON and is escaped by one helper before the single render.
+- **Cost.** One state build on a project with 174 tasks, 177 gates, 210 progress notes and 1150 images takes about 0.2 s (file reads are cached by time and size); the signature about 0.02 s.
 - Add `.gds/` to the game's `.gitignore`.
+
+## Extending it
+
+A new reader goes in `panel.py` as a function of the project folder, joins `build_state`, and gets a fixture test in `scripts/tests/test_panel.py`. If it reads a new folder, add that folder to `signature()` too, or the page will not notice its changes.
+
+## Superseded gates
+
+A FAIL gate is left out of "Needs a look" and out of the FAIL counters (it is counted as "superseded" instead) when a newer PASS gate exists with the same key. It stays in the Gates table, still FAIL as written, with the badge "FAIL, superseded by NAME" and its own filter chip. The notification for a gate that becomes FAIL ignores superseded ones too.
+
+- **Key** (`gate_base` in `panel.py`): file name without `.md`, lower case, then the revision marks are taken off: a date (`-2026-10-31`, `_20261031`), the letter right after a number (`fix22b` and `08b-x` give `fix22`, `08-x`), then trailing `-b`, `-2` to `-9`, `-v2`, `-redo`, `-fix`, `-fixed`, `-rerun`, `-retry`, `-bis`, `-new`, repeatedly (`15-art-review-2` gives `15-art-review`). A name is never stripped to nothing or to digits only.
+- **Not linked**: zero-padded numbers (`checkpoint-04` and `checkpoint-05`), `-a` (so `plan-a` and `plan-b` differ: `plan-b` has key `plan`), any other different word (`perf` and `perf-audio`).
+- **Newer**: the `date:` written in the gate, else the day of the file time; the same day falls back to the file time. A PASS that is older is not a successor.
+- **Explicit link**: a line starting with `supersedes:` or `supera:` followed by gate names in a PASS gate replaces the named FAIL gates, whatever the names (still only if the PASS is newer).
+- Only PASS replaces a FAIL: a newer PARTIAL leaves the FAIL as an alert.

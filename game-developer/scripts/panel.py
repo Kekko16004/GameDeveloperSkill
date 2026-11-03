@@ -10,6 +10,7 @@ The server writes one file only, .gds/panel-commands.jsonl, and only while the p
 It never executes a command: the parent reads the queue and decides. See references/panel.md.
 """
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -30,6 +31,9 @@ MEDIA_ROOTS = ("screenshots", "captures", os.path.join("docs", "screens"))
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 LAUNCH_PAGES = ("STATUS.html", "REPORT.html")
 LAUNCH_SKILL = "game-launch-strategist"
+MEDIA_LIMIT = 2000      # newest images sent to the page; the total is reported
+LINT_MAX_BYTES = 1 << 20  # a lint JSON larger than this is skipped, not parsed
+DAY = 86400
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 TYPES = (  # guessed from file names; the page says so
     ("Weapons", r"wpn|weapon|gun|rifle|pistol|sword|grip|recoil"),
@@ -41,12 +45,27 @@ TYPES = (  # guessed from file names; the page says so
 )
 
 
+_CACHE, _CACHE_LOCK = {}, threading.Lock()
+
+
 def read(path):
+    """File text, cached by (mtime, size): the page polls every 15 s and most files do not change in between."""
     try:
+        st = os.stat(path)
+        key = (st.st_mtime_ns, st.st_size)
+        with _CACHE_LOCK:
+            hit = _CACHE.get(path)
+        if hit and hit[0] == key:
+            return hit[1]
         with open(path, encoding="utf-8", errors="replace") as f:
-            return f.read()
+            text = f.read()
     except OSError:
         return ""
+    with _CACHE_LOCK:
+        if len(_CACHE) > 5000:
+            _CACHE.clear()
+        _CACHE[path] = (key, text)
+    return text
 
 
 def mtime(path):
@@ -72,10 +91,11 @@ def day(t):
 
 def listing(folder):
     try:
-        names = os.listdir(folder)
+        with os.scandir(folder) as it:
+            names = sorted(e.name for e in it if e.is_file())
     except OSError:
         return []
-    return [(n, os.path.join(folder, n)) for n in sorted(names) if os.path.isfile(os.path.join(folder, n))]
+    return [(n, os.path.join(folder, n)) for n in names]
 
 
 def clip(text, size):
@@ -102,7 +122,8 @@ def parse_rows(text):
             cols = {}
             for i, c in enumerate(low):
                 for key, names in (("name", ("descri", "task", "name")), ("evidence", ("evidenz", "evidence")),
-                                   ("deps", ("dipend", "depend")), ("status", ("stato", "status")), ("note", ("note",))):
+                                   ("deps", ("dipend", "depend")), ("status", ("stato", "status")), ("note", ("note",)),
+                                   ("track", ("fase", "track", "phase"))):
                     if key not in cols and any(c.startswith(n) for n in names):
                         cols[key] = i
             continue
@@ -110,7 +131,7 @@ def parse_rows(text):
             continue
         get = lambda k: cells[cols[k]] if k in cols and cols[k] < len(cells) else ""
         rows.append({"id": cells[0][5:], "name": get("name"), "title": short_title(get("name")), "evidence": get("evidence"),
-                     "deps": get("deps"), "status": get("status"), "note": get("note")})
+                     "deps": get("deps"), "status": get("status"), "note": get("note"), "track": get("track")})
     return rows
 
 
@@ -127,15 +148,29 @@ def state_of(status):
     return "open"
 
 
+def task_of_stem(stem, task_ids):
+    """The longest task id written in a file name between - or _ separators (or at its ends), case-insensitive."""
+    lookup = task_ids if isinstance(task_ids, dict) else {i.lower(): i for i in task_ids}
+    parts, seps = re.split(r"[-_]", stem), re.findall(r"[-_]", stem)
+    best = None
+    for i in range(len(parts)):
+        cand = parts[i]
+        for j in range(i, len(parts)):
+            if j > i:
+                cand += seps[j - 1] + parts[j]
+            hit = lookup.get(cand.lower())
+            if hit and (best is None or len(hit) > len(best)):
+                best = hit
+    return best
+
+
 def progress_files(project, ids):
     """task id -> docs/progress files; a file belongs to the longest id its name starts with or contains."""
-    out, ordered = {}, sorted(ids, key=len, reverse=True)
+    out, lookup = {}, {i.lower(): i for i in ids}
     for name, path in listing(os.path.join(project, "docs", "progress")):
-        stem = os.path.splitext(name)[0]
-        for i in ordered:
-            if re.search(r"(^|[-_])" + re.escape(i) + r"([-_]|$)", stem, re.I):
-                out.setdefault(i, []).append(path)
-                break
+        i = task_of_stem(os.path.splitext(name)[0], lookup)
+        if i:
+            out.setdefault(i, []).append(path)
     return out
 
 
@@ -164,22 +199,62 @@ def tasks(project):
         if r["state"] == "done":
             done.append(dict(item, time=when(r["fileTime"]), t=r["fileTime"]))
         elif r["state"] == "active":
-            active.append(dict(item, detail="marked in the registry"))
+            pt = mtime(r["progress"]) if r["progress"] else 0
+            active.append(dict(item, detail="marked in the registry", pt=pt, time=when(pt), track=r["track"]))
         elif r["state"] == "blocked":
             blocked.append(dict(item, reason=r["note"] or "no reason in the registry"))
         elif r["state"] == "built":
             built.append(dict(item, detail=r["status"]))
         elif r["progress"]:
             line = re.search(r"^\**(?:status|stato)\**\s*:\s*(.+)$", read(r["progress"]), re.I | re.M)
-            inferred.append(dict(item, detail=(clip(line.group(1).strip(), 90) if line else ""), time=when(mtime(r["progress"]))))
+            pt = mtime(r["progress"])
+            inferred.append(dict(item, detail=(clip(line.group(1).strip(), 90) if line else ""), time=when(pt), pt=pt, track=r["track"]))
         else:
             nxt.append(dict(item, waits=r["waits"]))
     nxt.sort(key=lambda x: bool(x["waits"]))  # stable: ready first, each part in registry order
     done.sort(key=lambda x: -x["t"])
     for d in done:
         del d["t"]
+    need_ids = {n["task"] for n in needs}
+    table = [{"id": r["id"], "title": r["title"], "track": clip(r["track"], 24), "state": "inferred" if r["state"] == "open" and r["progress"] else r["state"],
+              "status": clip(r["status"], 40), "waits": r["waits"], "needsYou": r["id"] in need_ids, "time": when(r["fileTime"]), "t": r["fileTime"],
+              "note": clip(r["note"], 160)} for r in rows]
     return {"exists": bool(rows), "total": len(rows), "done": done, "active": active, "inferred": inferred, "blocked": blocked,
-            "built": built, "next": nxt, "needs": needs, "open": sum(1 for r in rows if r["state"] in ("open", "active", "blocked"))}
+            "built": built, "next": nxt, "needs": needs, "open": sum(1 for r in rows if r["state"] in ("open", "active", "blocked")),
+            "rows": table, "ids": sorted(ids)}
+
+
+VERDICTS = ("PASS", "FAIL", "PARTIAL")
+
+
+def verdict_of(status):
+    """PASS, FAIL, PARTIAL, or "other" for anything else written in the status line."""
+    word = {"PARZIALE": "PARTIAL", "FALLITO": "FAIL", "SUPERATO": "PASS"}.get(status.upper(), status.upper())
+    return word if word in VERDICTS else ("other" if word else "")
+
+
+def risks_of(text):
+    """Items of a `risks:` block (YAML-like list under the key, or inline value); "none" and [] count as zero."""
+    out = []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^\**(?:risks?|rischi)\**\s*:\s*(.*)$", line, re.I)
+        if not m:
+            continue
+        inline = m.group(1).strip().strip("`")
+        if inline and inline.lower() not in ("[]", "none", "nessuno", "-", "n/a"):
+            out.append(inline)
+        for nxt in lines[i + 1:]:
+            item = re.match(r"^\s+-\s+(.+)$|^-\s+(.+)$", nxt)
+            if not item:
+                if nxt.strip() and not nxt.startswith((" ", "	")):
+                    break
+                continue
+            value = (item.group(1) or item.group(2)).strip().strip('"')
+            if value.lower() not in ("none", "nessuno", "[]"):
+                out.append(value)
+        break
+    return out
 
 
 def gates(project):
@@ -188,17 +263,116 @@ def gates(project):
         if not name.endswith(".md"):
             continue
         text = read(path)
-        status = re.search(r"^\**status\**\s*:\s*`?([A-Za-z_-]+)", text, re.I | re.M)
-        title = re.search(r"^#\s+(.+)$", text, re.M)
-        out.append({"name": name, "title": title.group(1) if title else name, "status": status.group(1) if status else "",
-                    "t": mtime(path), "time": when(mtime(path))})
+        status = re.search(r"^\**status\**\s*:\s*[`*]*([A-Za-z_-]+)", text, re.I | re.M)
+        if not status:
+            status = re.search(r"^\**(?:esito|verdict)\**\s*:?\**\s*:?\s*[`*]*([A-Za-z_-]+)", text, re.I | re.M)
+        title = re.search(r"^#\s+(.+)$", text, re.M) or re.search(r"^title\s*:\s*(.+)$", text, re.M)
+        date = re.search(r"^\**(?:date|data)\**\s*:\s*`?(\d{4}-\d{2}-\d{2})", text, re.I | re.M)
+        raw = status.group(1) if status else ""
+        risks = risks_of(text)
+        t = mtime(path)
+        out.append({"name": name, "declares": declared_superseded(text), "title": clip(title.group(1).strip(), 120) if title else name, "status": raw, "verdict": verdict_of(raw),
+                    "date": date.group(1) if date else "", "risks": len(risks), "risk": clip(risks[0], 160) if risks else "",
+                    "t": t, "time": when(t)})
+    mark_superseded(out)
+    for g in out:
+        del g["declares"]
     out.sort(key=lambda g: -g["t"])
     return out
 
 
+# A FAIL gate is "superseded" when a newer PASS gate with the same key, or one that says so, exists.
+# The key is the file name without .md, lower case, with the revision marks taken off (see gate_base):
+#   a date ("-2026-10-31", "_20261031"), a letter right after a number ("fix22b", "08b-x"),
+#   a trailing "-b", "-2".."-9", "-v2", "-redo", "-fix", "-fixed", "-rerun", "-retry", "-bis", "-new".
+# A plain number needs a separator and is 2..9, so that checkpoint-04 and checkpoint-05 (zero padded,
+# different checkpoints) never look alike; "-a" is not a revision mark, so plan-a and plan-b differ.
+REVISION_TAIL = re.compile(r"[-_.](?:v\d+|[2-9]|b|redo|fix|fixed|rerun|retry|bis|new)$")
+DATE_IN_NAME = re.compile(r"[-_.]?(?:\d{4}-\d{2}-\d{2}|\d{4}\d{2}\d{2})(?=$|[-_.])")
+SUPERSEDES = re.compile(r"^\W*(?:supersedes|supersede|supera)\W*\s*:\s*(.+)$", re.I | re.M)
+
+
+def gate_stem(name):
+    return re.sub(r"\.md$", "", os.path.basename(name.strip().strip("`'\" "))).lower()
+
+
+def gate_base(name):
+    """The gate key: stem without date, without the letter right after a number ("fix22b" -> "fix22") and without trailing revision marks."""
+    base = gate_stem(name)
+    stripped = DATE_IN_NAME.sub("", base)
+    if re.search(r"[a-z]", stripped):  # never strip a name down to nothing or to digits
+        base = stripped
+    base = re.sub(r"(?<=\d)[a-z](?=$|[-_.])", "", base)
+    prev = None
+    while prev != base:
+        prev = base
+        stripped = REVISION_TAIL.sub("", base)
+        if re.search(r"[a-z]", stripped):
+            base = stripped
+    return base
+
+
+def declared_superseded(text):
+    """Gate names listed on a `supersedes:` / `supera:` line (comma, space or bracket separated)."""
+    names = set()
+    for m in SUPERSEDES.finditer(text):
+        for part in re.split(r"[,;\s\[\]()]+", m.group(1)):
+            if part.strip("`'\"*"):
+                names.add(gate_stem(part))
+    return names
+
+
+def gate_when(g):
+    """(day, file time): the date written in the gate if there is one, else the day of its file time; the file time breaks ties."""
+    return (g["date"] or time.strftime("%Y-%m-%d", time.localtime(g["t"])), g["t"])
+
+
+def newer_gate(a, b):
+    """True when gate a is more recent than b: by the date written in the gate (file time day when none), then by file time."""
+    return gate_when(a) > gate_when(b)
+
+
+def mark_superseded(items):
+    """Set supersededBy (the PASS gate's name, without .md) on each FAIL gate that a newer PASS gate replaces."""
+    for g in items:
+        g["supersededBy"] = ""
+        if g["verdict"] != "FAIL":
+            continue
+        stem = gate_stem(g["name"])
+        base = gate_base(g["name"])
+        best = None
+        for other in items:
+            if other is g or other["verdict"] != "PASS" or not newer_gate(other, g):
+                continue
+            if stem in other["declares"] or gate_base(other["name"]) == base:
+                if best is None or newer_gate(other, best):
+                    best = other
+        if best:
+            g["supersededBy"] = gate_stem(best["name"])
+
+
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def decision_rows(project):
+    """DECISIONI.md as {date, text, source}: bullet lines or table rows that start with a date. Newest first."""
+    rows = []
+    for line in read(os.path.join(project, "DECISIONI.md")).splitlines():
+        if line.startswith("- "):
+            text = line[2:].strip()
+            d = DATE.match(text)
+            rows.append({"date": d.group(0) if d else "", "text": clip(text, 600), "source": ""})
+        elif line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) >= 2 and DATE.fullmatch(cells[0]):
+                rows.append({"date": cells[0], "text": clip(cells[1], 600), "source": clip(" | ".join(cells[2:]), 160)})
+    rows.reverse()  # appended in time order: the last line is the newest
+    rows.sort(key=lambda r: r["date"], reverse=True)  # stable, so same-day lines keep file order
+    return rows
+
+
 def decisions(project):
-    lines = [l[2:].strip() for l in read(os.path.join(project, "DECISIONI.md")).splitlines() if l.startswith("- ")]
-    return lines[::-1]
+    return [r["text"] for r in decision_rows(project)]
 
 
 def engine_gaps(project):
@@ -215,17 +389,28 @@ def engine_gaps(project):
 # ---------------------------------------------------------------- media
 
 def media_index(project):
+    """(relative path, mtime, name) of every image under the media roots. One scandir pass; only links get a realpath check."""
     files = []
     for root in MEDIA_ROOTS:
-        base = os.path.join(project, root)
         real = media_root(project, root)
         if not real:
             continue
-        for folder, _, names in os.walk(base):
-            for n in names:
-                p = os.path.join(folder, n)
-                if n.lower().endswith(IMAGE_EXT) and inside(p, real):
-                    files.append((os.path.relpath(p, project).replace(os.sep, "/"), mtime(p), n))
+        stack = [os.path.join(project, root)]
+        while stack:
+            try:
+                it = os.scandir(stack.pop())
+            except OSError:
+                continue
+            with it:
+                for e in it:
+                    try:
+                        if e.is_dir():
+                            if inside(e.path, real):  # a link or junction out of the project is skipped
+                                stack.append(e.path)
+                        elif e.name.lower().endswith(IMAGE_EXT) and e.is_file() and (not e.is_symlink() or inside(e.path, real)):
+                            files.append((os.path.relpath(e.path, project).replace(os.sep, "/"), e.stat().st_mtime, e.name))
+                    except OSError:
+                        continue
     return files
 
 
@@ -252,7 +437,13 @@ def kind_of(name):
 
 def media(project, task_ids):
     files = media_index(project)
-    docs = [(n, read(p), mtime(p)) for n, p in listing(os.path.join(project, "docs", "progress")) if n.endswith(".md")]
+    # Progress notes that belong to a task, newest first: an image prefix goes to the newest note that names it.
+    docs, lookup = [], {i.lower(): i for i in task_ids}
+    for n, p in listing(os.path.join(project, "docs", "progress")):
+        task = task_of_stem(os.path.splitext(n)[0], lookup) if n.endswith(".md") else None
+        if task:
+            docs.append((read(p), mtime(p), task))
+    docs.sort(key=lambda d: -d[1])
     groups, attribution = {}, {}
     items = []
     for rel, t, name in files:
@@ -267,7 +458,7 @@ def media(project, task_ids):
             task = literal.group(1)
         else:
             if prefix not in attribution:
-                attribution[prefix] = doc_task(prefix, docs, task_ids)
+                attribution[prefix] = doc_task(prefix, docs)
             task = attribution[prefix]
         items.append({"p": rel, "name": name, "caption": rest.replace("-", " ").replace("_", " "), "group": prefix, "task": task,
                       "kind": kind_of(rel), "t": t, "time": when(t), "day": day(t), "key": rest.lower()})
@@ -277,22 +468,19 @@ def media(project, task_ids):
     items.sort(key=lambda i: (-i["t"], i["name"]))
     for g in groups.values():
         g["time"] = when(g["t"])
-    return {"items": items, "groups": sorted(groups.values(), key=lambda g: -g["t"])}
+    return {"items": items[:MEDIA_LIMIT], "total": len(items), "groups": sorted(groups.values(), key=lambda g: -g["t"])}
 
 
-def doc_task(prefix, docs, task_ids):
+def doc_task(prefix, docs):
     """The task whose newest progress note names this file prefix ("wpn-..."); inferred, the page says so."""
     if len(prefix) < 3:
         return None
+    needle = prefix + "-"
     pattern = re.compile(r"(?<![\w-])" + re.escape(prefix) + r"-")
-    best, best_t = None, 0
-    for name, text, t in docs:
-        if t > best_t and pattern.search(text):
-            stem = os.path.splitext(name)[0]
-            found = [i for i in task_ids if re.search(r"(^|[-_])" + re.escape(i) + r"([-_]|$)", stem, re.I)]
-            if found:
-                best, best_t = max(found, key=len), t
-    return best
+    for text, _, task in docs:  # newest first
+        if needle in text and pattern.search(text):
+            return task
+    return None
 
 
 # ---------------------------------------------------------------- performance
@@ -349,6 +537,324 @@ def performance(project):
     return out
 
 
+# ---------------------------------------------------------------- lint, recent changes, git
+
+LINT_FAMILY_COUNTS = ("missing", "placeholderMismatch", "duplicates", "overMaxChars", "errors", "orphans")
+LINT_NOT_ISSUES = {"issues", "checkedObjects", "keys", "pieces", "props", "moving", "targets", "plates", "interact",
+                   "staticColliders", "spawns", "literalsInUi"}
+
+
+def lint_family(name, data):
+    if "checkedObjects" in data:
+        return "scene-lint"
+    if "rules" in data:
+        return "placement"
+    return re.sub(r"^(checkpoint-\d+-|\d+[a-z]?-|fix\d*-)", "", name[:-5])
+
+
+def lint_alerts(project):
+    """Newest lint/audit JSON of each scene and root in docs/lint that still reports issues, or a JSON with status FAIL."""
+    newest = {}
+    for name, path in listing(os.path.join(project, "docs", "lint")):
+        if not name.endswith(".json"):
+            continue
+        try:
+            if os.path.getsize(path) > LINT_MAX_BYTES:
+                continue
+            data = json.loads(read(path))
+            if isinstance(data, str):  # some tools write the JSON as a quoted string
+                data = json.loads(data)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        key = (lint_family(name, data), str(data.get("scene", "")), str(data.get("root", "")))
+        t = mtime(path)
+        if key not in newest or t > newest[key][0]:
+            newest[key] = (t, name, data)
+    out = []
+    for (family, scene, root), (t, name, data) in newest.items():
+        issues = data.get("issues")
+        counts = {k: v for k, v in data.items()
+                  if k not in LINT_NOT_ISSUES and isinstance(v, int) and not isinstance(v, bool) and v > 0}
+        if family not in ("scene-lint", "placement"):
+            counts = {k: v for k, v in counts.items() if k in LINT_FAMILY_COUNTS}
+        failed = str(data.get("status", "")).upper() == "FAIL"
+        has_issues = isinstance(issues, int) and not isinstance(issues, bool) and issues > 0
+        if not (has_issues or failed or (counts and family not in ("scene-lint", "placement"))):
+            continue
+        detail = ", ".join("%s %d" % kv for kv in sorted(counts.items(), key=lambda kv: -kv[1])[:3])
+        out.append({"file": "docs/lint/" + name, "scene": scene, "root": root, "issues": issues if has_issues else sum(counts.values()),
+                    "status": "FAIL" if failed else "", "detail": detail, "t": t, "time": when(t)})
+    out.sort(key=lambda a: -a["t"])
+    return out
+
+
+def watched_files(project, media_items):
+    """(relative path, area, mtime) of the files the panel reads: gates, progress, lint, registry, images."""
+    found = []
+    for folder in ("gates", "progress", "lint"):
+        for n, p in listing(os.path.join(project, "docs", folder)):
+            found.append(("docs/%s/%s" % (folder, n), folder, mtime(p)))
+    for n in ("GAME_TASKS.md", "DECISIONI.md", "GDD.md"):
+        t = mtime(os.path.join(project, n))
+        if t:
+            found.append((n, "registry", t))
+    found.extend((i["p"], "media", i["t"]) for i in media_items)
+    return found
+
+
+def recent_changes(files, now=None):
+    """Files changed in the last 24 hours. File times only: an edit is not a finished task."""
+    now = now or time.time()
+    fresh = sorted((f for f in files if f[2] and now - f[2] < DAY), key=lambda f: -f[2])
+    counts = {}
+    for _, area, _ in fresh:
+        counts[area] = counts.get(area, 0) + 1
+    return {"counts": counts, "total": len(fresh), "files": [{"file": f, "area": a, "time": when(t)} for f, a, t in fresh[:14]]}
+
+
+def git_dir(project):
+    path = os.path.join(project, ".git")
+    if os.path.isfile(path):  # worktree or submodule: "gitdir: PATH"
+        m = re.match(r"gitdir:\s*(.+)", read(path).strip())
+        return os.path.join(project, m.group(1).strip()) if m else None
+    return path if os.path.isdir(path) else None
+
+
+def git_log(gd, size=65536):
+    """HEAD moves from the end of .git/logs/HEAD, oldest first: {hash, author, t, message, commit}. Git itself is never run."""
+    try:
+        with open(os.path.join(gd, "logs", "HEAD"), "rb") as f:
+            f.seek(0, os.SEEK_END)
+            start = max(0, f.tell() - size)
+            f.seek(start)
+            lines = f.read().decode("utf-8", "replace").splitlines()[1 if start else 0:]  # the first line may be cut
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        m = re.match(r"^[0-9a-f]+ ([0-9a-f]{7,64}) (.*?) <[^>]*> (\d+) [+-]\d{4}\t(.*)$", line)
+        if m:
+            out.append({"hash": m.group(1)[:7], "author": m.group(2), "t": int(m.group(3)), "commit": m.group(4).startswith("commit"),
+                        "message": clip(re.sub(r"^commit(?: \([^)]*\))?: ", "", m.group(4)), 110)})
+    return out
+
+
+def git_info(project, files, log=None):
+    """Last HEAD move from .git/logs/HEAD (git itself is never run) and the watched files changed after it."""
+    gd = git_dir(project)
+    if not gd:
+        return None
+    head = read(os.path.join(gd, "HEAD")).strip()
+    branch = head[16:] if head.startswith("ref: refs/heads/") else ""
+    log = git_log(gd) if log is None else log
+    if not log:
+        return {"branch": branch, "hash": "", "message": "", "author": "", "time": "", "changedAfter": None, "changedFiles": []}
+    last = log[-1]
+    after = sorted((f for f in files if f[2] > last["t"]), key=lambda f: -f[2])
+    return {"branch": branch, "hash": last["hash"], "author": last["author"], "message": last["message"], "time": when(last["t"]),
+            "changedAfter": len(after), "changedFiles": [f[0] for f in after[:6]]}
+
+
+# ---------------------------------------------------------------- today
+
+def midnight(now=None):
+    a = time.localtime(now or time.time())
+    return time.mktime((a.tm_year, a.tm_mon, a.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def timeline(task_rows, gate_list, media_items, log, now=None):
+    """Today's events, newest first: tasks done (evidence file changed), gates, images grouped by prefix, commits."""
+    start = midnight(now)
+    ev = []
+    for r in task_rows:
+        if r["state"] == "done" and r["t"] >= start:
+            ev.append({"t": r["t"], "kind": "task", "text": r["title"], "ref": r["id"], "label": "file changed"})
+    for g in gate_list:
+        if g["t"] >= start:
+            ev.append({"t": g["t"], "kind": "gate", "text": g["title"], "ref": g["name"], "verdict": g["verdict"], "status": g["status"],
+                       "supersededBy": g["supersededBy"], "label": "file changed"})
+    shots = {}
+    for i in media_items:
+        if i["t"] >= start:
+            s = shots.setdefault(i["group"], {"t": 0, "n": 0, "p": i["p"], "pt": i["t"]})
+            s["n"] += 1
+            if i["t"] > s["t"]:
+                s["t"], s["p"], s["pt"] = i["t"], i["p"], i["t"]
+    for prefix, s in shots.items():
+        ev.append({"t": s["t"], "kind": "media", "text": prefix, "ref": s["p"], "n": s["n"], "pt": s["pt"], "label": "file changed"})
+    for c in log:
+        if c["t"] >= start:
+            ev.append({"t": c["t"], "kind": "commit" if c["commit"] else "git", "text": c["message"], "ref": c["hash"], "label": ""})
+    ev.sort(key=lambda e: -e["t"])
+    for e in ev:
+        e["time"] = time.strftime("%H:%M", time.localtime(e["t"]))
+    return ev[:80]
+
+
+# ---------------------------------------------------------------- final game (GDD + later decisions)
+
+def front_matter(text):
+    meta, body = {}, text
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end > 0:
+            for line in text[3:end].splitlines():
+                m = re.match(r"^([A-Za-z_][\w-]*)\s*:\s*(.+)$", line.strip())
+                if m:
+                    meta[m.group(1).lower()] = m.group(2).strip().strip('"')
+            body = text[end + 4:]
+    return meta, body
+
+
+def norm_key(key):
+    return re.sub(r"\s+", " ", re.sub(r"\(.*?\)|[*`_]", "", key)).strip().lower()
+
+
+def md_outline(text, max_items=60):
+    """Sections (## and ###) of a markdown file with their bullet or `key: value` lines, as written (clipped, never rewritten)."""
+    meta, body = front_matter(text)
+    title, top, sections, cur = "", [], [], None
+    for line in body.splitlines():
+        if line.startswith("# ") and not title:
+            title = line[2:].strip()
+            continue
+        h = re.match(r"^(#{2,3})\s+(.+)$", line)
+        if h:
+            cur = {"title": h.group(2).strip(), "level": len(h.group(1)), "items": []}
+            sections.append(cur)
+            continue
+        item = None
+        b = re.match(r"^[-*]\s+(.+)$", line)
+        kv = re.match(r"^([A-Za-z][\w .+/-]{0,30}):\s+(.+)$", line)
+        if b:
+            raw = b.group(1).strip()
+            m = re.match(r"^\*\*(.+?)\*\*\s*:?\s*(.*)$", raw) or re.match(r"^([A-Za-z][\w .+/-]{0,30}):\s+(.+)$", raw)
+            item = {"key": m.group(1).strip().rstrip(":"), "text": clip(m.group(2).strip(), 420)} if m else {"key": "", "text": clip(raw, 420)}
+        elif kv and not line.startswith("|"):
+            item = {"key": kv.group(1).strip(), "text": clip(kv.group(2).strip(), 420)}
+        if item:
+            item["text"] = item["text"].replace("**", "")  # bold markers only; the words stay as written
+            target = cur["items"] if cur else top
+            if len(target) < max_items:
+                target.append(item)
+    return {"meta": meta, "title": title, "top": top, "sections": sections}
+
+
+def decision_key(text):
+    """The label before the first colon ("Timer: ..."), when it is short enough to be a label and not a sentence."""
+    m = re.match(r"^([^:=;,]{1,40}):\s", text)
+    if not m or re.search(r"https?$", m.group(1)):
+        return ""
+    key = norm_key(m.group(1))
+    return key if 0 < len(key.split()) <= 4 else ""
+
+
+def final_game(project, task_rows, dec_rows):
+    gdd_text = read(os.path.join(project, "GDD.md"))
+    gdd = md_outline(gdd_text) if gdd_text else None
+    locked = ""
+    if gdd:
+        m = DATE.search(gdd["meta"].get("locked", "")) or DATE.search(gdd["title"])
+        locked = m.group(0) if m else ""
+    later = [d for d in dec_rows if d["date"] and (not locked or d["date"] > locked)]
+    keys = {}
+    if gdd:
+        for sec in [{"items": gdd["top"]}] + gdd["sections"]:
+            for it in sec["items"]:
+                if it["key"]:
+                    keys.setdefault(norm_key(it["key"]), []).append(it)
+    themes, linked = {}, 0
+    for d in later:  # newest first
+        k = decision_key(d["text"])
+        if k and k in keys:
+            linked += 1
+            for it in keys[k]:
+                it.setdefault("supersededBy", []).append(d)
+            continue
+        theme = k.split(" ")[0].capitalize() if k else ""
+        themes.setdefault(theme, []).append(d)
+    groups = sorted(([t, ds] for t, ds in themes.items() if t), key=lambda g: (-len(g[1]), g[0]))
+    groups = [{"theme": t, "items": ds} for t, ds in groups if len(ds) > 1]
+    grouped = {id(d) for g in groups for d in g["items"]}
+    rest = [d for d in later if id(d) not in grouped and not (decision_key(d["text"]) in keys)]
+    ctx_text = read(os.path.join(project, "GAME_CONTEXT.md"))
+    designs = []
+    for name, path in listing(os.path.join(project, "docs", "design")):
+        if name.endswith(".md"):
+            lines = [l.strip() for l in read(path).splitlines() if l.strip()]
+            head = next((l[2:].strip() for l in lines if l.startswith("# ")), name)
+            first = next((l for l in lines if not l.startswith("#")), "")
+            designs.append({"file": "docs/design/" + name, "title": clip(head, 140), "first": clip(first, 260), "time": when(mtime(path))})
+    open_rows = [{"id": r["id"], "title": r["title"], "track": r["track"], "state": r["state"]} for r in task_rows if r["state"] != "done"]
+    return {"gdd": gdd, "locked": locked, "later": len(later), "linked": linked, "groups": groups, "rest": rest,
+            "context": md_outline(ctx_text, 12) if ctx_text else None, "designs": designs, "openTasks": open_rows}
+
+
+# ---------------------------------------------------------------- change signature (cheap poll)
+
+SIG_FILES = ("GAME_TASKS.md", "DECISIONI.md", "GDD.md", "GAME_CONTEXT.md")
+
+
+def signature(project):
+    """A hash of (path, mtime, size) of everything the state reads, plus the listening flag and the date.
+    Only stats, no file is opened: the page polls this and asks for the full state only when it changes."""
+    h = hashlib.sha1(time.strftime("%Y-%m-%d").encode())
+    h.update(b"L1" if listening(project) else b"L0")
+    real_project = os.path.realpath(project)
+
+    def add(path):
+        try:
+            st = os.stat(path)
+            h.update(("%s|%d|%d\n" % (path, st.st_mtime_ns, st.st_size)).encode("utf-8", "replace"))
+        except OSError:
+            pass
+
+    for n in SIG_FILES + (QUEUE,):
+        add(os.path.join(project, n))
+    gd = git_dir(project)
+    if gd:
+        add(os.path.join(gd, "logs", "HEAD"))
+    for root in ("docs", "launch") + MEDIA_ROOTS[:2]:
+        stack = [os.path.join(project, root)]
+        while stack:
+            try:
+                it = os.scandir(stack.pop())
+            except OSError:
+                continue
+            with it:
+                for e in sorted(it, key=lambda e: e.name):
+                    try:
+                        if e.is_dir():
+                            if inside(e.path, real_project):
+                                stack.append(e.path)
+                        else:
+                            st = e.stat()
+                            h.update(("%s|%d|%d\n" % (e.path, st.st_mtime_ns, st.st_size)).encode("utf-8", "replace"))
+                    except OSError:
+                        continue
+    return h.hexdigest()[:20]
+
+
+# ---------------------------------------------------------------- source files (read only, allow-list)
+
+SOURCE_TOP = ("GDD.md", "DECISIONI.md", "GAME_CONTEXT.md", "GAME_TASKS.md")
+SOURCE_DIRS = {"docs/gates": (".md",), "docs/progress": (".md",), "docs/design": (".md",), "docs/lint": (".json",)}
+
+
+def source_path(project, rel):
+    """The file behind a source link, or None: a top-level registry file, or a .md/.json directly inside an allowed docs folder."""
+    if not isinstance(rel, str) or "\\" in rel or rel.startswith("/") or ".." in rel.split("/"):
+        return None
+    folder, _, name = rel.rpartition("/")
+    if not ((not folder and name in SOURCE_TOP) or (folder in SOURCE_DIRS and name.lower().endswith(SOURCE_DIRS[folder]))):
+        return None
+    path = os.path.join(project, *rel.split("/"))
+    real = os.path.realpath(project)
+    return path if os.path.isfile(path) and inside(path, real) else None
+
+
 # ---------------------------------------------------------------- launch
 
 def launch_skill_installed():
@@ -362,7 +868,7 @@ def launch_skill_installed():
 def launch(project):
     base = os.path.join(project, "launch")
     out = {"exists": os.path.isdir(base), "skillInstalled": launch_skill_installed(), "steps": [], "pages": [], "headline": "", "decisions": []}
-    out["decisions"] = [d for d in decisions(project) if re.search(r"\b(launch|lancio|store|steam|itch|private)\b", d, re.I)][-2:]
+    out["decisions"] = [d for d in decisions(project) if re.search(r"\b(launch|lancio|store|steam|itch|private)\b", d, re.I)][:2]  # newest first
     if not out["exists"]:
         return out
     status = read(os.path.join(base, "STATUS.md")).splitlines()
@@ -465,13 +971,24 @@ def validate_command(project, body):
 
 def build_state(project):
     t = tasks(project)
-    m = media(project, {r["id"] for r in parse_rows(read(os.path.join(project, "GAME_TASKS.md")))})
-    recent = [(mtime(p), n) for folder in ("progress", "gates") for n, p in listing(os.path.join(project, "docs", folder))]
-    recent.append((mtime(os.path.join(project, "GAME_TASKS.md")), "GAME_TASKS.md"))
+    m = media(project, set(t["ids"]))
+    files = watched_files(project, m["items"])
+    recent = [(f[2], os.path.basename(f[0])) for f in files if f[1] in ("progress", "gates") or f[0] == "GAME_TASKS.md"]
     recent.extend((i["t"], i["name"]) for i in m["items"][:1])
     last = max(recent, default=(0, ""))
     g = gates(project)
-    return {"project": os.path.basename(os.path.abspath(project)), "tasks": t, "gates": g, "decisions": decisions(project),
+    # a FAIL replaced by a newer PASS is counted apart, not among the FAIL
+    verdicts = {v: sum(1 for x in g if x["verdict"] == v and not x["supersededBy"]) for v in VERDICTS + ("other",)}
+    summary = {"total": t["total"], "done": len(t["done"]), "running": len(t["active"]), "inferred": len(t["inferred"]),
+               "blocked": len(t["blocked"]), "needs": len(t["needs"]), "built": len(t["built"]), "open": t["open"],
+               "gates": len(g), "verdicts": verdicts, "superseded": sum(1 for x in g if x["supersededBy"])}
+    dec = decision_rows(project)
+    gd = git_dir(project)
+    log = git_log(gd) if gd else []
+    return {"project": os.path.basename(os.path.abspath(project)), "tasks": t, "gates": g, "decisions": [d["text"] for d in dec],
+            "decisionRows": dec, "summary": summary, "lint": lint_alerts(project), "changes": recent_changes(files),
+            "git": git_info(project, files, log), "today": timeline(t["rows"], g, m["items"], log),
+            "finalGame": final_game(project, t["rows"], dec), "signature": signature(project),
             "engineGaps": engine_gaps(project), "media": m, "performance": performance(project), "launch": launch(project),
             "listening": listening(project), "pending": pending(project),
             "lastActivity": {"time": when(last[0]), "file": last[1]} if last[0] else None}
@@ -493,7 +1010,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", (extra or {}).pop("Cache-Control", "no-store"))
         self.send_header("X-Content-Type-Options", "nosniff")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
@@ -514,9 +1031,23 @@ class Handler(BaseHTTPRequestHandler):
             csp = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'"
             return self.send(200, page, "text/html; charset=utf-8", {"Content-Security-Policy": csp})
         if url.path == "/api/state":
-            return self.send(200, json.dumps(build_state(self.project)).encode())
+            # Polled every few seconds: an unchanged state answers 304 with no body (the browser revalidates by ETag).
+            body = json.dumps(build_state(self.project)).encode()
+            tag = '"%s"' % hashlib.sha1(body).hexdigest()[:20]
+            if self.headers.get("If-None-Match") == tag:
+                return self.send(304, b"", extra={"ETag": tag, "Cache-Control": "no-cache"})
+            return self.send(200, body, extra={"ETag": tag, "Cache-Control": "no-cache"})
+        if url.path == "/api/sig":
+            # The cheap poll: file times and sizes only. The page asks for /api/state when this changes.
+            return self.send(200, json.dumps({"signature": signature(self.project)}).encode())
         if url.path == "/img":
             return self.image(parse_qs(url.query).get("p", [""])[0])
+        if url.path == "/file":
+            path = source_path(self.project, parse_qs(url.query).get("p", [""])[0])
+            if path:
+                # Read only, shown as plain text in a sandbox: a file cannot run anything in the panel's origin.
+                with open(path, "rb") as f:
+                    return self.send(200, f.read(), "text/plain; charset=utf-8", {"Content-Security-Policy": "sandbox"})
         if url.path.startswith("/launch/") and url.path[8:] in LAUNCH_PAGES:
             path = os.path.join(self.project, "launch", url.path[8:])
             if inside(path, os.path.realpath(os.path.join(self.project, "launch"))) and os.path.isfile(path):
@@ -531,7 +1062,8 @@ class Handler(BaseHTTPRequestHandler):
         if not rel or ".." in rel.split("/") or os.path.isabs(rel) or not rel.lower().endswith(IMAGE_EXT) or not allowed or not os.path.isfile(path):
             return self.fail(404, "not found")
         with open(path, "rb") as f:
-            self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream")
+            # The page adds ?v=<file time> to each image URL, so a cached copy is never shown after the file changes.
+            self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream", {"Cache-Control": "private, max-age=3600"})
 
     def do_POST(self):
         if not self.host_ok() or self.headers.get("X-Panel-Token") != self.token:

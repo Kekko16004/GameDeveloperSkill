@@ -121,6 +121,200 @@ class Readers(unittest.TestCase):
         self.assertEqual({s["name"]: s["state"] for s in info["steps"]}["Focus group"], "1 wave")
 
 
+class NewReaders(unittest.TestCase):
+    """Summary, gate table, decision table, lint alerts, 24 h changes, git, today, final game, signature."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        filled(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_summary_and_task_rows(self):
+        s = panel.build_state(self.root)
+        y = s["summary"]
+        self.assertEqual((y["total"], y["done"], y["running"], y["inferred"], y["blocked"], y["built"], y["needs"]), (7, 1, 1, 1, 1, 1, 1))
+        rows = {r["id"]: r for r in s["tasks"]["rows"]}
+        self.assertEqual(rows["003"]["state"], "inferred")
+        self.assertEqual(rows["001"]["track"], "a")  # the Fase column
+        self.assertTrue(rows["005"]["needsYou"])
+        self.assertEqual(rows["007"]["waits"], ["006"])
+
+    def test_gate_table(self):
+        write(self.root, "docs/gates/g2.md", "---\ndate: 2026-10-30\nstatus: FAIL (media 2,8)\nrisks:\n  - \"first risk\"\n  - second\n---\n# Gate two\n")
+        write(self.root, "docs/gates/g3.md", "# Gate three\n**Esito: PARZIALE** with notes\nrisks: none\n")
+        write(self.root, "docs/gates/g4.md", "# Gate four\nno status line here\n")
+        g = {x["name"]: x for x in panel.gates(self.root)}
+        self.assertEqual((g["g2.md"]["verdict"], g["g2.md"]["date"], g["g2.md"]["risks"], g["g2.md"]["risk"]), ("FAIL", "2026-10-30", 2, "first risk"))
+        self.assertEqual((g["g3.md"]["verdict"], g["g3.md"]["risks"]), ("PARTIAL", 0))
+        self.assertEqual((g["g4.md"]["verdict"], g["g4.md"]["status"]), ("", ""))
+        self.assertEqual(panel.build_state(self.root)["summary"]["verdicts"], {"PASS": 1, "FAIL": 1, "PARTIAL": 1, "other": 0})
+
+    def test_fail_superseded_by_newer_pass_with_similar_name(self):
+        write(self.root, "docs/gates/15-art-review.md", "---\ndate: 2026-10-30\nstatus: FAIL (media 3,5)\n---\n# Review 1\n")
+        write(self.root, "docs/gates/15-art-review-2.md", "---\ndate: 2026-10-31\nstatus: PASS\n---\n# Review 2\n")
+        write(self.root, "docs/gates/fix22.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/fix22b.md", "date: 2026-10-30\nstatus: PASS\n")  # same day: file time decides
+        os.utime(os.path.join(self.root, "docs", "gates", "fix22.md"), (time.time() - 500, time.time() - 500))
+        for tail in ("-v2", "-redo", "-fix"):
+            write(self.root, "docs/gates/perf%s.md" % tail, "date: 2026-10-31\nstatus: PASS\n")
+        write(self.root, "docs/gates/perf.md", "date: 2026-10-30\nstatus: FAIL\n")
+        s = panel.build_state(self.root)
+        g = {x["name"]: x for x in s["gates"]}
+        self.assertEqual(g["15-art-review.md"]["supersededBy"], "15-art-review-2")
+        self.assertEqual(g["15-art-review.md"]["verdict"], "FAIL")  # stays visible in the table, still FAIL as written
+        self.assertEqual(g["fix22.md"]["supersededBy"], "fix22b")
+        self.assertEqual(g["perf.md"]["supersededBy"] in ("perf-v2", "perf-redo", "perf-fix"), True)
+        self.assertEqual(g["15-art-review-2.md"]["supersededBy"], "")
+        # counters: the superseded FAILs are counted apart, the seed gate g1 still passes
+        self.assertEqual(s["summary"]["verdicts"]["FAIL"], 0)
+        self.assertEqual(s["summary"]["superseded"], 3)
+        self.assertEqual(s["summary"]["verdicts"]["PASS"], 1 + 1 + 1 + 3)
+
+    def test_fail_stays_when_pass_is_older_or_name_differs(self):
+        write(self.root, "docs/gates/a-art.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/a-art-2.md", "date: 2026-10-29\nstatus: PASS\n")  # older by the date written in the files
+        write(self.root, "docs/gates/b-art.md", "status: FAIL\n")
+        write(self.root, "docs/gates/b-art-2.md", "status: PASS\n")  # no dates: older by file time
+        os.utime(os.path.join(self.root, "docs", "gates", "b-art-2.md"), (time.time() - 900, time.time() - 900))
+        write(self.root, "docs/gates/checkpoint-04.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/checkpoint-05.md", "date: 2026-10-31\nstatus: PASS\n")  # different checkpoint
+        write(self.root, "docs/gates/fix22.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/fix23.md", "date: 2026-10-31\nstatus: PASS\n")
+        write(self.root, "docs/gates/c-art.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/c-art-2.md", "date: 2026-10-31\nstatus: PARTIAL\n")  # newer, similar, but not PASS
+        s = panel.build_state(self.root)
+        g = {x["name"]: x for x in s["gates"]}
+        for name in ("a-art.md", "b-art.md", "checkpoint-04.md", "fix22.md", "c-art.md"):
+            self.assertEqual(g[name]["supersededBy"], "", name)
+        self.assertEqual((s["summary"]["verdicts"]["FAIL"], s["summary"]["superseded"]), (5, 0))
+
+    def test_fail_then_pass_same_key_no_alert_and_badge_kept(self):
+        # the FAIL is older (date in the file), the PASS has the same key once the date and the "-b" are taken off
+        write(self.root, "docs/gates/11-ui-report.md", "date: 2026-10-29\nstatus: FAIL\n# Report v1\n")
+        write(self.root, "docs/gates/11-ui-report-b.md", "status: PASS\n# Report v2\n")  # no date: file time is today, newer than 10-29
+        write(self.root, "docs/gates/nightly-2026-10-30.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/nightly-2026-10-31.md", "date: 2026-10-31\nstatus: PASS\n")
+        s = panel.build_state(self.root)
+        g = {x["name"]: x for x in s["gates"]}
+        self.assertEqual(g["11-ui-report.md"]["supersededBy"], "11-ui-report-b")
+        self.assertEqual(g["nightly-2026-10-30.md"]["supersededBy"], "nightly-2026-10-31")
+        self.assertIn("11-ui-report.md", g)  # still in the table, written FAIL kept
+        self.assertEqual(g["11-ui-report.md"]["verdict"], "FAIL")
+        self.assertEqual((s["summary"]["verdicts"]["FAIL"], s["summary"]["superseded"]), (0, 2))
+
+    def test_fail_without_successor_stays_an_alert(self):
+        write(self.root, "docs/gates/lonely.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/lonely-audio.md", "date: 2026-10-31\nstatus: PASS\n")  # different name: not linked
+        g = {x["name"]: x for x in panel.gates(self.root)}
+        self.assertEqual(g["lonely.md"]["supersededBy"], "")
+        self.assertEqual(panel.build_state(self.root)["summary"]["verdicts"]["FAIL"], 1)
+
+    def test_fail_superseded_by_declaration(self):
+        write(self.root, "docs/gates/old-audit.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/other-audit.md", "date: 2026-10-30\nstatus: FAIL\n")
+        write(self.root, "docs/gates/new-check.md", "date: 2026-10-31\nstatus: PASS\nsupersedes: `docs/gates/old-audit.md`\n")
+        write(self.root, "docs/gates/new-check2.md", "date: 2026-10-31\nstatus: PASS\n**Supera:** [other-audit]\n")
+        write(self.root, "docs/gates/prose.md", "date: 2026-10-31\nstatus: PASS\nthis run supersedes: old-audit, but only in the middle of a sentence\n")
+        g = {x["name"]: x for x in panel.gates(self.root)}
+        self.assertEqual(panel.declared_superseded("a\nthis supersedes: x\nSupera: y.md, `z`\n"), {"y", "z"})
+        self.assertEqual(g["old-audit.md"]["supersededBy"], "new-check")
+        self.assertEqual(g["other-audit.md"]["supersededBy"], "new-check2")
+        # a declaration only counts at the start of a line and only from a newer PASS
+        write(self.root, "docs/gates/late.md", "date: 2026-10-01\nstatus: PASS\nsupersedes: new-check\n")
+        write(self.root, "docs/gates/new-check3.md", "date: 2026-10-31\nstatus: FAIL\n")
+        write(self.root, "docs/gates/failing.md", "date: 2026-10-31\nstatus: FAIL\nsupersedes: new-check3\n")
+        g = {x["name"]: x for x in panel.gates(self.root)}
+        self.assertEqual((g["new-check3.md"]["supersededBy"], g["late.md"]["supersededBy"]), ("", ""))
+
+    def test_gate_base_rules(self):
+        same = [("15-art-review.md", "15-art-review-2.md"), ("fix22.md", "fix22b.md"), ("x-v2.md", "x.md"), ("x-redo.md", "x.md"),
+                ("x-fix.md", "x.md"), ("07-sys-015b-runner-fix.md", "07-sys-015-runner.md"),
+                ("11-ui-report-b.md", "11-ui-report.md"), ("Perf-2026-10-31.md", "perf.md"), ("perf_20261030.md", "perf-2026-10-31.md"),
+                ("15-Art-Review-2.md", "15-art-review.md")]
+        for a, b in same:
+            self.assertEqual(panel.gate_base(a), panel.gate_base(b), (a, b))
+        different = [("checkpoint-04.md", "checkpoint-05.md"), ("fix22.md", "fix23.md"), ("l02-a1.md", "l02-a2.md"),
+                     ("link1.md", "link2.md"), ("plan-a.md", "plan-b.md"), ("07-sys-026b-concurrency.md", "07-sys-026-incidents.md"),
+                     ("2026-10-31.md", "2026-10-30.md"), ("perf.md", "perf-audio.md"), ("11-ui-report.md", "11-ui-pause.md")]
+        for a, b in different:
+            self.assertNotEqual(panel.gate_base(a), panel.gate_base(b), (a, b))
+
+    def test_decision_table_rows(self):
+        write(self.root, "DECISIONI.md", "| Data | Decisione | Fonte |\n|---|---|---|\n| 2026-10-26 | engine: unity | /gdd Q0 |\n"
+                                         "| 2026-10-28 | Timer: hidden | owner chat |\n- a bullet line\n")
+        rows = panel.decision_rows(self.root)
+        self.assertEqual(rows[0], {"date": "2026-10-28", "text": "Timer: hidden", "source": "owner chat"})
+        self.assertEqual(rows[-1]["text"], "a bullet line")  # undated lines go last
+        self.assertEqual(panel.decisions(self.root)[0], "Timer: hidden")
+
+    def test_lint_alerts_keep_the_newest_per_scene(self):
+        old = write(self.root, "docs/lint/a-L01.json", json.dumps({"scene": "L01", "checkedObjects": 9, "issues": 3}))
+        write(self.root, "docs/lint/b-L01.json", json.dumps({"scene": "L01", "checkedObjects": 9, "issues": 0}))
+        write(self.root, "docs/lint/menu.json", json.dumps(json.dumps({"scene": "Menu", "checkedObjects": 2, "issues": 4, "floating": 4})))
+        write(self.root, "docs/lint/build-x.json", json.dumps({"name": "x", "status": "FAIL"}))
+        write(self.root, "docs/lint/broken.json", "{not json")
+        os.utime(old, (time.time() - 100, time.time() - 100))
+        alerts = {a["file"]: a for a in panel.lint_alerts(self.root)}
+        self.assertNotIn("docs/lint/a-L01.json", alerts)  # a newer lint of the same scene says 0
+        self.assertEqual((alerts["docs/lint/menu.json"]["issues"], alerts["docs/lint/menu.json"]["detail"]), (4, "floating 4"))
+        self.assertEqual(alerts["docs/lint/build-x.json"]["status"], "FAIL")
+
+    def test_recent_changes_and_git(self):
+        old = time.time() - 3 * panel.DAY
+        os.utime(os.path.join(self.root, "docs", "gates", "g1.md"), (old, old))
+        write(self.root, ".git/HEAD", "ref: refs/heads/main\n")
+        t = int(time.time()) - 60
+        write(self.root, ".git/logs/HEAD", "%s %s Me <me@x> %d +0100\tcommit: first\n%s %s Me <me@x> %d +0100\tcommit: second <b>\n"
+              % ("0" * 40, "a" * 40, t - 10, "a" * 40, "b" * 40, t))
+        s = panel.build_state(self.root)
+        self.assertNotIn("docs/gates/g1.md", [f["file"] for f in s["changes"]["files"]])
+        self.assertIn("docs/progress/TASK-003.md", [f["file"] for f in s["changes"]["files"]])
+        g = s["git"]
+        self.assertEqual((g["branch"], g["hash"], g["message"], g["author"]), ("main", "bbbbbbb", "second <b>", "Me"))
+        self.assertGreater(g["changedAfter"], 0)
+        commits = [e for e in s["today"] if e["kind"] == "commit"]
+        if time.localtime(t - 10)[:3] == time.localtime()[:3]:  # not across midnight
+            self.assertEqual([c["ref"] for c in commits], ["bbbbbbb", "aaaaaaa"])
+        self.assertTrue(all(e["label"] == "file changed" for e in s["today"] if e["kind"] in ("task", "gate", "media")))
+
+    def test_final_game_marks_superseded_lines(self):
+        write(self.root, "GDD.md", "---\ntitle: Game\nstatus: locked\nlocked: 2026-10-26\n---\n# GDD\n## Block A\n- **Timer**: visible to all\n"
+                                   "- **Camera**: held\n## Block B\n- plain line\n")
+        write(self.root, "DECISIONI.md", "| Data | Decisione | Fonte |\n|---|---|---|\n| 2026-10-26 | Camera: held (same day as the lock) | gdd |\n"
+                                         "| 2026-10-28 | Timer: only the Macchinista sees it | owner |\n| 2026-10-29 | UI HUD: chunky | owner |\n"
+                                         "| 2026-10-30 | UI menu: big | owner |\n| 2026-10-30 | Something else entirely | owner |\n")
+        write(self.root, "docs/design/level-1.md", "# Level one\n\nFirst line of the level.\n")
+        f = panel.build_state(self.root)["finalGame"]
+        self.assertEqual((f["locked"], f["later"], f["linked"]), ("2026-10-26", 4, 1))
+        items = {i["key"]: i for i in f["gdd"]["sections"][0]["items"]}
+        self.assertEqual(items["Timer"]["supersededBy"][0]["text"], "Timer: only the Macchinista sees it")
+        self.assertNotIn("supersededBy", items["Camera"])  # a decision of the lock day is not later
+        self.assertEqual([(g["theme"], len(g["items"])) for g in f["groups"]], [("Ui", 2)])
+        self.assertEqual([d["text"] for d in f["rest"]], ["Something else entirely"])
+        self.assertEqual(f["designs"][0]["title"], "Level one")
+        self.assertEqual(f["designs"][0]["first"], "First line of the level.")
+        self.assertIn("006", [t["id"] for t in f["openTasks"]])
+
+    def test_signature_changes_with_files_and_writes_nothing(self):
+        before = sorted(os.listdir(self.root))
+        a = panel.signature(self.root)
+        self.assertEqual(a, panel.signature(self.root))
+        write(self.root, "docs/gates/new.md", "# New\nstatus: PASS\n")
+        self.assertNotEqual(a, panel.signature(self.root))
+        self.assertEqual(sorted(os.listdir(self.root)), before)  # docs/ already existed; no .gds or cache file
+
+    def test_source_paths_allow_list(self):
+        write(self.root, "docs/design/d.md", "# D\n")
+        for ok in ("GDD.md", "DECISIONI.md", "docs/gates/g1.md", "docs/progress/TASK-003.md", "docs/design/d.md"):
+            self.assertTrue(panel.source_path(self.root, ok), ok)
+        for bad in ("secret.png", "../GDD.md", "docs/gates/../../GDD.md", "docs/gates/sub/x.md", "docs\\gates\\g1.md", "/etc/passwd",
+                    "docs/progress/x.json", "screenshots/rig-side.png", ".gds/panel-commands.jsonl", "", None):
+            self.assertIsNone(panel.source_path(self.root, bad), bad)
+
+
 class Listening(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -219,12 +413,72 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("/launch/private.html")[0], 404)
 
 
-class NoGameData(unittest.TestCase):
-    def test_page_has_placeholder_only(self):
+    def test_signature_source_files_and_etag(self):
+        code, body = self.call("/api/sig")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["signature"], panel.signature(self.root))
+        code, body = self.call("/file?p=GAME_TASKS.md")
+        self.assertEqual((code, body.decode("utf-8").replace("\r\n", "\n")), (200, REGISTRY))
+        req = urllib.request.Request("http://127.0.0.1:%d/file?p=GAME_TASKS.md" % self.port)
+        with urllib.request.urlopen(req) as r:
+            self.assertTrue(r.headers["Content-Type"].startswith("text/plain"))
+            self.assertEqual(r.headers["Content-Security-Policy"], "sandbox")
+        for bad in ("secret.png", "../game/GDD.md", "docs/gates/..%2F..%2Fsecret.png", ".gds/panel-listening", "GAME_CONTEXT.md"):  # allowed name, missing file
+            self.assertEqual(self.call("/file?p=" + bad)[0], 404, bad)
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/state" % self.port) as r:
+            tag = r.headers["ETag"]
+        self.assertEqual(self.call("/api/state", headers={"If-None-Match": tag})[0], 304)
+
+    def test_new_routes_never_write(self):
+        before = sorted(os.walk(self.root))
+        for path in ("/", "/api/state", "/api/sig", "/file?p=GAME_TASKS.md", "/img?p=screenshots/rig-side.png"):
+            self.assertEqual(self.call(path)[0], 200, path)
+        for path in ("/api/sig", "/file?p=GAME_TASKS.md", "/api/state"):
+            self.assertIn(self.call(path, b"{}", {"X-Panel-Token": self.token})[0], (403, 404), path)  # POST goes nowhere
+        self.assertEqual(sorted(os.walk(self.root)), before)
+
+    def test_text_reaches_the_page_raw_and_is_escaped_there(self):
+        write(self.root, "DECISIONI.md", "- <img src=x onerror=alert(1)> chosen\n")
+        state = json.loads(self.call("/api/state")[1])
+        self.assertEqual(state["decisionRows"][0]["text"], "<img src=x onerror=alert(1)> chosen")  # JSON, not HTML
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
         with open(panel.PAGE, encoding="utf-8") as f:
-            page = f.read()
-        self.assertIn("__TOKEN__", page)
-        self.assertFalse(re.search(r"https?://", page))  # no outside request of any kind
+            self.page = f.read()
+
+    def test_page_has_placeholder_only(self):
+        self.assertIn("__TOKEN__", self.page)
+        self.assertFalse(re.search(r"https?://", self.page))  # no outside request of any kind
+
+    def test_theme_toggle_without_flash(self):
+        head = self.page[:self.page.index("<style>")]
+        self.assertIn("localStorage.getItem('panel-theme')", head)  # applied before the CSS and the body: no flash
+        self.assertIn("prefers-color-scheme:dark", self.page)
+        self.assertIn(":root[data-theme=dark]", self.page)
+        self.assertIn("data-theme-cycle", self.page)
+
+    def test_escape_helper_and_single_sink(self):
+        self.assertIn("const h=v=>String(v==null?'':v).replace(/[&<>\"']/g", self.page)
+        self.assertEqual(len(re.findall(r"\.innerHTML\s*=", self.page)), 1)  # one render sink, fed through h()
+        self.assertNotIn("eval(", self.page)
+        self.assertNotIn("document.write", self.page)
+
+    def test_polling_is_adaptive_and_never_under_a_minute(self):
+        self.assertIn("FAST=60000,SLOW=120000", self.page)
+        self.assertIn("fetch('/api/sig')", self.page)
+        self.assertNotIn("setInterval(load", self.page)
+
+    def test_sections_and_status_icons(self):
+        for needle in ("SECTIONS=['overview','game','todo','media','performance','launch']", "done:['ok','✓'", "active:['run','◐'",
+                       "open:['todo','○'", "blocked:['blk','⚠'", "Notification.requestPermission", "data-lbstep", "ArrowRight"):
+            self.assertIn(needle, self.page)
+
+    def test_superseded_fail_badge_and_counters_in_page(self):
+        self.assertIn("'FAIL, superseded by '+g.supersededBy", self.page)
+        self.assertIn("g.verdict==='FAIL'&&!g.supersededBy", self.page)  # not among the alerts
+        self.assertIn("Y.superseded", self.page)
 
 
 if __name__ == "__main__":

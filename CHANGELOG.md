@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-31: pannello, tema scuro, tabelle utili, "Gioco finale", aggiornamento automatico leggero
+
+| Cosa | Dove |
+|---|---|
+| **Tema chiaro/scuro/automatico** (segue `prefers-color-scheme`), pulsante nella barra laterale, scelta in `localStorage`, applicato nell'`<head>` prima del CSS (nessun lampo); colori a variabili CSS, tutte le coppie testo/fondo AA (minimo 5,6:1) in entrambi i temi | `templates/panel/index.html` |
+| **Overview**: riquadri con contatori (task fatti con barra, in corso, bloccati, aspettano te, gate PASS/PARTIAL/FAIL, file cambiati in 24 h, ultimo commit letto da `.git/logs/HEAD` senza eseguire git, file guardati cambiati dopo il commit); "In corso adesso" in cima con l'eta' del file di progress; "Da guardare" (gate FAIL, task `[!]`, ultimo lint di ogni scena con issues > 0); "Oggi" (task chiusi, gate, immagini per prefisso, commit, ordinati per ora); avanzamento per track; ultime decisioni con data e fonte | `scripts/panel.py`, template |
+| **Icone di stato** colore + forma + parola: fatto ✓ verde, in corso ◐ arancio, da fare ○ rosso, bloccato ⚠ viola, costruito ◆ blu | template |
+| **Todo**: tabella di tutti i task (filtro stato/track, ricerca, ordinamento, intestazione fissa, raggruppamento per track con fatti/totale); tabella gate (esito, data nel file, file cambiato, rischi da `risks:`) con filtro e ricerca; tabella decisioni. `DECISIONI.md` in forma di tabella ora e' letto (prima solo righe `- `: sul progetto vero risultavano 0 decisioni) | `panel.py`, template |
+| **Nuova sezione "Final game"**: GDD.md (sezioni e campi, stato locked), decisioni successive al lock con badge "decision DATA", riga GDD segnata "superseded" solo quando la decisione ha la stessa etichetta, le altre raggruppate per etichetta comune; `docs/design/*.md` (titolo + prima riga), GAME_CONTEXT.md, task aperti; indice laterale. Solo estratti dei file, con link alla fonte | `panel.py` (`final_game`, `md_outline`), template |
+| **Gate FAIL superati**: un gate FAIL non compare piu' in "Needs a look" ne' nel contatore FAIL se esiste un gate PASS piu' recente con la stessa chiave (nome file senza `.md`, minuscolo, senza data, senza lettera dopo un numero, senza suffissi finali `-b`, `-2`..`-9`, `-v2`, `-redo`, `-fix`...; oppure dichiarato con `supersedes:` / `supera:`). "Piu' recente" = `date:` scritta nel gate, altrimenti giorno del file, a parita' mtime. Resta nella tabella gate con il badge "FAIL, superseded by NOME" e un chip di filtro; i superati hanno un contatore a parte. Testo della pagina in inglese. Regola in `references/panel.md` | `panel.py` (`gate_base`, `gate_when`, `mark_superseded`), template, `test_panel.py` |
+| **Media**: vista Galleria a pagine da 60, filtro per prefisso, visore a schermo intero (frecce, Esc); immagini in cache del browser con `?v=` data file | template, `panel.py` |
+| **Aggiornamento automatico adattivo**: `GET /api/sig` (hash di data/dimensione dei file, nessun file aperto) ogni 60 s, 120 s dopo un controllo senza novita', di nuovo 60 s a una modifica; lo stato completo solo se la firma cambia (ETag/304). Pausa, "Check now", "Updated HH:MM:SS"; filtri, scroll e tema restano | `panel.py`, template |
+| **Notifiche del browser** su richiesta (pulsante): solo task diventato fatto o gate diventato FAIL rispetto allo stato visto prima nella scheda | template |
+| `GET /file?p=` sola lettura, `text/plain` in sandbox, lista chiusa (GDD, DECISIONI, GAME_CONTEXT, GAME_TASKS, `.md` in `docs/gates|progress|design`, `.json` in `docs/lint`) per i link alle fonti | `panel.py` |
+| **Prestazioni**: stato completo su BLIND-KOUR (174 task, 177 gate, 210 note, 1150 immagini) da 1,2 s a 0,2 s: un solo `scandir` per le immagini (realpath solo per i link), abbinamento task/nomi file per token invece di una regex per id, letture in cache per data/dimensione; firma 0,02 s | `panel.py` |
+
+Provato: `scripts/tests/test_panel.py` 31 test (15 nuovi: tabelle con fixture, lint piu' recente per scena, git finto, "oggi", superseded, firma, lista chiusa di `/file`, ETag, nessuna rotta nuova che scrive, testo HTML passato grezzo nel JSON, tema senza lampo, un solo `innerHTML`, polling mai sotto 60 s); tutti gli altri test della cartella verdi. Schermate sul progetto vero in sola lettura su :8771: `docs/panel-light.png`, `docs/panel-dark.png`, `docs/panel/*.png`. Non provato: le notifiche (Playwright non concede il permesso), il layout telefono con le nuove tabelle, un parent vero in ascolto.
+
 ## 2026-10-30 (notte): pannello locale del gioco
 
 | Cosa | Dove |

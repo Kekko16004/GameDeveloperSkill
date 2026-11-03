@@ -1,5 +1,5 @@
 ---
-description: Open the local web panel of the game (tasks, media, performance, launch) and listen for its buttons.
+description: Open the local web panel of the game (tasks, final game, media, performance, launch) and listen for its buttons.
 ---
 
 Call Skill tool `game-developer` FIRST.
