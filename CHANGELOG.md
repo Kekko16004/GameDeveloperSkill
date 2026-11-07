@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-07: avanzamento sempre visibile (pannello automatico, spunte), revisione dell'idea dopo il lock
+
+| Cosa | Dove |
+|---|---|
+| **Registro dei task aggiornato da uno script**: `tasks.py ready / start / done / block / reopen / sync / todo` è l'unico modo di cambiare lo stato in `GAME_TASKS.md`. Tocca solo `Stato`, `Inizio`, `Durata`, `Note` delle righe nominate e riscrive "Stato Globale" (totale, fatti, %, in corso, bloccati, tempo totale); scrittura atomica con riprova se il pannello tiene il file, CRLF conservato, `|` dentro il codice non spezza le colonne, ID `TASK-021` / `021` / `21`, `Dipende: tutti`. Avvisa se l'evidenza citata non c'è su disco. Stampa una riga di avanzamento (`✓ TASK-021 fatto (12 min) · 23/68 (34%) · in corso 3 · pronti: …`) | `scripts/tasks.py`, `scripts/tests/test_tasks.py` |
+| **Spunte nella lista dei task del client**: `tasks.py todo --json` (in corso, pronti, ultimi 10 fatti + riga riassuntiva) da rispecchiare in `TodoWrite` / `TaskUpdate` dopo ogni `start` / `done` / `block`; prima di `GAME_TASKS.md` la lista ha i passi del parent (doctor, Q0, blocchi A-E, lock, revisione idea, project, task-decomposition) | `SKILL.md` "Avanzamento visibile", `command/game.md`, `command/resumegame.md`, `references/workers.md`, `references/task-decomposition.md`, `templates/GAME_TASKS.md` |
+| **Pannello automatico**: `panel.py --ensure [--open]` avvia il server in background (staccato dalla shell, senza finestra su Windows) solo se quello di questo progetto non risponde, scrive `.gds/panel.json` e `.gds/panel.log`, apre il browser solo quando parte, tocca l'heartbeat; `--stop`. Un record si considera vivo solo se la sua porta risponde con l'id del progetto (`X-Panel-Project` su `/api/sig`). Il parent lo chiama da solo a `/game`, `/resumegame` e dopo il project | `scripts/panel.py`, `references/panel.md`, `command/panel.md`, `test_panel.py` |
+| **Pagina più reattiva**: firma ogni 15 s (60 s dopo un controllo senza novità), prima 60/120 s | `templates/panel/index.html` |
+| **Revisione dell'idea e del GDD** al posto del controllo di mercato rapido: offerta una volta dopo il lock; `game-launch-strategist` chiede quanto il proprietario è disposto a cambiare e propone fino a versioni alternative del concept; il parent applica le accettate (`gdd_review.py pending`) con recap e nuovo lock. Il pannello mostra il passo "Idea and GDD review" e il pulsante "Review idea and GDD" | `references/launch-link.md` §10 (contratto **gdl-v4**), `references/gdd-interview.md`, `SKILL.md`, `panel.py`, template |
+
 ## 2026-10-31: pannello, tema scuro, tabelle utili, "Gioco finale", aggiornamento automatico leggero
 
 | Cosa | Dove |

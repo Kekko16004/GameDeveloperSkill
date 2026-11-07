@@ -77,10 +77,10 @@ C'è un editor e una scena: due worker che compilano, costruiscono o lintano ins
 
 Il parent non lancia "una fase alla volta": lancia **un'ondata** = tutti i task pronti insieme.
 
-1. **Pronti** = righe `[ ]` di `GAME_TASKS.md` con tutti i `Dipende` a `[x]` (i `[!]` e chi dipende da loro restano fuori).
+1. **Pronti** = righe `[ ]` di `GAME_TASKS.md` con tutti i `Dipende` a `[x]` (i `[!]` e chi dipende da loro restano fuori); li elenca `python SKILL/scripts/tasks.py --project PROJECT ready`.
 2. **Raggruppa**: task con `OWNS` disgiunti nella stessa ondata; due task con un file in comune → il secondo all'ondata dopo. Max `parallel.maxWorkers` (GDD `parallel:`) worker vivi.
-3. **Lancia tutti nello stesso messaggio** (Claude Code: più `Agent` in background in una risposta). I worker che toccano l'editor si mettono in coda da soli sul lock: preparano tutto fuori (JSON, script) e prendono il lock solo per la sequenza breve build → lint → shot.
-4. **A ogni chiusura** (notifica): verifica gate + report (contratto 4), aggiorna `GAME_TASKS.md`, e **riempi subito il posto libero** con il prossimo task pronto: niente attesa che l'ondata finisca tutta.
+3. **Lancia tutti nello stesso messaggio** (Claude Code: più `Agent` in background in una risposta) **insieme a** `tasks.py start ID ...` e all'aggiornamento della lista dei task del client (`tasks.py todo --json` → `TodoWrite` / `TaskUpdate`: i lanciati `in_progress`). I worker che toccano l'editor si mettono in coda da soli sul lock: preparano tutto fuori (JSON, script) e prendono il lock solo per la sequenza breve build → lint → shot.
+4. **A ogni chiusura** (notifica): verifica gate + report (contratto 4), `tasks.py done ID` (o `block ID --reason`), lista del client aggiornata (il task diventa ✓ `completed`), riga di avanzamento al proprietario, `panel.py --heartbeat` + `--drain`, e **riempi subito il posto libero** con il prossimo task pronto: niente attesa che l'ondata finisca tutta. Mai `GAME_TASKS.md` modificato a mano per lo stato.
 5. **Mai fermarsi**: un `[!]` dopo 2 retry si salta; il parent si ferma solo quando nessun task è più eseguibile, o per una scelta dell'utente.
 6. **Scelte dell'utente raggruppate**: le varianti UI di tutte le schermate si preparano in parallelo e si mostrano **insieme** in una sola domanda (una galleria per schermata, una risposta per tutte); intanto gli altri track continuano. Lo stesso per asset dell'utente e controllo di mercato: una sola sosta, non una per schermata.
 7. **Checkpoint** (ogni 10 `[x]`, prima di art-review / playtest / slice) = l'unico punto in cui si aspetta che i worker con il lock finiscano.
@@ -462,4 +462,4 @@ OWNS: i file del piano per quel gate + `docs/gates/NN-*.md` + `docs/screens/NN/`
 
 ## Fine fase
 
-Il worker aggiorna il suo PROGRESS, scrive il gate e chiude con il report fisso. Il parent aggiorna `GAME_TASKS.md` + `GAME_CONTEXT.md` e riempie subito il posto libero dello scheduler con il prossimo task pronto. Nessuna sosta, nessun banner, nessuna chat nuova.
+Il worker aggiorna il suo PROGRESS, scrive il gate e chiude con il report fisso. Il parent chiude la riga con `tasks.py done` (o `block`), aggiorna `GAME_CONTEXT.md` e la lista dei task del client, e riempie subito il posto libero dello scheduler con il prossimo task pronto. Nessuna sosta, nessun banner, nessuna chat nuova.

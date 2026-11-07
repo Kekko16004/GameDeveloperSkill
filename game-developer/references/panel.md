@@ -20,12 +20,12 @@
 | Engine gaps | `engine_issues:` lines | as written |
 | Media | `screenshots`, `captures`, `docs/screens` (newest 2000 sent, total shown) | type guessed from file names, task inferred from progress notes |
 | Performance | `GPU x ms / CPU y ms` in gates and progress notes, bench JSON in `docs`, target from `GDD.md` | source file and its time; a warning when the CPU figure sits on a display refresh |
-| Launch | `launch/` and the installed `game-launch-strategist` skill | real state or "not started" |
+| Launch | `launch/` and the installed `game-launch-strategist` skill; the idea review from `launch/_raw/gdd_review.json` (proposals accepted / refused / to decide) | real state or "not started" |
 
 ## Page behaviour
 
 - **Theme**: auto (follows `prefers-color-scheme`), light, dark; button in the sidebar, saved in the browser's `localStorage` (per port). Applied in `<head>` before the CSS, so no flash. All colour pairs pass WCAG AA in both themes; every state badge has an icon and a word, never colour alone (done ✓ green, running ◐ orange, to do ○ red, blocked ⚠ purple, built ◆ blue).
-- **Auto-update**: every 60 s the page asks `GET /api/sig`, a hash of file times and sizes (no file is opened). Only when it changed does it load `/api/state` (ETag, 304 when unchanged). A check that finds nothing moves the next one to 120 s; a change brings it back to 60 s. Never more often than once a minute. Pause and "Check now" in the sidebar; filters, scroll and theme survive an update.
+- **Auto-update**: every 15 s the page asks `GET /api/sig`, a hash of file times and sizes (no file is opened, about 0.02 s). Only when it changed does it load `/api/state` (ETag, 304 when unchanged). A check that finds nothing moves the next one to 60 s; a change brings it back to 15 s. Pause and "Check now" in the sidebar; filters, scroll and theme survive an update.
 - **Notifications** (opt-in button, browser Notification API): only when a task becomes done or a gate becomes FAIL, compared with the previous state seen in that tab.
 - **Gallery**: Media has "By group" and "Gallery" views, filters by type, date, task and file prefix, lazy thumbnails, and a full-screen viewer (arrow keys, Esc).
 - **Source links**: gate titles, design docs and the decision log open as plain text through `GET /file?p=...`.
@@ -36,7 +36,7 @@
 |---|---|
 | `GET /` | the page (CSP: no outside request) |
 | `GET /api/state` | the whole state as JSON |
-| `GET /api/sig` | `{"signature"}` for the cheap poll |
+| `GET /api/sig` | `{"signature"}` for the cheap poll; header `X-Panel-Project` (hash of the project folder) for `--ensure` |
 | `GET /img?p=` | an image inside a media folder |
 | `GET /file?p=` | read only, `text/plain` with `CSP: sandbox`; allow-list: `GDD.md`, `DECISIONI.md`, `GAME_CONTEXT.md`, `GAME_TASKS.md`, `.md` directly in `docs/gates`, `docs/progress`, `docs/design`, `.json` directly in `docs/lint` |
 | `GET /launch/STATUS.html`, `/launch/REPORT.html` | sandboxed launch pages |
@@ -44,16 +44,23 @@
 
 ## How the parent runs it
 
+**Automatic, never asked.** The parent starts the panel by itself, with no `/panel` needed: at `/game` as soon as the project folder is known (the GDD interview writes `GDD.md` there), at every `/resumegame`, after the project worker, and whenever a call finds it down. The owner gets the URL once, in one line.
+
 ```sh
-python scripts/panel.py --project PROJECT            # background; prints the URL, first free port from 8765 (or --port N)
+python scripts/panel.py --project PROJECT --ensure --open   # idempotent: starts it in the background only if this project's panel
+                                                            # is not answering, opens the browser only when it starts, touches the heartbeat
+python scripts/panel.py --project PROJECT --stop            # only if the owner asks
+python scripts/panel.py --project PROJECT            # foreground server; prints the URL, first free port from 8765 (or --port N)
 python scripts/panel.py --project PROJECT --heartbeat        # touch .gds/panel-listening once, at every step
 python scripts/panel.py --project PROJECT --heartbeat 600    # or every 30 s for 600 s, then exit: for long waits
 python scripts/panel.py --project PROJECT --drain            # print the waiting commands, one JSON per line, and empty the queue
 ```
 
+- **Background start.** `--ensure` launches a detached server (no console window on Windows, its own session elsewhere) that records `{pid, port, url}` in `.gds/panel.json` and logs to `.gds/panel.log`. A record is trusted only while its port answers `/api/sig` with this project's id (`X-Panel-Project`, a hash of the folder): a stale record, a reused port or another project's panel is never taken for ours, and `--stop` never kills a pid that does not answer for this project.
+- **Ticks show up by themselves.** The parent changes task states only with `scripts/tasks.py` (`start` / `done` / `block`), which rewrites the row and "Stato Globale" atomically; the page checks the signature every 15 s and reloads the state when it changed.
 - **Listening.** The buttons work only while `.gds/panel-listening` is younger than 2 minutes. Without a heartbeat the panel is view-only and says so. A long wait with no heartbeat also shows view-only, so start a bounded `--heartbeat SECONDS` before one. The page notices a change of listening state at its next check (60-120 s).
 - **Drain at every step**, and before reporting to the owner.
-- **Commands.** `{"id", "ts", "type": "answer", "task", "question", "text"}` is the owner's answer: record it in `DECISIONI.md` and act on it. `{"id", "ts", "type": "market_check"}` asks for the market check of `game-launch-strategist`, which writes only in `launch/`.
+- **Commands.** `{"id", "ts", "type": "answer", "task", "question", "text"}` is the owner's answer: record it in `DECISIONI.md` and act on it. `{"id", "ts", "type": "market_check"}` asks for the idea and GDD review of `game-launch-strategist` ([launch-link.md](launch-link.md) §10), which writes only in `launch/`; the accepted proposals are applied to `GDD.md` by the parent.
 - **Nothing runs by itself.** The server never executes a command. It writes only `.gds/panel-commands.jsonl`, only while listening, and accepts only a question the registry currently asks or a market check that is actually available. Every text from the project reaches the page as JSON and is escaped by one helper before the single render.
 - **Cost.** One state build on a project with 174 tasks, 177 gates, 210 progress notes and 1150 images takes about 0.2 s (file reads are cached by time and size); the signature about 0.02 s.
 - Add `.gds/` to the game's `.gitignore`.

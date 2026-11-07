@@ -4,6 +4,9 @@
   python panel.py [--project DIR] [--port N]     serve on 127.0.0.1 only, print the URL
   python panel.py --project DIR --heartbeat [S]  parent: mark Claude as listening (once, or every 30 s for S seconds)
   python panel.py --project DIR --drain          parent: print and empty the command queue, one JSON per line
+  python panel.py --project DIR --ensure [--open]  parent: start the panel in the background unless this project's is
+                                                 already running, print its URL (--open: the browser, first start only)
+  python panel.py --project DIR --stop           stop the background panel of this project
 
 Standard library only. Every value is read from the project on each request; nothing is stored.
 The server writes one file only, .gds/panel-commands.jsonl, and only while the parent is listening.
@@ -16,16 +19,20 @@ import mimetypes
 import os
 import re
 import secrets
+import subprocess
+import sys
 import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+from urllib.request import urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "templates", "panel", "index.html")
 HEARTBEAT = os.path.join(".gds", "panel-listening")
 QUEUE = os.path.join(".gds", "panel-commands.jsonl")
+RUNNING = os.path.join(".gds", "panel.json")   # {pid, port, url}: written by the server, read by --ensure
 STALE_SECONDS = 120
 MEDIA_ROOTS = ("screenshots", "captures", os.path.join("docs", "screens"))
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
@@ -865,6 +872,21 @@ def launch_skill_installed():
     return False
 
 
+def gdd_review_state(base):
+    """launch/_raw/gdd_review.json (game-launch-strategist, gdd_review.py): how many proposals and the owner's answers."""
+    try:
+        data = json.loads(read(os.path.join(base, "_raw", "gdd_review.json")) or "null")
+    except ValueError:
+        return "File not readable"
+    if not isinstance(data, dict):
+        return "Not started"
+    props = [p for p in data.get("proposals") or [] if isinstance(p, dict)]
+    count = lambda st: sum(1 for p in props if p.get("status") == st)
+    verdict = (data.get("verdict") or {}).get("idea", "") if isinstance(data.get("verdict"), dict) else ""
+    head = "%d proposals" % len(props) + (", idea: %s" % clip(str(verdict), 30) if verdict else "")
+    return "%s (%d accepted, %d refused, %d to decide)" % (head, count("accettata"), count("rifiutata"), count("da_decidere"))
+
+
 def launch(project):
     base = os.path.join(project, "launch")
     out = {"exists": os.path.isdir(base), "skillInstalled": launch_skill_installed(), "steps": [], "pages": [], "headline": "", "decisions": []}
@@ -885,6 +907,7 @@ def launch(project):
     open_todo = len(re.findall(r"^\s*- \[ \]", todo, re.M))
     done_todo = len(re.findall(r"^\s*- \[x\]", todo, re.M | re.I))
     out["steps"] = [
+        {"name": "Idea and GDD review", "state": gdd_review_state(base)},
         {"name": "Market check", "state": "Data on disk" if raw else "Not started"},
         {"name": "Focus group", "state": fg},
         {"name": "Launch todo", "state": "%d open, %d done" % (open_todo, done_todo) if todo else "Not started"},
@@ -1039,7 +1062,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body, extra={"ETag": tag, "Cache-Control": "no-cache"})
         if url.path == "/api/sig":
             # The cheap poll: file times and sizes only. The page asks for /api/state when this changes.
-            return self.send(200, json.dumps({"signature": signature(self.project)}).encode())
+            return self.send(200, json.dumps({"signature": signature(self.project)}).encode(),
+                             extra={"X-Panel-Project": project_id(self.project)})
         if url.path == "/img":
             return self.image(parse_qs(url.query).get("p", [""])[0])
         if url.path == "/file":
@@ -1099,6 +1123,94 @@ def make_server(project, port):
     raise SystemExit("no free port: %s" % last)
 
 
+# ---------------------------------------------------------------- background start (--ensure)
+
+def project_id(project):
+    """Which project a running panel serves, without putting its path on the wire."""
+    return hashlib.sha1(os.path.normcase(os.path.abspath(project)).encode("utf-8")).hexdigest()[:16]
+
+
+def running(project):
+    """The URL of this project's panel when one answers on the port it recorded, else None."""
+    try:
+        with open(os.path.join(project, RUNNING), encoding="utf-8") as f:
+            info = json.load(f)
+        url = "http://127.0.0.1:%d/" % int(info["port"])
+        with urlopen(url + "api/sig", timeout=2) as r:
+            return url if r.headers.get("X-Panel-Project") == project_id(project) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def record_running(project, server):
+    path = os.path.join(project, RUNNING)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    port = server.server_address[1]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"pid": os.getpid(), "port": port, "url": "http://127.0.0.1:%d/" % port,
+                   "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, f)
+
+
+def forget_running(project):
+    path = os.path.join(project, RUNNING)
+    try:
+        with open(path, encoding="utf-8") as f:
+            mine = json.load(f).get("pid") == os.getpid()
+        if mine:
+            os.remove(path)
+    except (OSError, ValueError):
+        pass
+
+
+def ensure(project, port=0, open_browser=False, wait=15.0):
+    """Idempotent: the parent calls it at every start and resume; a second call finds the first panel and only prints it."""
+    url = running(project)
+    if url:
+        return url, False
+    os.makedirs(os.path.join(project, ".gds"), exist_ok=True)
+    cmd = [sys.executable, os.path.abspath(__file__), "--project", os.path.abspath(project)] + (["--port", str(port)] if port else [])
+    kw = {"stdin": subprocess.DEVNULL, "close_fds": True}
+    if os.name == "nt":   # survives the shell that started it, no console window
+        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000   # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
+    else:
+        kw["start_new_session"] = True
+    with open(os.path.join(project, ".gds", "panel.log"), "ab") as log:
+        subprocess.Popen(cmd, stdout=log, stderr=log, **kw)
+    end = time.time() + wait
+    while time.time() < end:
+        url = running(project)
+        if url:
+            if open_browser:
+                import webbrowser
+                webbrowser.open(url)
+            return url, True
+        time.sleep(0.2)
+    raise SystemExit("the panel did not start: see %s" % os.path.join(project, ".gds", "panel.log"))
+
+
+def stop(project):
+    """Stops this project's panel only: the pid is trusted only while its port still answers for this project."""
+    path = os.path.join(project, RUNNING)
+    try:
+        with open(path, encoding="utf-8") as f:
+            pid = int(json.load(f)["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    alive = running(project)
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+    if not alive:
+        return False
+    import signal
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return False
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description="Local web panel of a game project (127.0.0.1 only).")
     ap.add_argument("--project", default=".", help="game project folder (default: current folder)")
@@ -1106,9 +1218,20 @@ def main():
     ap.add_argument("--heartbeat", nargs="?", const=0, type=int, metavar="SECONDS",
                     help="mark Claude as listening: once, or every 30 s for SECONDS, then exit")
     ap.add_argument("--drain", action="store_true", help="print and empty the command queue")
+    ap.add_argument("--ensure", action="store_true", help="start in the background unless already running; print the URL")
+    ap.add_argument("--open", action="store_true", help="with --ensure: open the browser when the panel is started")
+    ap.add_argument("--stop", action="store_true", help="stop the background panel of this project")
     args = ap.parse_args()
     if not os.path.isdir(args.project):
         raise SystemExit("not a folder: %s" % args.project)
+    if args.ensure:
+        url, started = ensure(args.project, args.port, args.open)
+        touch_heartbeat(args.project)
+        print(url + ("  (started)" if started else "  (already running)"), flush=True)
+        return
+    if args.stop:
+        print("stopped" if stop(args.project) else "not running")
+        return
     if args.drain:
         for line in drain(args.project):
             print(line)
@@ -1121,11 +1244,14 @@ def main():
             touch_heartbeat(args.project)
         return
     server = make_server(args.project, args.port)
+    record_running(args.project, server)
     print("http://127.0.0.1:%d/" % server.server_address[1], flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        forget_running(args.project)
 
 
 if __name__ == "__main__":

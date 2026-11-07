@@ -90,11 +90,14 @@ Every later task that adds text uses string keys; every task that touches physic
 
 ## Lifecycle (il parent, per ogni task)
 
-1. **Scegli:** TUTTI i `[ ]` con `Dipende` tutti `[x]` e `OWNS` disgiunti → un'ondata in parallelo (max `parallel.maxWorkers`, regola del lock e scheduler in [workers.md](workers.md)); a ogni chiusura il posto libero va al prossimo pronto.
-2. **Avvio:** `[/]` + `Inizio` = ora (`HH:MM`).
-3. **Chiusura:** gate verificato su disco → `[x]` + evidenza; oppure, dopo 2 retry con l'errore preciso, `[!]` + motivo in `Note`. `Durata` = minuti dall'Inizio (retry inclusi). Aggiorna i contatori, `Tempo totale` e il puntatore in `GAME_CONTEXT.md`.
+**Lo `Stato` non si scrive mai a mano:** solo `scripts/tasks.py` lo cambia (riga, `Inizio`, `Durata`, `Note`, "Stato Globale" con contatori e `Tempo totale`, in un colpo e in modo atomico). Così registro, pannello e lista del client non restano mai indietro. Ogni comando stampa una riga di avanzamento (`✓ TASK-021 fatto (12 min) · 23/68 (34%) · in corso 3 · pronti: TASK-030, TASK-031`).
+
+1. **Scegli:** `python SKILL/scripts/tasks.py --project PROJECT ready` = TUTTI i `[ ]` con `Dipende` tutti `[x]`; tra questi quelli con `OWNS` disgiunti → un'ondata in parallelo (max `parallel.maxWorkers`, regola del lock e scheduler in [workers.md](workers.md)); a ogni chiusura il posto libero va al prossimo pronto.
+2. **Avvio:** nello stesso messaggio in cui lanci i worker, `tasks.py start ID [ID ...]` (→ `[/]` + `Inizio`).
+3. **Chiusura:** gate verificato su disco → `tasks.py done ID` (→ `[x]`, `Durata` dai minuti dall'Inizio, retry inclusi; avvisa se l'evidenza citata non c'è su disco: allora non è fatto); oppure, dopo 2 retry con l'errore preciso, `tasks.py block ID --reason "..."` (→ `[!]` + motivo in `Note`). Poi aggiorna il puntatore in `GAME_CONTEXT.md`.
+3b. **Avanzamento visibile, sempre:** dopo ogni `start` / `done` / `block` il parent (a) riporta la riga stampata al proprietario, (b) aggiorna la lista dei task del client da `tasks.py todo --json` (Claude Code: `TodoWrite`, o `TaskCreate`/`TaskUpdate` dove esistono; stati `in_progress` / `pending` / `completed`), così ogni task chiuso compare spuntato ✓ anche nel terminale, (c) fa `panel.py --heartbeat` e `--drain`. Il pannello vede il cambio entro 15 s.
 4. **`[!]` non ferma la catena:** si salta e si continua con i task che non lo citano in `Dipende`. Si ferma tutto solo se nessun task è più eseguibile. I `[!]` si elencano all'utente alla fine (o al prossimo checkpoint), con il motivo.
-5. **`[/]` trovato all'avvio** (`/resumegame`, sessione crollata, rate limit): controlla il gate su disco. Gate PASS → `[x]`; gate mancante o FAIL → rilancia lo stesso worker con `RIPRENDI da PROGRESS` se `docs/progress/<PHASE>-<TASK>.md` esiste (riparte dal "Prossimo passo"), altrimenti di nuovo `[ ]` (e via il lock `Temp/gds-unity.lock` se lo teneva quel task).
+5. **`[/]` trovato all'avvio** (`/resumegame`, sessione crollata, rate limit): controlla il gate su disco. Gate PASS → `tasks.py done`; gate mancante o FAIL → rilancia lo stesso worker con `RIPRENDI da PROGRESS` se `docs/progress/<PHASE>-<TASK>.md` esiste (riparte dal "Prossimo passo"), altrimenti `tasks.py reopen` (e via il lock `Temp/gds-unity.lock` se lo teneva quel task).
 6. **Decisione del proprietario** detta durante il lavoro: il parent la aggiunge subito a `DECISIONI.md` (ID, data, area, fonte) prima di lanciare il worker successivo.
 
 ## Checkpoint ogni 10 task `[x]`

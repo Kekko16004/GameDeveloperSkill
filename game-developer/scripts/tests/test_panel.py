@@ -118,6 +118,12 @@ class Readers(unittest.TestCase):
         self.assertEqual(info["headline"], "Go with changes")
         self.assertEqual(info["pages"], ["REPORT.html"])
         self.assertEqual({s["name"]: s["state"] for s in info["steps"]}["Launch todo"], "2 open, 1 done")
+        self.assertEqual({s["name"]: s["state"] for s in info["steps"]}["Idea and GDD review"], "Not started")
+        write(self.root, "launch/_raw/gdd_review.json", json.dumps({"verdict": {"idea": "promettente"}, "proposals": [
+            {"id": "P-GDD-1", "status": "accettata"}, {"id": "P-GDD-2", "status": "rifiutata"}, {"id": "P-GDD-3", "status": "da_decidere"}]}))
+        info = panel.launch(self.root)
+        self.assertEqual({s["name"]: s["state"] for s in info["steps"]}["Idea and GDD review"],
+                         "3 proposals, idea: promettente (1 accepted, 1 refused, 1 to decide)")
         self.assertEqual({s["name"]: s["state"] for s in info["steps"]}["Focus group"], "1 wave")
 
 
@@ -443,6 +449,40 @@ class Http(unittest.TestCase):
         self.assertEqual(state["decisionRows"][0]["text"], "<img src=x onerror=alert(1)> chosen")  # JSON, not HTML
 
 
+class Background(unittest.TestCase):
+    """--ensure starts one panel per project and finds it again; --stop ends it."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        write(self.root, "GAME_TASKS.md", REGISTRY)
+
+    def tearDown(self):
+        panel.stop(self.root)
+
+    def test_ensure_is_idempotent_and_stop_ends_it(self):
+        url, started = panel.ensure(self.root)
+        self.assertTrue(started)
+        self.assertRegex(url, r"^http://127\.0\.0\.1:\d+/$")
+        self.assertEqual(panel.ensure(self.root), (url, False))      # second call: same panel, nothing started
+        other = tempfile.mkdtemp()
+        write(other, "GAME_TASKS.md", REGISTRY)
+        self.assertIsNone(panel.running(other))                      # a panel answers only for its own project
+        with urllib.request.urlopen(url + "api/state", timeout=5) as r:
+            self.assertEqual(json.load(r)["summary"]["total"], 7)
+        self.assertTrue(panel.stop(self.root))
+        for _ in range(50):
+            if panel.running(self.root) is None:
+                break
+            time.sleep(0.1)
+        self.assertIsNone(panel.running(self.root))
+        self.assertFalse(panel.stop(self.root))
+
+    def test_stale_record_is_not_trusted(self):
+        write(self.root, ".gds/panel.json", json.dumps({"pid": 1, "port": 1, "url": "http://127.0.0.1:1/"}))
+        self.assertIsNone(panel.running(self.root))
+        self.assertFalse(panel.stop(self.root))                      # a dead record never kills pid 1
+
+
 class Page(unittest.TestCase):
     def setUp(self):
         with open(panel.PAGE, encoding="utf-8") as f:
@@ -465,8 +505,8 @@ class Page(unittest.TestCase):
         self.assertNotIn("eval(", self.page)
         self.assertNotIn("document.write", self.page)
 
-    def test_polling_is_adaptive_and_never_under_a_minute(self):
-        self.assertIn("FAST=60000,SLOW=120000", self.page)
+    def test_polling_is_adaptive_and_cheap(self):
+        self.assertIn("FAST=15000,SLOW=60000", self.page)
         self.assertIn("fetch('/api/sig')", self.page)
         self.assertNotIn("setInterval(load", self.page)
 

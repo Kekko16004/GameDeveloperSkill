@@ -63,7 +63,7 @@ Detail and the "why" of each item: [quality-baseline.md](quality-baseline.md). A
 29. **Playtest kit** — opt-in local telemetry CSV per level, a demo/fresh-profile build that never touches your saves, a tester README with 10 questions? *Recommended: yes to all three* when real testers are planned. Follow-up: how will testers send files back (email, Discord, form)?
 30. **Store capture** — will the game be sold or shown on a store page? If yes: an Editor-only capture tool (HUD full / minimal / none, prompts hidden, fixed seeds, store-size screenshots + GIF frames). *Recommended: yes if sold; no for a jam/private prototype.*
 
-After the lock, if `game-launch-strategist` is installed: offer the early market check once ([launch-link.md](launch-link.md) §10). Offered, not forced.
+After the lock, if `game-launch-strategist` is installed: offer the **idea and GDD review** once ([launch-link.md](launch-link.md) §10). Offered, not forced. It asks the owner how much the GDD may change (touch-ups / structure / everything open) and what is untouchable, then judges the idea with real market data and proposes changes up to that level, radical ones included when allowed. Accepted proposals: the parent applies them to `GDD.md` (status back to `draft`, recap of the changes only, owner's ok, `locked` again), one `DECISIONI.md` row each with `fonte: launch/gdd-review.md P-GDD-n`, then the project phase.
 
 ## Lock
 

@@ -350,8 +350,8 @@ function launchPage(){const L=S.launch,steps=L.steps.map(s=>ln(h(s.name),h(s.sta
  <section><h2>Steps</h2>${steps}</section>${L.latestWave?`<section><h2>Latest focus group wave <span>last row of launch/fg/timeline.md</span></h2>${ln(h(L.latestWave))}</section>`:''}${dec}</div>`;
  const sent=wasSent('market_check');
  return `<div class="narrow"><h1>Launch has not started for this game.</h1>
- <p class="lead">${L.skillInstalled?'A market check tells you whether the game has an audience. It writes only inside the launch folder.':'The game-launch-strategist skill is not installed, so there is no market check to run.'}</p>
- ${L.skillInstalled?(sent?'<p class="mute" style="margin-top:20px">Market check requested, waiting for Claude.</p>':`<button class="btn" data-market ${S.listening?'':'disabled'}>Run a market check</button>${S.listening?'':'<p class="mute" style="margin-top:10px">View only: Claude is not listening, so the button is off.</p>'}`):''}
+ <p class="lead">${L.skillInstalled?'An idea and GDD review checks the concept against real games, asks how much you are willing to change the GDD and proposes how to make the idea and its structure stronger. It writes only inside the launch folder; accepted changes go into the GDD with your ok.':'The game-launch-strategist skill is not installed, so there is no idea review to run.'}</p>
+ ${L.skillInstalled?(sent?'<p class="mute" style="margin-top:20px">Idea review requested, waiting for Claude.</p>':`<button class="btn" data-market ${S.listening?'':'disabled'}>Review idea and GDD</button>${S.listening?'':'<p class="mute" style="margin-top:10px">View only: Claude is not listening, so the button is off.</p>'}`):''}
  ${dec}</div>`}
 // ---------------------------------------------------------------- theme
 const THEMES=['auto','light','dark'],THEME_LABEL={auto:'◑ Theme: auto',light:'☀ Theme: light',dark:'☾ Theme: dark'};
@@ -359,9 +359,9 @@ function theme(){try{return localStorage.getItem('panel-theme')||'auto'}catch(e)
 function setTheme(t){try{t==='auto'?localStorage.removeItem('panel-theme'):localStorage.setItem('panel-theme',t)}catch(e){}
  t==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',t)}
 // ---------------------------------------------------------------- live updates and notifications
-// Adaptive: a cheap signature check every 60 s, 120 s after a check that found nothing new, back to 60 s on a change.
-// Never faster than one check a minute. The full state is downloaded only when the signature changes.
-const FAST=60000,SLOW=120000;
+// Adaptive: a cheap signature check (file times only, ~0.02 s) every 15 s, 60 s after a check that found nothing new,
+// back to 15 s on a change, so a task ticked by the parent shows within seconds. The full state is downloaded only when the signature changes.
+const FAST=15000,SLOW=60000;
 const L={sig:'',delay:FAST,timer:null,checked:null,error:false,paused:(()=>{try{return localStorage.getItem('panel-live')==='off'}catch(e){return false}})()};
 const hms=d=>d?d.toTimeString().slice(0,8):'';
 function liveText(){return L.error?`Server not reachable${L.checked?', last update '+hms(L.checked):''}`:L.paused?`Auto-update paused${L.checked?', updated '+hms(L.checked):''}`:`Updated ${hms(L.checked)}, next check in ${L.delay/1000} s`}

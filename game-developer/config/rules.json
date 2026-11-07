@@ -300,6 +300,26 @@
   {
    "file": "references/playtest.md",
    "phrase": "uno screenshot per passo, letto (una riga"
+  },
+  {
+   "file": "references/task-decomposition.md",
+   "phrase": "Lo Stato non si scrive mai a mano:"
+  },
+  {
+   "file": "references/task-decomposition.md",
+   "phrase": "Avanzamento visibile, sempre:"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Pannello automatico:"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Lista dei task del client con le spunte:"
+  },
+  {
+   "file": "references/launch-link.md",
+   "phrase": "Il dev applica le accettate"
   }
  ]
 }
