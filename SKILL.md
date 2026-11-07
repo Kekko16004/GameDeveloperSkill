@@ -95,6 +95,7 @@ Se l'utente chiede di aggiornare la skill: `node scripts/update.mjs` (git pull d
 
 **Avanzamento visibile (sempre, senza che il proprietario lo chieda):**
 - **Pannello automatico:** `python SKILL/scripts/panel.py --project PROJECT --ensure --open` appena la cartella del progetto è nota, a ogni `/resumegame` e dopo il worker project; idempotente (se gira già stampa solo l'URL), l'URL si dà una volta.
+- **Domande senza fermarsi:** una scelta che serve al proprietario va con `panel.py --ask "DOMANDA" --options "a|b"` (sezione "Waiting for you"); il parent continua sul resto e legge la risposta al `--drain`. Dal pannello arrivano anche `approve`, `gdd_decide`, `rerun` ([panel.md](references/panel.md)). `--lan` (telefono) solo se il proprietario lo chiede.
 - **Stato dei task solo con `tasks.py`:** `start` nello stesso messaggio che lancia i worker, `done` appena il gate è verificato, `block --reason` dopo 2 retry. Mai lo `Stato` a mano: il registro, lo "Stato Globale" e il pannello restano allineati.
 - **Lista dei task del client con le spunte:** prima di `GAME_TASKS.md` contiene i passi del parent (doctor, Q0, blocchi A-E, lock, revisione idea, project, task-decomposition); dopo, dopo ogni `tasks.py`, si rifà da `tasks.py todo --json` (Claude Code: `TodoWrite`, o `TaskCreate`/`TaskUpdate`): in corso `in_progress`, pronti `pending`, chiusi `completed` ✓.
 - **Una riga al proprietario** a ogni chiusura: quella stampata da `tasks.py` (`✓ TASK-021 fatto (12 min) · 23/68 (34%) · in corso 3 · pronti: …`).
@@ -139,6 +140,8 @@ Se l'utente chiede di aggiornare la skill: `node scripts/update.mjs` (git pull d
 - Feel del verbo core: sim nella **geometria vera** del livello, baseline `docs/tests/feel-baseline.json`; peggio della baseline = gate FAIL salvo ok del proprietario ([playtest.md](references/playtest.md)).
 - Gli helper di cattura non toccano le regole (timer, punti, spawn): seed o sistemi veri, ogni cattura etichettata, controllo "catture vs regole" prima di playtest/store.
 - Mai deliverable in `Temp/` o `Library/` di Unity: si svuotano alla chiusura.
+- **Lo Stato di GAME_TASKS.md lo cambia solo tasks.py**, con qualsiasi AI: né il parent a mano né i worker (DO NOT nel contratto). `tasks.py verify` a ogni passo dello scheduler; uno Stato cambiato fuori resta segnalato (pannello, hook git, hook di Claude Code) finché non si ripristina o si conferma con `tasks.py adopt`.
+- **Riassunto di sessione** con `tasks.py summary` a ogni checkpoint, prima di un resoconto lungo e quando ci si ferma; `/resumegame` lo legge per primo.
 - Scope = slice del GDD.
 - **Frame solo dove il giocatore può andare**: foglie, erba e dettaglio in zone irraggiungibili sono vietati, il lontano è sagoma economica; ogni gate di scena riporta istanze e draw call e giustifica ciò che sta fuori portata ([gates.md](references/gates.md) 26).
 - **Performance dal primo giocabile**, a ogni gate, sulla scena vera con vsync spento; mai «giocabile» senza un tempo di frame ([playtest.md](references/playtest.md) "Budget di performance").

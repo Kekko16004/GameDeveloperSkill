@@ -167,7 +167,7 @@
   },
   {
    "file": "references/workers.md",
-   "phrase": "A ogni chiusura (notifica): verifica gate +"
+   "phrase": "A ogni chiusura (notifica): tasks.py verify (exit 2 ="
   },
   {
    "file": "references/workers.md",
@@ -320,6 +320,26 @@
   {
    "file": "references/launch-link.md",
    "phrase": "Il dev applica le accettate"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Lo Stato di GAMETASKS.md lo cambia solo tasks.py"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Riassunto di sessione con tasks.py summary"
+  },
+  {
+   "file": "references/task-decomposition.md",
+   "phrase": "Guardia: ogni scrittura di tasks.py"
+  },
+  {
+   "file": "references/task-decomposition.md",
+   "phrase": "Riassunto di sessione: tasks.py summary scrive"
+  },
+  {
+   "file": "references/workers.md",
+   "phrase": "SEMPRE: non toccare la colonna Stato di GAMETASKS.md"
   }
  ]
 }

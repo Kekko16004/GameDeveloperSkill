@@ -100,13 +100,19 @@ a.ttl:hover{text-decoration:underline}
 .grid .r{text-align:right;white-space:nowrap}.grid .nw{white-space:nowrap}.grid .id{white-space:nowrap;color:var(--mute)}.grid td .mute{font-size:13px}
 .sort{background:none;border:0;padding:0;font-weight:600;color:inherit;cursor:pointer;font-size:12px}.sort:hover{color:var(--ink)}
 .count{font-size:13px;color:var(--mute);margin-top:8px}
+/* timeline, waiting for you, phone */
+.gantt{display:block;width:100%;max-width:900px;margin-top:12px;overflow:visible}.gantt text{fill:var(--mute);font-size:11px}.gantt .g{stroke:var(--line)}
+.gantt .done{fill:var(--ok)}.gantt .blocked{fill:var(--blk)}.gantt .running{fill:var(--run)}.gantt .reopened{fill:var(--warn)}.gantt text.in{fill:var(--bg);font-weight:600}
+.wt{border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:10px}.wt .q{font-weight:600}.wt .m{color:var(--mute);font-size:13px;margin-top:2px}
+.wt .opts{display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:8px;align-items:center}.wt .ln{padding:0}
+.phone{margin-top:10px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}.phone a{text-decoration:underline;text-underline-offset:3px}
 code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.92em}
 @media(max-width:900px){main{padding:28px 28px 32px}.two{column-gap:36px}}
 @media(max-width:700px){.app{display:block;background:var(--bg)}aside{position:static;height:auto;padding:16px 20px 8px;flex-flow:row wrap;gap:0 16px}aside b{width:100%;margin-bottom:8px}aside a{gap:4px;padding:2px 0;font-size:14px}aside span{display:none}aside small{width:100%;margin-top:4px}.theme{margin:6px 0 4px}
 main{padding:20px 20px 28px}h1{font-size:24px}.two,.mediawrap{display:block}.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.ln{flex-wrap:wrap;gap:0 12px}.ln .a{flex:1 1 70%}.ln .b{text-align:left;max-width:100%}.num{font-size:48px}
 .hs{display:none}.fg{display:block}.toc{display:none}.lb .stage{padding:0 8px 12px}.lb .nav{top:auto;bottom:16px;transform:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.search{max-width:none}.sel{position:static}}
 </style></head><body><div id="r"></div><script>
-const TOKEN='__TOKEN__',SECTIONS=['overview','game','todo','media','performance','launch'],LABEL={overview:'Overview',game:'Final game',todo:'Todo',media:'Media',performance:'Performance',launch:'Launch'};
+const TOKEN='__TOKEN__',SECTIONS=['overview','waiting','game','todo','media','performance','launch'],LABEL={overview:'Overview',waiting:'Waiting for you',game:'Final game',todo:'Todo',media:'Media',performance:'Performance',launch:'Launch'};
 let S=null,last='',answering=null,flash='';
 const U={tab:'tasks',all:{},type:'',task:'',date:'',grp:'',sel:null,groups:{},moreGroups:false,mview:'groups',gpage:1,lb:null,byTrack:false,
  q:{},f:{tstate:'notdone',track:'',verdict:''},sort:{tasks:{k:'id',d:'asc'},gates:{k:'t',d:'desc'},dec:{k:'date',d:'desc'}}};
@@ -169,12 +175,14 @@ function tiles(){const Y=S.summary,V=Y.verdicts,G=S.git,pct=Y.total?Math.round(Y
  if(S.tasks.exists){o+=t('Tasks done',`${Y.done}<small> / ${Y.total}</small>`,`${pct}%, ${Y.open} open`+(Y.built?`, ${Y.built} built`:''),{bar:pct,go:'todo:table'});
   o+=t('In progress',Y.running+Y.inferred,Y.inferred?`${Y.running} marked, ${Y.inferred} inferred`:'marked in the registry',{go:'todo:tasks'});
   o+=t('Blocked',Y.blocked,Y.blocked?'reason in the registry note':'nothing blocked',{hot:Y.blocked>0,go:'todo:tasks'});
-  o+=t('Needs you',Y.needs,Y.needs?'inferred from registry notes':'nothing asks for you',{hot:Y.needs>0,go:'todo:tasks'})}
+  const n=S.waiting.items.length;o+=t('Waiting for you',n,n?'questions, proposals and decisions':'nothing asks for you',{hot:n>0,go:'waiting'});
+  const E=S.estimate;if(E.ok)o+=t('Time left',dur(E.wallMinutes),`[estimate] ${plural(E.open,'open task')}, ${E.parallel} at once, about ${clock(E.wallMinutes)}`,{go:'todo:timeline'})}
  if(Y.gates)o+=t('Gates',Y.gates,`<span class="bds">${bd('ok','✓',V.PASS+' pass')}${V.PARTIAL?bd('warn','◐',V.PARTIAL+' partial'):''}${V.FAIL?bd('bad','✕',V.FAIL+' fail'):''}${Y.superseded?bd('','↷',Y.superseded+' superseded','FAIL gates replaced by a newer PASS gate, not counted as fail'):''}${V.other?bd('','?',V.other+' other'):''}</span>`,{go:'todo:gates'});
  if(S.changes.total)o+=t('Changed in 24 h',S.changes.total,Object.entries(S.changes.counts).map(([k,n])=>n+' '+({gates:'gates',progress:'progress',lint:'lint',registry:'registry',media:'images'}[k]||h(k))).join(', ')+' <span title="file times">(file changed)</span>');
  if(G&&G.hash)o+=t('Last commit',`<code>${h(G.hash)}</code>`,h(G.time)+(G.branch?' on '+h(G.branch):'')+'<br>'+h(G.message)+(G.changedAfter!=null?`<br>${plural(G.changedAfter,'watched file')} changed since <span title="file times of gates, progress, lint, registry and images; git is not run">(file times)</span>`:''));
  return o?`<div class="tiles">${o}</div>`:''}
 function alerts(){const out=[];
+ if(S.manual.length)out.push([bd('warn','✎',plural(S.manual.length,'hand edit')),'Task state changed in GAME_TASKS.md without tasks.py: '+S.manual.slice(0,6).map(m=>h(m.id)).join(', ')+(S.manual.length>6?' …':''),'the journal and the timeline miss these; tasks.py verify, then adopt','todo:table']);
  S.gates.filter(g=>g.verdict==='FAIL'&&!g.supersededBy).forEach(g=>out.push([bd('bad','✕','FAIL'),h(g.title),'docs/gates/'+h(g.name)+', file changed '+h(g.time),'todo:gates']));
  S.tasks.blocked.forEach(t=>out.push([bd('blk','⚠','Blocked'),h(t.title),'task '+h(t.id),'todo:tasks',t.reason]));
  S.lint.forEach(l=>out.push([bd('warn','▲',l.status||plural(l.issues,'issue')),h(l.scene||l.file)+(l.root?' <span class="mute">'+h(l.root)+'</span>':''),h(l.file)+', file changed '+h(l.time)+(l.detail?', '+h(l.detail):''),'']));
@@ -255,10 +263,10 @@ overview(){const T=S.tasks;if(!T.exists)return `<h1>This project has no task reg
  <section><h2>Open tracks <span>done / total per track (Fase column)</span></h2>${tracks('otrk',6,true)}</section>
  <section><h2>Frame time</h2>${frameLine()}</section></div></div>${latest()}`},
 todo(){const T=S.tasks;const tab=(k,l)=>`<a class="${U.tab===k?'on':''}" data-tab="${k}">${l}</a>`;
- const head=`<h1>${T.exists?T.open+' tasks left':'No task registry'}</h1><p class="tabs">${tab('tasks','Tasks')}${tab('table','All tasks '+T.total)}${tab('gates','Gates '+S.gates.length)}${tab('decisions','Decisions '+S.decisionRows.length)}${tab('gaps','Engine gaps '+S.engineGaps.length)}</p>`;
+ const head=`<h1>${T.exists?T.open+' tasks left':'No task registry'}</h1><p class="tabs">${tab('tasks','Tasks')}${tab('table','All tasks '+T.total)}${tab('timeline','Timeline')}${tab('gates','Gates '+S.gates.length)}${tab('decisions','Decisions '+S.decisionRows.length)}${tab('gaps','Engine gaps '+S.engineGaps.length)}</p>`;
  const wide=U.tab==='table'||U.tab==='gates'||U.tab==='decisions';
- return head+`<div class="tight${wide?'':' narrow'}">`+({tasks:todoTasks,table:taskTable,gates:todoGates,decisions:todoDecisions,gaps:todoGaps}[U.tab]||todoTasks)()+'</div>'},
-game(){return gamePage()},media(){return mediaPage()},performance(){return perfPage()},launch(){return launchPage()}};
+ return head+`<div class="tight${wide?'':' narrow'}">`+({tasks:todoTasks,table:taskTable,timeline:todoTimeline,gates:todoGates,decisions:todoDecisions,gaps:todoGaps}[U.tab]||todoTasks)()+'</div>'},
+waiting(){return waitingPage()},game(){return gamePage()},media(){return mediaPage()},performance(){return perfPage()},launch(){return launchPage()}};
 function todoTasks(){const T=S.tasks;if(!T.exists)return '<section><p class="mute">GAME_TASKS.md is missing or has no task rows.</p></section>';
  let o=`<section>${progHead()}${inProgress(0)}</section><section><h2>Progress by track <span>done / total, open tracks first; click one for its tasks</span></h2>${tracks('trk',10,false)}</section>`;
  const blocked=[...T.needs.map(answerRow),...T.blocked.map(t=>ln(ico('blocked')+h(t.title),h(t.id)+', '+h(t.reason)))];
@@ -314,9 +322,9 @@ function mediaPage(){const M=S.media;if(!M.items.length)return '<h1>Media</h1><s
  <div class="fil">${f('date','','Any date')}${days.slice(0,6).map(d=>f('date',d,d+' '+count('day',d))).join('')}
  <select id="taskFilter" aria-label="Task"><option value="">Any task</option>${tasks.map(t=>`<option value="${h(t)}" ${U.task===t?'selected':''}>Task ${h(t)}</option>`).join('')}</select>
  <select id="grpFilter" aria-label="File prefix"><option value="">Any prefix</option>${prefixes.map(g=>`<option value="${h(g)}" ${U.grp===g?'selected':''}>${h(g)} ${count('group',g)}</option>`).join('')}</select></div>
- <div class="tools" style="margin-top:10px">${chip2('mview','groups','By group')}${chip2('mview','grid','Gallery '+items.length)}</div>
+ <div class="tools" style="margin-top:10px">${chip2('mview','groups','By group')}${chip2('mview','grid','Gallery '+items.length)}${chip2('mview','ba','Before / after '+pairs(items).length)}</div>
  <p class="mute" style="font-size:13px;margin-top:6px">Click an image to open it full screen (arrow keys, Esc). Types are guessed from file names, tasks from progress notes that name the images. Times are file changes.${M.total>M.items.length?` Showing the newest ${M.items.length} of ${M.total} images.`:''}</p>
- ${U.mview==='grid'?`${items.length?`<div class="gal">${items.slice(0,U.gpage*PAGE).map(i=>fig(i,i.caption+', '+i.time,'media')).join('')}</div>${items.length>U.gpage*PAGE?`<button class="more" data-gpage style="margin-top:14px">Show ${Math.min(PAGE,items.length-U.gpage*PAGE)} more of ${items.length-U.gpage*PAGE}</button>`:''}`:'<p class="mute" style="margin-top:16px">No image matches these filters.</p>'}`:`
+ ${U.mview==='ba'?baView(items):U.mview==='grid'?`${items.length?`<div class="gal">${items.slice(0,U.gpage*PAGE).map(i=>fig(i,i.caption+', '+i.time,'media')).join('')}</div>${items.length>U.gpage*PAGE?`<button class="more" data-gpage style="margin-top:14px">Show ${Math.min(PAGE,items.length-U.gpage*PAGE)} more of ${items.length-U.gpage*PAGE}</button>`:''}`:'<p class="mute" style="margin-top:16px">No image matches these filters.</p>'}`:`
  <div class="mediawrap"><div>${groups.length?'':'<div class="group"><p class="mute">No image matches these filters.</p></div>'}${shown.map(g=>{const open=U.groups[g.name],a=open?g.items:g.items.slice(0,4);
   return `<div class="group"><h3>${h(g.name)}<span>${g.task?'task '+h(g.task)+', ':''}${h(g.time)}, ${g.items.length} image${g.items.length===1?'':'s'}</span></h3><div class="row4">${a.map(i=>fig(i,i.caption,'media')).join('')}</div>${!open&&g.items.length>4?`<button class="more" data-group="${h(g.name)}">Show all ${g.items.length}</button>`:''}</div>`}).join('')}
  ${!U.moreGroups&&groups.length>3?`<button class="more" data-moregroups style="margin-top:16px">and ${groups.length-3} more groups</button>`:''}</div>
@@ -346,13 +354,70 @@ function perfPage(){const p=S.performance;if(!p.points.length)return `<h1>Perfor
 function launchPage(){const L=S.launch,steps=L.steps.map(s=>ln(h(s.name),h(s.state))).join('');
  const dec=L.decisions.length?`<section><h2>From DECISIONI.md</h2>${L.decisions.map(d=>ln(h(d))).join('')}</section>`:'';
  if(L.exists)return `<div class="narrow"><h1>Launch work exists for this game.</h1>${L.headline?`<p class="lead">${h(L.headline)}</p>`:''}
- ${L.pages.length?`<p style="margin-top:16px">${L.pages.map(p=>`<a class="act" href="/launch/${h(p)}" target="_blank" style="margin-right:22px">${p==='STATUS.html'?'Status page':'Report'}</a>`).join('')}</p>`:''}
- <section><h2>Steps</h2>${steps}</section>${L.latestWave?`<section><h2>Latest focus group wave <span>last row of launch/fg/timeline.md</span></h2>${ln(h(L.latestWave))}</section>`:''}${dec}</div>`;
+ ${verdict(L)}${L.pages.length?`<p style="margin-top:16px">${L.pages.map(p=>`<a class="act" href="/launch/${h(p)}" target="_blank" style="margin-right:22px">${p==='STATUS.html'?'Status page':'Report'}</a>`).join('')}</p>`:''}
+ <section><h2>Steps</h2>${steps}</section>${L.openRobot!=null?`<section><h2>Launch todo <span>open lines of launch/TODO.md</span></h2>${ln('🤖 Claude can do these',L.openRobot)}${ln('👤 These need you',L.openOwner)}</section>`:''}${launchWaiting()}${L.latestWave?`<section><h2>Latest focus group wave <span>last row of launch/fg/timeline.md</span></h2>${ln(h(L.latestWave))}</section>`:''}${dec}</div>`;
  const sent=wasSent('market_check');
  return `<div class="narrow"><h1>Launch has not started for this game.</h1>
  <p class="lead">${L.skillInstalled?'An idea and GDD review checks the concept against real games, asks how much you are willing to change the GDD and proposes how to make the idea and its structure stronger. It writes only inside the launch folder; accepted changes go into the GDD with your ok.':'The game-launch-strategist skill is not installed, so there is no idea review to run.'}</p>
  ${L.skillInstalled?(sent?'<p class="mute" style="margin-top:20px">Idea review requested, waiting for Claude.</p>':`<button class="btn" data-market ${S.listening?'':'disabled'}>Review idea and GDD</button>${S.listening?'':'<p class="mute" style="margin-top:10px">View only: Claude is not listening, so the button is off.</p>'}`):''}
  ${dec}</div>`}
+// ---------------------------------------------------------------- time left and timeline
+const dur=m=>m<60?m+' min':m<1440?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):Math.round(m/144)/10+' days';
+// The server sends minutes only (its state must not change while the files do not); the clock time is this browser's.
+const clock=m=>{const d=new Date(Date.now()+m*60000),t=d.toTimeString().slice(0,5);return d.toDateString()===new Date().toDateString()?'today '+t:d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' '+t};
+function todoTimeline(){const E=S.estimate,T=S.timeline;let o='<section><h2>Time left <span>[estimate] from the Durata of finished tasks, not a promise</span></h2>';
+ if(!E.ok)o+=`<p class="mute">Not enough data yet: ${plural(E.basis,'finished task')} with a Durata, at least 3 are needed.</p>`;
+ else{const top=Math.max(1,...E.tracks.map(t=>t.minutes));
+  o+=`<p>About <b>${dur(E.wallMinutes)}</b> for ${plural(E.open,'open task')} with ${E.parallel} at once (GDD <code>parallel</code>), so around <b>${clock(E.wallMinutes)}</b> if the work does not stop.${E.blocked?` ${plural(E.blocked,'blocked task')} not counted.`:''}</p>
+  <p class="mute small">Each open task counts as the median Durata of its track, or the median of all (${E.median} min) when the track has fewer than 3; a running task counts half. ${plural(E.basis,'finished task')} used, ${dur(E.workMinutes)} of work in total.</p>
+  <div class="trk" style="margin-top:12px">${E.tracks.map(t=>`<span>${h(t.name)}</span><div class="bar" role="img" aria-label="${dur(t.minutes)}"><i style="width:${Math.round(t.minutes*100/top)}%;background:var(--run)"></i></div><span class="nums">${plural(t.open,'task')} · ${dur(t.minutes)}</span>`).join('')}</div>`}
+ const from={journal:'from .gds/tasks-journal.jsonl, written by tasks.py',registry:'from Inizio and Durata in GAME_TASKS.md (no journal yet)'}[T.source]||'no data';
+ return o+`</section><section><h2>Workers, last 24 hours <span>${from}</span></h2>${gantt(T.bars)}</section>`}
+function gantt(B){if(!B.length)return '<p class="mute">No task started or finished in the last 24 hours.</p>';
+ const now=Date.now()/1000,end=b=>b.b||now,lo=Math.min(...B.map(b=>b.a)),hi=Math.max(now,...B.map(end)),span=Math.max(hi-lo,600);
+ const lanes=[],at=B.map(b=>{let i=lanes.findIndex(e=>e<=b.a);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=end(b);return i});
+ const W=760,L0=34,R=8,LH=24,top=18,H=top+lanes.length*LH+4,x=t=>L0+(t-lo)*(W-L0-R)/span;
+ const step=span>12*3600?3*3600:span>4*3600?3600:span>3600?1800:600;let s='';
+ for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step)s+=`<line class="g" x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${top-4}" y2="${H}"/><text x="${x(t).toFixed(1)}" y="11" text-anchor="middle">${new Date(t*1000).toTimeString().slice(0,5)}</text>`;
+ lanes.forEach((_,i)=>s+=`<text x="0" y="${top+i*LH+14}">#${i+1}</text>`);
+ s+=B.map((b,i)=>{const x1=x(b.a),w=Math.max(3,x(end(b))-x1),y=top+at[i]*LH,m=b.min||Math.max(1,Math.round((now-b.a)/60));
+  return `<rect class="${h(b.end)}" x="${x1.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${LH-6}" rx="3"><title>${h(b.id)} ${h(b.title)}: ${h(b.end)}, ${h(b.from)} to ${b.to?h(b.to):'now'}, ${m} min</title></rect>${w>38?`<text class="in" x="${(x1+4).toFixed(1)}" y="${y+13}">${h(b.id)}</text>`:''}`}).join('');
+ const key=[['done','Done'],['running','Running'],['blocked','Blocked'],['reopened','Reopened']].map(([c,l])=>`<span><svg class="gantt" width="14" height="10" style="display:inline;width:14px;margin:0 6px 0 0;vertical-align:middle"><rect class="${c}" width="14" height="10" rx="2"/></svg>${l}</span>`).join('');
+ return `<svg class="gantt" viewBox="0 0 ${W} ${H}" role="img" aria-label="Task runs in time, one row per worker slot">${s}</svg><p class="legend">${key}</p><p class="count">One row per worker slot: each run goes in the first slot free when it starts, so the rows show how many ran at once, not which worker it was. Hover a bar for its task.</p>`}
+// ---------------------------------------------------------------- before / after
+function pairs(items){const m={};items.forEach(i=>(m[i.key]=m[i.key]||[]).push(i));
+ return Object.values(m).filter(a=>a.length>1).map(a=>{a=[...a].sort((x,y)=>x.t-y.t);return {first:a[0],last:a[a.length-1],n:a.length}}).sort((p,q)=>q.last.t-p.last.t)}
+function baView(items){const A=pairs(items),N=20*U.gpage;
+ if(!A.length)return '<p class="mute" style="margin-top:16px">No image has an older version with the same name yet. A new capture saved with the same name after the prefix shows up here next to the first one.</p>';
+ return A.slice(0,N).map(p=>`<div class="group"><h3>${h(p.last.caption)}<span>${p.n} versions${p.last.task?', task '+h(p.last.task):''}</span></h3><div class="ba" style="max-width:900px">${fig(p.first,'First, '+p.first.time,'media')}${fig(p.last,'Latest, '+p.last.time,'media')}</div></div>`).join('')+
+  (A.length>N?`<button class="more" data-gpage style="margin-top:14px">Show ${Math.min(20,A.length-N)} more of ${A.length-N}</button>`:'')}
+// ---------------------------------------------------------------- waiting for you, launch decisions, run again
+// One text box at a time (id ansText, so a refresh never eats what is being typed); `answering` names what it answers.
+const sentFor=(type,k,v)=>S.pending.some(c=>c.type===type&&c[k]===v);
+const dis=()=>S.listening?'':'disabled';
+const box=(key,ph,label)=>answering===key&&S.listening?`<div class="ans"><input id="ansText" maxlength="2000" placeholder="${ph}"><button class="act" data-submit="${h(key)}">${label}</button><button class="more" data-cancel>Cancel</button></div>`:'';
+const waitingSent='<p class="mute small" style="margin-top:6px">Sent, waiting for Claude.</p>';
+function waitItem(w){
+ if(w.kind==='task')return `<div class="wt">${answerRow({task:w.id,question:w.text})}<div class="m">Task ${h(w.id)}${w.title?', '+h(w.title):''}: from its note in GAME_TASKS.md</div></div>`;
+ if(w.kind==='question'){const k='ask:'+w.id;
+  return `<div class="wt"><div class="q">${h(w.text)}</div><div class="m">${h(w.id)}${w.task?', task '+h(w.task):''}${w.asked?', asked '+h(w.asked):''}</div>${sentFor('ask_answer','question_id',w.id)?waitingSent:`<div class="opts">${w.options.map(o=>`<button class="pill" data-opt="${h(w.id)}" data-value="${h(o)}" ${dis()}>${h(o)}</button>`).join('')}<button class="act" data-open="${h(k)}" ${dis()}>${w.options.length?'Another answer':'Answer'}</button></div>${box(k,'Your answer','Send')}`}</div>`}
+ if(w.kind==='proposal'){const k='no:'+w.id;
+  return `<div class="wt"><div class="q">${h(w.text)}</div><div class="m">${h(w.id)}: focus group proposal in launch/TODO.md, it changes the game only with your ok</div>${sentFor('approve','proposal',w.id)?waitingSent:`<div class="opts"><button class="pill" data-approve="${h(w.id)}" ${dis()}>✓ Approve</button><button class="act" data-open="${h(k)}" ${dis()}>Not now</button></div>${box(k,'Why not (optional)','Send')}`}</div>`}
+ if(w.kind==='gdd'){const k='gddno:'+w.id;
+  return `<div class="wt"><div class="q">${h(w.title)}</div><div class="m">${h(w.id)}, level ${h(w.level)}${w.section?', GDD section '+h(w.section):''}${w.cost?', about '+h(w.cost)+' h':''}</div>${w.why?`<p style="margin-top:4px">${h(w.why)}</p>`:''}${sentFor('gdd_decide','proposal',w.id)?waitingSent:`<div class="opts">${w.aboveDial?bd('warn','▲','above the level you chose','raise the level in the review to accept it'):`<button class="pill" data-gddok="${h(w.id)}" ${dis()}>✓ Accept</button>`}<button class="act" data-open="${h(k)}" ${dis()}>Refuse</button></div>${box(k,'Why (optional)','Send')}`}</div>`}
+ return ''}
+function rerunItem(r){const k='rerun:'+r.kind+':'+r.id,sent=S.pending.some(c=>c.type==='rerun'&&c.kind===r.kind&&c.ref===r.id);
+ return `<div class="wt"><div class="q">${r.kind==='gate'?bd('bad','✕','FAIL'):bd('blk','⚠','Blocked')} ${h(r.title)}</div><div class="m">${r.kind==='gate'?'docs/gates/':'Task '}${h(r.id)}: ${h(r.reason)}</div>${sent?waitingSent:`<div class="opts"><button class="act" data-open="${h(k)}" ${dis()}>↻ Run again</button></div>${box(k,'What to change this time (optional)','Run again')}`}</div>`}
+function waitingPage(){const W=S.waiting,I=W.items,n=I.length;
+ const grp=(k,t,sub)=>{const a=I.filter(w=>w.kind===k);return a.length?`<section><h2>${t} <span>${sub}</span></h2>${a.map(waitItem).join('')}</section>`:''};
+ return `<div class="narrow"><h1>${n?plural(n,'thing')+' '+(n===1?'waits':'wait')+' for you.':'Nothing waits for you.'}</h1><p class="lead">Claude keeps working on the rest meanwhile: an answer sent here reaches it within seconds while it is listening.</p>${viewOnly()}
+ ${grp('question','Questions from Claude','asked on the panel')}${grp('task','Questions in the registry','inferred from task notes')}${grp('gdd','Idea and GDD review','proposals not decided yet, launch/gdd-review.md')}${grp('proposal','Launch proposals','focus group proposals in launch/TODO.md without your ok')}
+ ${W.reruns.length?`<section><h2>Run again <span>blocked tasks and FAIL gates; a note says what to change</span></h2>${W.reruns.map(rerunItem).join('')}</section>`:''}</div>`}
+const VCOL={green:['ok','●','Green'],verde:['ok','●','Green'],yellow:['warn','●','Yellow'],giallo:['warn','●','Yellow'],red:['bad','●','Red'],rosso:['bad','●','Red']};
+function verdict(L){const v=L.verdict;if(!v)return '';const c=VCOL[v.color.toLowerCase()]||['','●',v.color];
+ return `<p style="margin-top:14px">${bd(...c)} ${v.provisional?bd('','~','provisional','from simulated or partial data'):''} ${h(v.text)}</p>`}
+function launchWaiting(){const a=S.waiting.items.filter(w=>w.kind==='gdd'||w.kind==='proposal');
+ return a.length?`<section><h2>Waiting for your decision <span>${a.length}</span></h2>${a.map(waitItem).join('')}${viewOnly()}</section>`:''}
 // ---------------------------------------------------------------- theme
 const THEMES=['auto','light','dark'],THEME_LABEL={auto:'◑ Theme: auto',light:'☀ Theme: light',dark:'☾ Theme: dark'};
 function theme(){try{return localStorage.getItem('panel-theme')||'auto'}catch(e){return 'auto'}}
@@ -379,14 +444,14 @@ function notifyChanges(prev,next){if(!canNotify||Notification.permission!=='gran
  next.gates.forEach(g=>{if(vkey(g)==='FAIL'&&gw[g.name]!=='FAIL')msgs.push(['Gate FAIL: '+g.name,g.title])});
  msgs.slice(0,5).forEach(([t,b])=>{try{new Notification(next.project+': '+t,{body:b,tag:t})}catch(e){}})}
 // ---------------------------------------------------------------- render loop
-function render(){const s=section(),T=S.tasks,badge=T.needs.length?`<i class="need">${T.needs.length}</i>`:'';
- const C={overview:badge,game:'',todo:T.exists?`<i>${T.open}</i>`:'',media:S.media.total?`<i>${S.media.total}</i>`:'',performance:'',launch:''};
+function render(){const s=section(),T=S.tasks,nw=S.waiting.items.length;
+ const C={overview:'',waiting:nw?`<i class="need">${nw}</i>`:'',game:'',todo:T.exists?`<i>${T.open}</i>`:'',media:S.media.total?`<i>${S.media.total}</i>`:'',performance:'',launch:''};
  const a=document.activeElement,keep=a&&a.id&&a.tagName==='INPUT'?{id:a.id,s:a.selectionStart,e:a.selectionEnd}:null;
  const scroll={};document.querySelectorAll('.tw[id]').forEach(e=>scroll[e.id]=e.scrollTop);
  document.title=S.project+' panel';const th=theme();
  document.getElementById('r').innerHTML=`<div class="app"><aside><b>${h(S.project)}</b>${SECTIONS.map(k=>`<a class="${k===s?'on':''}" href="?s=${k}" data-nav="${k}">${LABEL[k]}${C[k]}</a>`).join('')}<span></span><small>${S.listening?'Claude is listening':'View only: Claude is not listening'}${flash?'<br>'+h(flash):''}</small>
  <div class="live"><span id="liveText" aria-live="polite">${liveText()}</span><div class="row"><button class="pill" data-live>${L.paused?'▶ Resume auto-update':'❚❚ Pause auto-update'}</button><button class="pill" data-checknow>↻ Check now</button></div>
- <div class="row">${canNotify?`<button class="pill" data-notify ${Notification.permission!=='default'?'disabled':''} title="A browser notification when a task becomes done or a gate becomes FAIL">${notifyLabel()}</button>`:''}<button class="pill" data-theme-cycle aria-label="Colour theme: ${th}. Click for ${THEMES[(THEMES.indexOf(th)+1)%3]}.">${THEME_LABEL[th]}</button></div></div></aside><main>${P[s]()}</main></div>${lightbox()}`;
+ <div class="row">${canNotify?`<button class="pill" data-notify ${Notification.permission!=='default'?'disabled':''} title="A browser notification when a task becomes done or a gate becomes FAIL">${notifyLabel()}</button>`:''}<button class="pill" data-theme-cycle aria-label="Colour theme: ${th}. Click for ${THEMES[(THEMES.indexOf(th)+1)%3]}.">${THEME_LABEL[th]}</button></div></div>${S.lan?`<div class="phone">📱 On the phone, same Wi-Fi: <a href="${h(S.lan)}" target="_blank" rel="noopener">${h(S.lan)}</a><br>The link holds the key: keep it private.</div>`:''}</aside><main>${P[s]()}</main></div>${lightbox()}`;
  Object.entries(scroll).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.scrollTop=v});
  const si=document.getElementById('selImg');if(si){const put=()=>{const e=document.getElementById('selSize');if(e&&si.naturalWidth)e.textContent=si.naturalWidth+' x '+si.naturalHeight};si.complete?put():si.onload=put}
  const ta=document.getElementById('ansText');if(ta)ta.focus();
@@ -398,7 +463,7 @@ async function load(force){if(document.activeElement&&document.activeElement.id=
  const prev=S;last=txt;S=JSON.parse(txt);L.sig=S.signature;notifyChanges(prev,S);render()}
 async function command(body){const r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json','X-Panel-Token':TOKEN},body:JSON.stringify(body)});
  flash=r.ok?'Sent to Claude.':'Not sent: '+((await r.json()).error||r.status);answering=null;await load(true)}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-tab],[data-more],[data-filter],[data-group],[data-moregroups],[data-sel],[data-answer],[data-send],[data-market],[data-go],[data-sort],[data-chip],[data-theme-cycle],[data-toggle],[data-track],[data-set],[data-gpage],[data-lbclose],[data-lbstep],[data-live],[data-checknow],[data-notify],[data-jump],[data-media-grp]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data-tab],[data-more],[data-filter],[data-group],[data-moregroups],[data-sel],[data-answer],[data-send],[data-market],[data-go],[data-sort],[data-chip],[data-theme-cycle],[data-toggle],[data-track],[data-set],[data-gpage],[data-lbclose],[data-lbstep],[data-live],[data-checknow],[data-notify],[data-jump],[data-media-grp],[data-open],[data-cancel],[data-submit],[data-opt],[data-approve],[data-gddok]');if(!t)return;const d=t.dataset;
  if(d.nav){e.preventDefault();history.pushState(null,'','?s='+d.nav);window.scrollTo(0,0)}
  else if(d.go){const [sec,tab]=d.go.split(':');history.pushState(null,'','?s='+sec);if(tab)U.tab=tab;window.scrollTo(0,0)}
  else if(d.jump){e.preventDefault();const el=document.getElementById(d.jump);if(el)el.scrollIntoView({behavior:'smooth'});return}
@@ -418,7 +483,17 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-nav],[data
  else if(d.answer)answering=d.answer;
  else if(d.send){const v=document.getElementById('ansText').value.trim();if(v)command({type:'answer',task:d.send,text:v});return}
  else if('market' in d){command({type:'market_check'});return}
+ else if(d.open)answering=d.open;else if('cancel' in d)answering=null;
+ else if(d.submit){submit(d.submit,document.getElementById('ansText').value.trim());return}
+ else if(d.opt){command({type:'ask_answer',id:d.opt,text:d.value});return}
+ else if(d.approve){command({type:'approve',id:d.approve,decision:'yes'});return}
+ else if(d.gddok){command({type:'gdd_decide',id:d.gddok,status:'accettata'});return}
  render()});
+function submit(key,v){const i=key.indexOf(':'),k=key.slice(0,i),rest=key.slice(i+1);
+ if(k==='ask'){if(v)command({type:'ask_answer',id:rest,text:v})}
+ else if(k==='no')command({type:'approve',id:rest,decision:'no',note:v});
+ else if(k==='gddno')command({type:'gdd_decide',id:rest,status:'rifiutata',note:v});
+ else if(k==='rerun'){const j=rest.indexOf(':');command({type:'rerun',kind:rest.slice(0,j),id:rest.slice(j+1),note:v})}}
 document.addEventListener('keydown',e=>{if(U.lb){if(e.key==='Escape'){U.lb=null;render()}else if(e.key==='ArrowRight')lbStep(1);else if(e.key==='ArrowLeft')lbStep(-1);return}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('figure[data-sel]')){e.preventDefault();e.target.click()}});
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='taskFilter'){U.task=e.target.value;U.moreGroups=false;U.gpage=1;render()}

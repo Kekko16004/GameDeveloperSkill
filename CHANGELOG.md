@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-11-07 (2): guardia sullo Stato dei task con qualsiasi AI, riassunto di sessione, pannello che chiede e decide
+
+| Cosa | Dove |
+|---|---|
+| **Guardia sullo Stato di `GAME_TASKS.md`**: ogni scrittura di `tasks.py` lascia un riferimento (`.gds/tasks-stamp.json`) e una riga nel diario (`.gds/tasks-journal.jsonl`: ora, task, da → a, comando). Uno Stato cambiato in altro modo (a mano, da un worker, da un'altra AI) resta segnalato finché non si ripristina o si conferma: `tasks.py verify [--json]` (exit 2), avviso a ogni altro comando di `tasks.py`, `tasks.py adopt` per confermarlo. `manual_changes(project)` è la funzione letta dal pannello (veloce: file invariato = nessuna lettura) | `scripts/tasks.py` |
+| **Hook git pre-commit** `tasks.py install-guard`: ferma il commit se lo Stato è stato cambiato a mano, funziona con qualsiasi AI; un pre-commit che c'era già viene conservato come `pre-commit.gds-chained` e gira per primo; rilanciarlo aggiorna senza perdere niente | `scripts/tasks.py`, `references/workers.md` (fine della task-decomposition) |
+| **Hook di Claude Code dopo Edit / Write / MultiEdit** (`scripts/tasks_guard.py`): se l'agente ha toccato lo Stato in `GAME_TASKS.md` glielo dice subito con il comando giusto (exit 2); non rompe mai l'host (input strano = silenzio). Messo e tolto dall'installer in `~/.claude/settings.json` senza toccare gli altri hook (copia `.gds-bak` la prima volta); `doctor` lo controlla. Le altre AI hanno l'hook git e le regole | `scripts/tasks_guard.py`, `installer/hooks.mjs` |
+| **Regole**: "lo Stato lo cambia solo tasks.py" nelle regole di SKILL.md, nel contratto dei worker (DO NOT sempre presente), `tasks.py verify` a ogni chiusura dello scheduler, in `/game` e `/resumegame`; frasi registrate in `config/rules.json` | `SKILL.md`, `references/workers.md`, `references/task-decomposition.md`, `command/game.md`, `command/resumegame.md`, `templates/GAME_TASKS.md` |
+| **Riassunto di sessione** `tasks.py summary [--since ISO]`: scrive `docs/progress/SESSION-AAAA-MM-GG-HHMM.md` in italiano semplice (in breve, fatto, in corso, bloccati con motivo, prossimi pronti, "Cosa serve da te"), dall'ultimo riassunto in poi. Il parent lo scrive a ogni checkpoint, prima di un resoconto lungo e quando si ferma; `/resumegame` legge per primo il più recente. Nessun hook Stop: scatterebbe a ogni turno | `scripts/tasks.py`, `references/context-management.md`, `command/resumegame.md` |
+| **Pannello, "Waiting for you"**: in un solo posto tutto quello che aspetta il proprietario (domande del registro, domande messe con `panel.py --ask` mentre il parent continua, proposte del focus group senza ok, proposte della revisione GDD), con risposta a bottoni o testo; nuovi comandi `ask_answer`, `approve`, `gdd_decide`, `rerun`, validati sullo stato vivo (una proposta sopra il livello scelto non si accetta) | `scripts/panel.py`, `templates/panel/index.html`, `references/panel.md` |
+| **Pannello, "Run again"** su task bloccati e gate FAIL non superati, con una nota per il worker (`tasks.py reopen` + nuovo worker) | idem |
+| **Pannello, tab Launch**: verdetto (colore, provvisorio), righe 🤖 / 👤 aperte, proposte da decidere con un clic | idem |
+| **Pannello, "Time left" [STIMA]** dalla Durata dei task finiti (mediana per traccia, diviso GDD `parallel`) e **Timeline** dei worker delle ultime 24 h dal diario di `tasks.py`; il server manda solo minuti, così l'ETag resta stabile | idem |
+| **Pannello dal telefono** `--lan`: rete di casa, link con chiave segreta (poi cookie HttpOnly), 403 senza; spento di default | idem |
+| **Media "Before / after"**: la prima e l'ultima versione di ogni immagine con lo stesso nome, affiancate; avviso in "Needs a look" per gli Stato cambiati a mano | idem |
+| Test: stima, timeline (diario e registro), `--ask` e drain, proposte e livello, rerun, LAN | `scripts/tests/test_panel.py` |
+| Test: riferimento e diario, modifica a mano segnalata finché non adottata, hook git con catena, fuori da git, hook di Claude da stdin (anche input rotto), unione delle impostazioni dell'installer, file di riassunto | `scripts/tests/test_tasks.py` |
+
 ## 2026-11-07: avanzamento sempre visibile (pannello automatico, spunte), revisione dell'idea dopo il lock
 
 | Cosa | Dove |

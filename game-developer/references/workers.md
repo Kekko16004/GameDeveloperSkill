@@ -34,7 +34,7 @@ Lezione Buffet Panic!: due helper paralleli hanno sovrascritto lo stesso `.cs`; 
 DECISIONI=<abs path DECISIONI.md>  — leggilo PER PRIMO. Quello che c'è è deciso: non riaprirlo, non segnalarlo come problema.
 OWNS=<lista esplicita dei file/cartelle che questo worker può scrivere>
 DO=<cosa fare, 2-6 punti numerati = gli item del report>
-DO NOT=<cosa non fare: altre fasi, file vicini, "già che ci sono", tuning/bilanciamento non chiesto>
+DO NOT=<cosa non fare: altre fasi, file vicini, "già che ci sono", tuning/bilanciamento non chiesto> + SEMPRE: non toccare la colonna Stato di GAME_TASKS.md (la cambia solo il parent con tasks.py; uno Stato cambiato da un worker viene segnalato dalla guardia)
 PROGRESS=<abs path docs/progress/<PHASE>-<TASK-id>.md>
 REPORT=formato fisso di SKILL/templates/worker-report.md
 ```
@@ -80,10 +80,10 @@ Il parent non lancia "una fase alla volta": lancia **un'ondata** = tutti i task 
 1. **Pronti** = righe `[ ]` di `GAME_TASKS.md` con tutti i `Dipende` a `[x]` (i `[!]` e chi dipende da loro restano fuori); li elenca `python SKILL/scripts/tasks.py --project PROJECT ready`.
 2. **Raggruppa**: task con `OWNS` disgiunti nella stessa ondata; due task con un file in comune → il secondo all'ondata dopo. Max `parallel.maxWorkers` (GDD `parallel:`) worker vivi.
 3. **Lancia tutti nello stesso messaggio** (Claude Code: più `Agent` in background in una risposta) **insieme a** `tasks.py start ID ...` e all'aggiornamento della lista dei task del client (`tasks.py todo --json` → `TodoWrite` / `TaskUpdate`: i lanciati `in_progress`). I worker che toccano l'editor si mettono in coda da soli sul lock: preparano tutto fuori (JSON, script) e prendono il lock solo per la sequenza breve build → lint → shot.
-4. **A ogni chiusura** (notifica): verifica gate + report (contratto 4), `tasks.py done ID` (o `block ID --reason`), lista del client aggiornata (il task diventa ✓ `completed`), riga di avanzamento al proprietario, `panel.py --heartbeat` + `--drain`, e **riempi subito il posto libero** con il prossimo task pronto: niente attesa che l'ondata finisca tutta. Mai `GAME_TASKS.md` modificato a mano per lo stato.
+4. **A ogni chiusura** (notifica): `tasks.py verify` (exit 2 = uno Stato cambiato fuori da tasks.py: rimetti la riga com'era, o `tasks.py adopt` se il cambio è verificato), verifica gate + report (contratto 4), `tasks.py done ID` (o `block ID --reason`), lista del client aggiornata (il task diventa ✓ `completed`), riga di avanzamento al proprietario, `panel.py --heartbeat` + `--drain`, e **riempi subito il posto libero** con il prossimo task pronto: niente attesa che l'ondata finisca tutta. Mai `GAME_TASKS.md` modificato a mano per lo stato.
 5. **Mai fermarsi**: un `[!]` dopo 2 retry si salta; il parent si ferma solo quando nessun task è più eseguibile, o per una scelta dell'utente.
 6. **Scelte dell'utente raggruppate**: le varianti UI di tutte le schermate si preparano in parallelo e si mostrano **insieme** in una sola domanda (una galleria per schermata, una risposta per tutte); intanto gli altri track continuano. Lo stesso per asset dell'utente e controllo di mercato: una sola sosta, non una per schermata.
-7. **Checkpoint** (ogni 10 `[x]`, prima di art-review / playtest / slice) = l'unico punto in cui si aspetta che i worker con il lock finiscano.
+7. **Checkpoint** (ogni 10 `[x]`, prima di art-review / playtest / slice) = l'unico punto in cui si aspetta che i worker con il lock finiscano. Al checkpoint il parent scrive anche il riassunto di sessione con `tasks.py summary`.
 
 Track che girano in parallelo dopo il greybox (ognuno con i suoi `OWNS`):
 
@@ -152,6 +152,7 @@ Genera:
 5. Se il mondo è procedurale (`GDD world`, vedi world-gen.md): `PROJECT/art/world/<name>.json` partendo da `art/world/example_<mode>.json` (seed, dimensione, scatter con nomi TODO fino al kit-fetch).
 6. Task della baseline di qualità dal blocco E del GDD ([quality-baseline.md](quality-baseline.md)): gli ESSENZIALI sempre, gli opzionali solo se `yes`; il task feel-baseline dopo il primo verbo core.
 7. `PROJECT/art/blueprints/PLAN.md`: tabella edifici/aree → `source: blender-gen|kit|probuilder`, posizione/rotazione nel livello (griglia Geometra 4 m) o `lot: village`, così building-gen / level-build / village non inventano nulla. Default per esterni low-poly: **blender-gen** per le case, kit per props/recinzioni/lampioni/alberi, ProBuilder per interni.
+8. Alla fine: `python SKILL/scripts/tasks.py --project PROJECT sync` (primo riferimento della guardia: da qui uno Stato cambiato fuori da tasks.py si vede) e `tasks.py install-guard` (hook git pre-commit nel repo del gioco; se non è un repo git lo dice e basta).
 NON modellare, NON aprire Unity.
 
 Gate: `GAME_TASKS.md` (60-80 task per deliverable, max 90, regole di merge di task-decomposition.md) + `GAME_CONTEXT.md` (con `genre:` e `style:`) + `ASSET-LEDGER.md` + `art/blueprints/PLAN.md` + `art/reference/BOARD.md`.

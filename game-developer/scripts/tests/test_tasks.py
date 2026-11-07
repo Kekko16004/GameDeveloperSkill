@@ -78,6 +78,148 @@ class Tasks(unittest.TestCase):
         self.assertEqual(items[0], {"id": "TASK-001", "content": items[0]["content"], "status": "in_progress"})
         self.assertTrue(all(i["status"] in ("in_progress", "pending", "completed") for i in items))
 
+    # ------------------------------------------------------------------------------------------------ guard
+    def hand_edit(self, tid="TASK-002", new="[x]"):
+        lines = self.text().splitlines(keepends=True)
+        i = next(n for n, l in enumerate(lines) if l.startswith(f"| {tid} "))
+        lines[i] = lines[i].replace("| [ ] |", f"| {new} |", 1)
+        with open(os.path.join(self.root, "GAME_TASKS.md"), "w", encoding="utf-8", newline="") as f:
+            f.write("".join(lines))
+
+    def test_stamp_and_journal_after_a_command(self):
+        import json
+        run(self.root, "start", "001")
+        with open(os.path.join(self.root, ".gds", "tasks-stamp.json"), encoding="utf-8") as f:
+            stamp = json.load(f)
+        self.assertEqual(stamp["rows"]["TASK-001"], "[/]")
+        self.assertEqual(stamp["sha"], tasks.file_sha(os.path.join(self.root, "GAME_TASKS.md")))
+        entries = tasks.read_journal(self.root)
+        self.assertEqual([(e["id"], e["to"], e["cmd"]) for e in entries], [("TASK-001", "[/]", "start")])
+        self.assertEqual(tasks.manual_changes(self.root), [])
+        self.assertEqual(run(self.root, "verify")[0], 0)
+
+    def test_verify_flags_a_hand_edit_until_adopted(self):
+        import json
+        self.assertEqual(tasks.manual_changes(self.root), [])          # no stamp yet: nothing to compare
+        run(self.root, "start", "001")
+        self.hand_edit()
+        self.assertEqual(tasks.manual_changes(self.root), [{"id": "TASK-002", "stamp": "[ ]", "now": "[x]"}])
+        code, out, _ = run(self.root, "verify", "--json")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["manual"], [{"id": "TASK-002", "stamp": "[ ]", "now": "[x]"}])
+        code, out, _ = run(self.root, "done", "001")                   # another command does not launder it
+        self.assertEqual(code, 0)
+        self.assertEqual(run(self.root, "verify")[0], 2)
+        code, out, _ = run(self.root, "adopt")
+        self.assertIn("adottate 1", out)
+        self.assertEqual(run(self.root, "verify")[0], 0)
+        self.assertEqual(tasks.read_journal(self.root)[-1]["by"], "manual-adopted")
+
+    def test_install_guard_chains_a_foreign_hook(self):
+        if subprocess.run(["git", "--version"], capture_output=True).returncode != 0:
+            self.skipTest("git missing")
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+        hooks = os.path.join(self.root, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        with open(os.path.join(hooks, "pre-commit"), "w", newline="\n") as f:
+            f.write("#!/bin/sh\necho foreign\n")
+        code, out, _ = run(self.root, "install-guard")
+        self.assertEqual(code, 0, out)
+        self.assertIn(tasks.CHAINED, out)
+        with open(os.path.join(hooks, tasks.CHAINED)) as f:
+            self.assertIn("echo foreign", f.read())
+        with open(os.path.join(hooks, "pre-commit"), "rb") as f:
+            hook = f.read().decode("utf-8")
+        self.assertIn(tasks.HOOK_MARK, hook)
+        self.assertNotIn("\r\n", hook)
+        self.assertIn(tasks.CHAINED, hook)
+        code, out, _ = run(self.root, "install-guard")                 # rerun: updates ours, keeps the chain
+        self.assertEqual(code, 0)
+        self.assertNotIn("conservato", out)
+        with open(os.path.join(hooks, tasks.CHAINED)) as f:
+            self.assertIn("echo foreign", f.read())
+
+    def test_install_guard_outside_git(self):
+        if subprocess.run(["git", "-C", self.root, "rev-parse"], capture_output=True).returncode == 0:
+            self.skipTest("temp dir is inside a git repo")
+        code, out, _ = run(self.root, "install-guard")
+        self.assertEqual(code, 1)
+        self.assertIn("non è un repo git", out)
+
+    def guard(self, stdin):
+        r = subprocess.run([sys.executable, os.path.join(HERE, "..", "tasks_guard.py")], input=stdin.encode("utf-8"), capture_output=True)
+        return r.returncode, r.stderr.decode("utf-8", "replace")
+
+    def test_claude_hook_reads_stdin(self):
+        import json
+        run(self.root, "start", "001")
+        target = os.path.join(self.root, "GAME_TASKS.md")
+        event = lambda p: json.dumps({"tool_name": "Edit", "tool_input": {"file_path": p}, "cwd": self.root})
+        self.assertEqual(self.guard(event(target))[0], 0)               # clean
+        self.hand_edit()
+        self.assertEqual(self.guard(event(os.path.join(self.root, "README.md")))[0], 0)   # other files: silent
+        code, err = self.guard(event(target))
+        self.assertEqual(code, 2)
+        self.assertIn("TASK-002", err)
+        self.assertIn("adopt", err)
+        self.assertEqual(self.guard(json.dumps({"tool_input": {"file_path": "GAME_TASKS.md"}, "cwd": self.root}))[0], 2)  # relative path
+        for garbage in ("", "not json", "[1, 2]", '{"tool_input": "x"}'):
+            self.assertEqual(self.guard(garbage)[0], 0, garbage)
+
+    def test_installer_merges_the_claude_hook(self):
+        import json
+        import shutil
+        node = shutil.which("node")
+        hooks = os.path.abspath(os.path.join(HERE, "..", "..", "..", "installer", "hooks.mjs"))
+        if not node or not os.path.exists(hooks):
+            self.skipTest("node or installer missing")
+        url = "file:///" + hooks.replace("\\", "/").lstrip("/")
+        js = (f"const h = await import({json.dumps(url)});"
+              "const mine = {hooks: {PostToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'x'}]}]}, model: 'm'};"
+              "const a = h.withTasksGuard(mine, 'py tasks_guard.py');"
+              "const b = h.withTasksGuard(a, 'py tasks_guard.py');"
+              "const c = h.withoutTasksGuard(b);"
+              "console.log(JSON.stringify([a, b, c]));")
+        r = subprocess.run([node, "--input-type=module", "-e", js], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        a, b, c = json.loads(r.stdout)
+        self.assertEqual(a, b)                                          # idempotent
+        self.assertEqual([e["matcher"] for e in a["hooks"]["PostToolUse"]], ["Bash", "Edit|Write|MultiEdit"])
+        self.assertEqual(a["model"], "m")
+        self.assertEqual(c["hooks"]["PostToolUse"], [{"matcher": "Bash", "hooks": [{"type": "command", "command": "x"}]}])
+
+    # ------------------------------------------------------------------------------------------------ summary
+    def test_summary_file(self):
+        import json
+        run(self.root, "done", "001", "--min", "7")
+        run(self.root, "start", "002")
+        run(self.root, "block", "020", "--reason", "aspetta il file del proprietario")
+        code, out, _ = run(self.root, "summary")
+        self.assertEqual(code, 0)
+        path = out.strip().splitlines()[-1]
+        self.assertRegex(os.path.basename(path), r"^SESSION-\d{4}-\d{2}-\d{2}-\d{4}(-\d+)?\.md$")
+        self.assertEqual(os.path.dirname(os.path.abspath(path)), os.path.join(os.path.abspath(self.root), "docs", "progress"))
+        with open(path, encoding="utf-8") as f:
+            md = f.read()
+        for needle in ("## In breve", "## Fatto", "✓ **TASK-001**", "(7 min)", "## In corso", "◐ **TASK-002**",
+                       "## Bloccati", "⚠ **TASK-020**", "aspetta il file del proprietario", "## Prossimi pronti", "## Cosa serve da te"):
+            self.assertIn(needle, md)
+        with open(os.path.join(self.root, ".gds", "tasks-summary.json"), encoding="utf-8") as f:
+            self.assertIn("last", json.load(f))
+        code, out2, _ = run(self.root, "summary")                       # second one: new file, nothing new done
+        path2 = out2.strip().splitlines()[-1]
+        self.assertNotEqual(path, path2)
+        with open(path2, encoding="utf-8") as f:
+            self.assertIn("niente di chiuso in questa sessione", f.read())
+
+    def test_summary_clean_says_nothing_needed(self):
+        run(self.root, "start", "001")
+        md = tasks.summary_text(self.root, "", tasks.dt.datetime(2026, 11, 7, 10, 30))
+        self.assertIn("# Sessione del 2026-11-07 10:30", md)
+        self.assertIn("Niente: il lavoro continua da solo.", md)
+        self.hand_edit()
+        self.assertIn("Stato cambiato a mano su **TASK-002**", tasks.summary_text(self.root, "", tasks.dt.datetime(2026, 11, 7, 10, 31)))
+
 
 if __name__ == "__main__":
     unittest.main()

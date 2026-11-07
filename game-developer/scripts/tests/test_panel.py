@@ -511,7 +511,7 @@ class Page(unittest.TestCase):
         self.assertNotIn("setInterval(load", self.page)
 
     def test_sections_and_status_icons(self):
-        for needle in ("SECTIONS=['overview','game','todo','media','performance','launch']", "done:['ok','✓'", "active:['run','◐'",
+        for needle in ("SECTIONS=['overview','waiting','game','todo','media','performance','launch']", "done:['ok','✓'", "active:['run','◐'",
                        "open:['todo','○'", "blocked:['blk','⚠'", "Notification.requestPermission", "data-lbstep", "ArrowRight"):
             self.assertIn(needle, self.page)
 
@@ -519,6 +519,112 @@ class Page(unittest.TestCase):
         self.assertIn("'FAIL, superseded by '+g.supersededBy", self.page)
         self.assertIn("g.verdict==='FAIL'&&!g.supersededBy", self.page)  # not among the alerts
         self.assertIn("Y.superseded", self.page)
+
+    def test_owner_loop_parts_in_page(self):
+        for needle in ("function waitingPage()", "function todoTimeline()", "function gantt(", "function baView(", "function verdict(",
+                       "type:'ask_answer'", "type:'approve'", "type:'gdd_decide'", "type:'rerun'", "S.lan?", "S.manual.length"):
+            self.assertIn(needle, self.page)
+
+
+PACE = """| ID | Fase | Descrizione | Spec | Evidenza | Dipende | Ed | Stato | Inizio | Durata | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TASK-001 | core | A | s | | - | x | [x] | 09:00 | 40 min | |
+| TASK-002 | core | B | s | | - | x | [x] | 09:10 | 20 min | |
+| TASK-003 | ui | C | s | | - | x | [x] | 09:45 | 30 min | |
+| TASK-004 | ui | D | s | | - | x | [/] | 10:20 | | |
+| TASK-005 | core | E | s | | - | x | [ ] | | | |
+| TASK-006 | art | F | s | | - | x | [!] | | | no licence |
+"""
+
+
+class OwnerLoop(unittest.TestCase):
+    """Estimate, timeline, questions from --ask, launch and GDD proposals, run again, LAN access."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        write(self.root, "GAME_TASKS.md", PACE)
+        write(self.root, "GDD.md", "---\nparallel: 2\n---\n")
+        self.rows = panel.parse_rows(PACE)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_estimate_from_durations(self):
+        e = panel.estimate(self.root, self.rows)
+        # median 30; E open costs 30, D running costs half (15); F blocked left out; 2 at once
+        self.assertEqual((e["ok"], e["median"], e["open"], e["blocked"], e["parallel"], e["workMinutes"], e["wallMinutes"]), (True, 30, 2, 1, 2, 45, 22))
+        self.assertNotIn("eta", e)                       # no clock time: the state stays the same while the files do
+        write(self.root, "GAME_TASKS.md", PACE.replace("40 min", "").replace("20 min", ""))
+        self.assertFalse(panel.estimate(self.root, panel.parse_rows(PACE.replace("40 min", "").replace("20 min", "")))["ok"])
+
+    def test_timeline_from_journal_and_registry(self):
+        now = time.time()
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t))
+        lines = [("TASK-001", now - 7200, "[/]"), ("TASK-001", now - 5400, "[x]"), ("TASK-006", now - 5000, "[/]"), ("TASK-006", now - 4000, "[!]"),
+                 ("TASK-004", now - 600, "[/]"), ("TASK-002", now - 90000, "[/]"), ("TASK-002", now - 89000, "[x]")]
+        write(self.root, panel.JOURNAL, "".join(json.dumps({"ts": iso(t), "id": i, "to": to}) + "\n" for i, t, to in lines) + "not json\n")
+        tl = panel.timeline_bars(self.root, self.rows, now=now)
+        self.assertEqual(tl["source"], "journal")
+        self.assertEqual([(b["id"], b["end"]) for b in tl["bars"]], [("001", "done"), ("006", "blocked"), ("004", "running")])   # older than 24 h left out
+        self.assertEqual((tl["bars"][0]["min"], tl["bars"][2]["b"], tl["bars"][2]["min"]), (30, None, None))
+        os.remove(os.path.join(self.root, panel.JOURNAL))
+        tl = panel.timeline_bars(self.root, self.rows)
+        self.assertEqual(tl["source"], "registry")       # registry written today: Inizio + Durata
+        self.assertEqual({b["id"]: b["end"] for b in tl["bars"]}, {"001": "done", "002": "done", "003": "done", "004": "running"})
+
+    def test_questions_ask_answer_and_drain(self):
+        qid = panel.ask(self.root, " Pixel or flat? ", ["Pixel", "Flat", " "], task="004")
+        q = panel.questions(self.root)
+        self.assertEqual((q[0]["id"], q[0]["question"], q[0]["options"], q[0]["task"]), (qid, "Pixel or flat?", ["Pixel", "Flat"], "004"))
+        self.assertIsNone(panel.validate_command(self.root, {"type": "ask_answer", "id": qid, "text": "Flat"})[0])   # not listening
+        panel.touch_heartbeat(self.root)
+        cmd, err = panel.validate_command(self.root, {"type": "ask_answer", "id": qid, "text": "Flat"})
+        self.assertEqual((cmd["question_id"], cmd["text"], cmd["task"]), (qid, "Flat", "004"))
+        panel.enqueue(self.root, cmd)
+        self.assertEqual(json.loads(panel.drain(self.root)[0])["question_id"], qid)   # the queue's own id does not overwrite it
+        self.assertEqual(panel.validate_command(self.root, {"type": "ask_answer", "id": "Q-nope", "text": "x"})[1], "unknown question or empty answer")
+        panel.mark_answered(self.root, [qid])
+        self.assertEqual(panel.questions(self.root), [])
+        w = panel.waiting(self.root, panel.tasks(self.root), [])
+        self.assertEqual([x["kind"] for x in w["items"]], [])
+
+    def test_proposals_gdd_and_rerun(self):
+        panel.touch_heartbeat(self.root)
+        write(self.root, "launch/TODO.md", "- [ ] 🤖 **Shorter tutorial** — P-w01-2 from wave 1\n- [ ] 🤖 Done one P-w01-3 — ok del proprietario 2026-11-07\n"
+                                           "- [x] 🤖 Old P-w01-1\n- [ ] 👤 Pick the price\n")
+        write(self.root, "launch/_raw/gdd_review.json", json.dumps({"dial": {"level": 1}, "proposals": [
+            {"id": "P-GDD-1", "title": "Hook", "level": 1, "status": "da_decidere"}, {"id": "P-GDD-2", "title": "Loop", "level": 2},
+            {"id": "P-GDD-3", "title": "Old", "level": 1, "status": "accettata"}]}))
+        write(self.root, "docs/gates/g2.md", "# Gate two\nstatus: FAIL\n")
+        self.assertEqual([p["id"] for p in panel.launch_proposals(self.root)], ["P-w01-2"])
+        self.assertEqual([(p["id"], p["aboveDial"]) for p in panel.gdd_proposals(self.root)], [("P-GDD-1", False), ("P-GDD-2", True)])
+        v = lambda body: panel.validate_command(self.root, body)
+        self.assertEqual(v({"type": "approve", "id": "P-w01-2", "decision": "no", "note": " later "})[0]["note"], "later")
+        self.assertIsNone(v({"type": "approve", "id": "P-w01-3", "decision": "yes"})[0])
+        self.assertIsNone(v({"type": "approve", "id": "P-w01-2", "decision": "maybe"})[0])
+        self.assertEqual(v({"type": "gdd_decide", "id": "P-GDD-1", "status": "accettata"})[0]["proposal"], "P-GDD-1")
+        self.assertEqual(v({"type": "gdd_decide", "id": "P-GDD-2", "status": "accettata"})[1], "this proposal is above the level you chose")
+        self.assertEqual(v({"type": "gdd_decide", "id": "P-GDD-2", "status": "rifiutata"})[0]["status"], "rifiutata")
+        self.assertEqual(v({"type": "rerun", "kind": "task", "id": "006", "note": "free rig"})[0]["ref"], "006")
+        self.assertEqual(v({"type": "rerun", "kind": "gate", "id": "g2.md"})[0]["title"], "Gate two")
+        self.assertIsNone(v({"type": "rerun", "kind": "task", "id": "005"})[0])          # not blocked
+        self.assertEqual(v({"type": "rerun", "kind": "task", "id": "006", "note": "x" * 2001})[1], "note too long")
+        info = panel.launch(self.root)
+        self.assertEqual((info["openRobot"], info["openOwner"]), (2, 1))
+
+    def test_lan_needs_the_key_off_loopback(self):
+        server = panel.make_server(self.root, 0, lan=True)
+        try:
+            H = server.RequestHandlerClass
+            self.assertTrue(H.access and len(H.access) >= 16)
+            self.assertIn("?k=" + H.access, panel.LAN[os.path.abspath(self.root)])
+            self.assertEqual(server.server_address[0], "0.0.0.0")
+        finally:
+            server.server_close()
+            panel.LAN.clear()
+
+    def test_manual_rows_never_raise(self):
+        self.assertIsInstance(panel.manual_rows(self.root), list)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Panel: the owner's local view of the game
 
-`scripts/panel.py` serves one page on 127.0.0.1 with six sections: Overview, Final game, Todo, Media, Performance, Launch. Standard library only, any game and any engine. Every value is read from the project; a section with no data says so; nothing is invented. The server binds no other address and does not accept another `Host`.
+`scripts/panel.py` serves one page on 127.0.0.1 with seven sections: Overview, Waiting for you, Final game, Todo (with a Timeline tab), Media, Performance, Launch. Standard library only, any game and any engine. Every value is read from the project; a section with no data says so; nothing is invented. The server binds no other address and does not accept another `Host`, unless started with `--lan` (see "Phone").
 
 ## What it reads
 
@@ -20,7 +20,12 @@
 | Engine gaps | `engine_issues:` lines | as written |
 | Media | `screenshots`, `captures`, `docs/screens` (newest 2000 sent, total shown) | type guessed from file names, task inferred from progress notes |
 | Performance | `GPU x ms / CPU y ms` in gates and progress notes, bench JSON in `docs`, target from `GDD.md` | source file and its time; a warning when the CPU figure sits on a display refresh |
-| Launch | `launch/` and the installed `game-launch-strategist` skill; the idea review from `launch/_raw/gdd_review.json` (proposals accepted / refused / to decide) | real state or "not started" |
+| Launch | `launch/` and the installed `game-launch-strategist` skill; the idea review from `launch/_raw/gdd_review.json` (proposals accepted / refused / to decide); the verdict from `launch/status.json`; open 🤖 / 👤 lines of `launch/TODO.md` | real state or "not started"; "provisional" when the verdict says so |
+| Waiting for you | registry questions, `.gds/questions.json` (`--ask`), open `P-wNN-n` lines of `launch/TODO.md` without `ok del proprietario`, review proposals still `da_decidere`; "Run again" for `[!]` rows and FAIL gates not superseded | as written; one place, with the answer buttons |
+| Time left | `Durata` of finished rows: median per track (overall when the track has fewer than 3), a running task counts half, blocked ones left out, divided by GDD `parallel` (3 when absent) | "[estimate]", shown only with 3 or more durations; the server sends minutes, the browser adds its clock |
+| Timeline | `.gds/tasks-journal.jsonl` (written by `tasks.py`), else `Inizio` + `Durata` of rows when the registry changed today | last 24 h; rows are worker slots, not worker names |
+| Before / after | images with the same name after the prefix: the oldest next to the newest | file times |
+| Hand edits | `tasks.manual_changes`: Stato changed in `GAME_TASKS.md` without `tasks.py` | an alert in "Needs a look" |
 
 ## Page behaviour
 
@@ -61,7 +66,14 @@ python scripts/panel.py --project PROJECT --drain            # print the waiting
 - **Listening.** The buttons work only while `.gds/panel-listening` is younger than 2 minutes. Without a heartbeat the panel is view-only and says so. A long wait with no heartbeat also shows view-only, so start a bounded `--heartbeat SECONDS` before one. The page notices a change of listening state at its next check (60-120 s).
 - **Drain at every step**, and before reporting to the owner.
 - **Commands.** `{"id", "ts", "type": "answer", "task", "question", "text"}` is the owner's answer: record it in `DECISIONI.md` and act on it. `{"id", "ts", "type": "market_check"}` asks for the idea and GDD review of `game-launch-strategist` ([launch-link.md](launch-link.md) §10), which writes only in `launch/`; the accepted proposals are applied to `GDD.md` by the parent.
-- **Nothing runs by itself.** The server never executes a command. It writes only `.gds/panel-commands.jsonl`, only while listening, and accepts only a question the registry currently asks or a market check that is actually available. Every text from the project reaches the page as JSON and is escaped by one helper before the single render.
+- **More commands** (the queue adds its own `id` and `ts` to each):
+  - `{"type": "ask_answer", "question_id", "question", "task", "text"}`: the answer to a question put with `--ask`. Record it in `DECISIONI.md` and act on it; `--drain` marks the question answered, so it leaves the page.
+  - `{"type": "approve", "proposal": "P-wNN-n", "decision": "yes"|"no", "text", "note"}`: the owner's decision on a focus group proposal. Yes: a line in `DECISIONI.md` with `ok del proprietario AAAA-MM-GG` and the id, which is what makes it work ([launch-link.md](launch-link.md) §5); no: a line with the note, and the proposal does not become work.
+  - `{"type": "gdd_decide", "proposal": "P-GDD-n", "status": "accettata"|"rifiutata", "title", "note"}`: the owner's decision on an idea and GDD review proposal. Hand it to `game-launch-strategist`, which records it with `gdd_review.py decide` (the developer does not run launch scripts); an accepted one is then applied to `GDD.md` like the others (§10). The server refuses to accept one above the level the owner chose.
+  - `{"type": "rerun", "kind": "task"|"gate", "ref", "title", "note"}`: run a blocked task or the task behind a FAIL gate again. `tasks.py reopen ID`, then a new worker whose contract carries the note as "what to change this time".
+- **Asking without stopping.** `--ask "QUESTION" [--options "a|b"] [--id Q-x] [--task NNN]` puts a question in "Waiting for you" (`.gds/questions.json`) and returns at once: the parent keeps working on what does not depend on it and reads the answer at the next `--drain`. Use it instead of stopping the whole session for one choice.
+- **Phone.** `--ensure --lan` (or `--lan` in the foreground) also listens on the home network. Off the computer every request needs the secret in the link (`/?k=...`, then an HttpOnly cookie); without it the answer is 403. `--ensure` prints the phone link once and the sidebar shows it. Off by default: use it only when the owner asks.
+- **Nothing runs by itself.** The server never executes a command. It writes only `.gds/panel-commands.jsonl`, only while listening, and accepts only what the page currently offers: a question the registry or `--ask` asks, an open proposal, a blocked task or a FAIL gate, a market check that is actually available. Every text from the project reaches the page as JSON and is escaped by one helper before the single render.
 - **Cost.** One state build on a project with 174 tasks, 177 gates, 210 progress notes and 1150 images takes about 0.2 s (file reads are cached by time and size); the signature about 0.02 s.
 - Add `.gds/` to the game's `.gitignore`.
 

@@ -172,6 +172,7 @@ export async function after(ctx) {
   } else {
     ctx.footer.push(`${ctx.c.dim("Unity CLI")}  ${isWin ? "$env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex" : "curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh | bash"}`);
   }
+  if (ctx.hosts.includes("claude")) await installTasksGuard(ctx);
   if (isWin) {
     await ui.task("doctor.ps1", async () => {
       if (ctx.DRY) return {};
@@ -182,6 +183,67 @@ export async function after(ctx) {
       return { state: n("FAIL") ? "warn" : "ok", note: `${n("PASS")} pass ${ctx.g.dot} ${n("WARN")} warn ${ctx.g.dot} ${n("FAIL")} fail` };
     });
   }
+}
+
+// ---------------------------------------------------------------- tasks guard (Claude Code PostToolUse hook)
+// After Edit / Write / MultiEdit, scripts/tasks_guard.py checks whether the Stato of a GAME_TASKS.md was changed outside
+// tasks.py and, if so, answers exit 2 with the fix (Claude Code shows it to the agent). Other hosts: the git pre-commit
+// hook (`tasks.py install-guard`) and `tasks.py verify` at every scheduler step. One entry, recognised by its script name.
+const GUARD = "tasks_guard.py";
+const GUARD_MATCH = "Edit|Write|MultiEdit";
+
+export function withTasksGuard(settings, command) {
+  const s = settings && typeof settings === "object" ? JSON.parse(JSON.stringify(settings)) : {};
+  s.hooks = s.hooks && typeof s.hooks === "object" ? s.hooks : {};
+  const list = Array.isArray(s.hooks.PostToolUse) ? s.hooks.PostToolUse : [];
+  const others = list.map((g) => ({ ...g, hooks: (g.hooks || []).filter((h) => !String(h.command || "").includes(GUARD)) }))
+    .filter((g) => g.hooks.length);
+  others.push({ matcher: GUARD_MATCH, hooks: [{ type: "command", command, timeout: 15 }] });
+  s.hooks.PostToolUse = others;
+  return s;
+}
+
+export function withoutTasksGuard(settings) {
+  if (!settings?.hooks?.PostToolUse) return settings;
+  const s = JSON.parse(JSON.stringify(settings));
+  s.hooks.PostToolUse = s.hooks.PostToolUse.map((g) => ({ ...g, hooks: (g.hooks || []).filter((h) => !String(h.command || "").includes(GUARD)) }))
+    .filter((g) => g.hooks.length);
+  if (!s.hooks.PostToolUse.length) delete s.hooks.PostToolUse;
+  if (!Object.keys(s.hooks).length) delete s.hooks;
+  return s;
+}
+
+function claudeSettingsPath(ctx) { return path.join(ctx.HOME, ".claude", "settings.json"); }
+
+function guardCommand(ctx) {
+  const py = (ctx.vars.python || "python").replace(/\\/g, "/");
+  const script = path.join(ctx.CANON, "game-developer", "scripts", GUARD).replace(/\\/g, "/");
+  return `"${py}" "${script}"`;
+}
+
+async function installTasksGuard(ctx) {
+  const it = ctx.lang === "it";
+  await ctx.ui.task(it ? "guardia GAME_TASKS" : "GAME_TASKS guard", async () => {
+    const file = claudeSettingsPath(ctx);
+    const raw = ctx.exists(file) ? fs.readFileSync(file, "utf8") : "";
+    let cur = {};
+    if (raw.trim()) { try { cur = JSON.parse(raw); } catch { return { state: "warn", note: it ? "settings.json non leggibile: lasciato com'è" : "settings.json unreadable: left as is" }; } }
+    const next = withTasksGuard(cur, guardCommand(ctx));
+    if (JSON.stringify(next) === JSON.stringify(cur)) return { note: it ? "Claude Code: già attiva" : "Claude Code: already on" };
+    if (ctx.DRY) return {};
+    if (raw && !ctx.exists(file + ".gds-bak")) fs.writeFileSync(file + ".gds-bak", raw);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
+    return { note: it ? "Claude Code: hook dopo Edit/Write su GAME_TASKS.md" : "Claude Code: hook after Edit/Write on GAME_TASKS.md" };
+  });
+}
+
+export async function uninstall(ctx) {
+  const file = claudeSettingsPath(ctx);
+  const cur = ctx.readJson(file);
+  if (!cur || ctx.DRY) return;
+  const next = withoutTasksGuard(cur);
+  if (JSON.stringify(next) !== JSON.stringify(cur)) fs.writeFileSync(file, JSON.stringify(next, null, 2) + "\n");
 }
 
 export async function summary(ctx, rows) {
@@ -195,5 +257,9 @@ export async function doctor(ctx) {
   const cfg = ctx.readJson(path.join(ctx.CANON, "game-developer", "config.json"));
   if (!cfg) { ctx.ui.row("fail", "config.json", ctx.S.missing); return 1; }
   ctx.ui.row("ok", "config.json", ctx.tilde(path.join(ctx.CANON, "game-developer", "config.json")));
+  if (ctx.hosts?.includes("claude")) {
+    const on = JSON.stringify(ctx.readJson(claudeSettingsPath(ctx))?.hooks?.PostToolUse || []).includes(GUARD);
+    ctx.ui.row(on ? "ok" : "warn", ctx.lang === "it" ? "guardia GAME_TASKS" : "GAME_TASKS guard", on ? "Claude Code PostToolUse" : (ctx.lang === "it" ? "manca: rilancia l'installer" : "missing: run the installer again"));
+  }
   return 0;
 }

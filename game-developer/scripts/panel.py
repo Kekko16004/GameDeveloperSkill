@@ -130,7 +130,8 @@ def parse_rows(text):
             for i, c in enumerate(low):
                 for key, names in (("name", ("descri", "task", "name")), ("evidence", ("evidenz", "evidence")),
                                    ("deps", ("dipend", "depend")), ("status", ("stato", "status")), ("note", ("note",)),
-                                   ("track", ("fase", "track", "phase"))):
+                                   ("track", ("fase", "track", "phase")), ("start", ("inizio", "start")),
+                                   ("dur", ("durata", "duration"))):
                     if key not in cols and any(c.startswith(n) for n in names):
                         cols[key] = i
             continue
@@ -138,7 +139,8 @@ def parse_rows(text):
             continue
         get = lambda k: cells[cols[k]] if k in cols and cols[k] < len(cells) else ""
         rows.append({"id": cells[0][5:], "name": get("name"), "title": short_title(get("name")), "evidence": get("evidence"),
-                     "deps": get("deps"), "status": get("status"), "note": get("note"), "track": get("track")})
+                     "deps": get("deps"), "status": get("status"), "note": get("note"), "track": get("track"),
+                     "start": get("start"), "dur": get("dur")})
     return rows
 
 
@@ -818,7 +820,7 @@ def signature(project):
         except OSError:
             pass
 
-    for n in SIG_FILES + (QUEUE,):
+    for n in SIG_FILES + (QUEUE, QUESTIONS, JOURNAL, os.path.join(".gds", "tasks-stamp.json")):
         add(os.path.join(project, n))
     gd = git_dir(project)
     if gd:
@@ -917,7 +919,235 @@ def launch(project):
         if rows:
             out["latestWave"] = clip(re.sub(r"\s*\|\s*", ", ", rows[-1].strip("-| ")), 140)
     out["pages"] = [p for p in LAUNCH_PAGES if os.path.isfile(os.path.join(base, p))]
+    out["verdict"] = launch_verdict(project)
+    out["openRobot"] = len(re.findall(r"^\s*(?:[-*]\s*)?\[ \].*🤖", todo, re.M))
+    out["openOwner"] = len(re.findall(r"^\s*(?:[-*]\s*)?\[ \].*👤", todo, re.M))
     return out
+
+
+# ---------------------------------------------------------------- pace: estimate and timeline
+
+def minutes_of(text):
+    m = re.search(r"\d+", text or "")
+    return int(m.group()) if m else 0
+
+
+def gdd_parallel(project):
+    """GDD `parallel:` (workers at once), the cap the scheduler uses; 3 when the GDD does not say."""
+    m = re.search(r"^\s*\**parallel\**\s*:\s*(\d+)", read(os.path.join(project, "GDD.md")), re.M | re.I)
+    return max(1, int(m.group(1))) if m else 3
+
+
+def median(values):
+    v = sorted(values)
+    n = len(v)
+    return 0 if not n else (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2)
+
+
+def estimate(project, rows):
+    """When the open tasks may be done, from the Durata of the finished ones: [STIMA], never a promise.
+    Each open task costs the median of its track (the overall median when its track has fewer than 3 durations),
+    the total is divided by the workers that can run at once (GDD `parallel`). Blocked tasks are left out and counted."""
+    durs = [(r["track"], minutes_of(r.get("dur"))) for r in rows if state_of(r["status"]) == "done" and minutes_of(r.get("dur"))]
+    if len(durs) < 3:
+        return {"ok": False, "reason": "fewer than 3 finished tasks with a Durata", "basis": len(durs)}
+    overall = median([d for _, d in durs])
+    per = {}
+    for t, d in durs:
+        per.setdefault(t, []).append(d)
+    open_rows = [r for r in rows if state_of(r["status"]) in ("open", "active")]
+    blocked = sum(1 for r in rows if state_of(r["status"]) == "blocked")
+    tracks, total = {}, 0.0
+    for r in open_rows:
+        m = median(per[r["track"]]) if len(per.get(r["track"], [])) >= 3 else overall
+        if state_of(r["status"]) == "active":
+            m = max(m / 2, 1)                                  # already started: about half left [STIMA]
+        total += m
+        t = tracks.setdefault(r["track"] or "(no track)", {"name": r["track"] or "(no track)", "open": 0, "minutes": 0})
+        t["open"] += 1
+        t["minutes"] += m
+    par = gdd_parallel(project)
+    left = total / par
+    for t in tracks.values():
+        t["minutes"] = round(t["minutes"])
+    # no clock time here: the state must not change while the files do not (ETag); the page adds wallMinutes to its own clock
+    return {"ok": True, "basis": len(durs), "median": round(overall), "open": len(open_rows), "blocked": blocked, "parallel": par,
+            "workMinutes": round(total), "wallMinutes": round(left),
+            "tracks": sorted(tracks.values(), key=lambda t: -t["minutes"])}
+
+
+JOURNAL = os.path.join(".gds", "tasks-journal.jsonl")
+
+
+def _ts(value):
+    """ISO time (with or without offset, "Z", "+0100" or "+01:00") or epoch seconds -> epoch seconds; 0 when unreadable."""
+    import datetime as _dt
+    if isinstance(value, (int, float)):
+        return float(value)
+    s = str(value or "").strip().replace("Z", "+00:00")
+    s = re.sub(r"([+-]\d\d)(\d\d)$", r"\1:\2", s)
+    try:
+        return _dt.datetime.fromisoformat(s).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def timeline_bars(project, rows, now=None, hours=24):
+    """Bars of the last `hours`: one per run of a task, from .gds/tasks-journal.jsonl (written by tasks.py) when it exists,
+    else from Inizio + Durata of today's rows (registry changed today). Running bars have no end (b: None)."""
+    now = now or time.time()
+    start_cut = now - hours * 3600
+    titles = {r["id"]: (r["title"], r["track"]) for r in rows}
+    bars, open_runs, source = [], {}, ""
+    lines = read(os.path.join(project, JOURNAL)).splitlines()
+    if lines:
+        source = "journal"
+        for line in lines:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            tid = str(e.get("id", "")).upper().replace("TASK-", "")
+            t = _ts(e.get("ts"))
+            to = str(e.get("to", ""))
+            if not tid or not t:
+                continue
+            if to.startswith(("[/]", "[~]")):
+                open_runs[tid] = t
+            elif tid in open_runs and to.startswith(("[x]", "[X]", "[!]", "[ ]")):
+                a = open_runs.pop(tid)
+                bars.append({"id": tid, "a": a, "b": t, "end": "done" if to.lower().startswith("[x]") else "blocked" if to.startswith("[!]") else "reopened"})
+        for tid, a in open_runs.items():
+            if any(r["id"] == tid and state_of(r["status"]) == "active" for r in rows):
+                bars.append({"id": tid, "a": a, "b": None, "end": "running"})
+    else:
+        reg = mtime(os.path.join(project, "GAME_TASKS.md"))
+        if reg and day(reg) == day(now):
+            source = "registry"
+            base = midnight(now)
+            for r in rows:
+                m = re.match(r"(\d{1,2}):(\d{2})", r.get("start") or "")
+                if not m:
+                    continue
+                a = base + int(m.group(1)) * 3600 + int(m.group(2)) * 60
+                st = state_of(r["status"])
+                if st == "active":
+                    bars.append({"id": r["id"], "a": a, "b": None, "end": "running"})
+                elif st in ("done", "blocked") and minutes_of(r.get("dur")):
+                    bars.append({"id": r["id"], "a": a, "b": a + minutes_of(r["dur"]) * 60, "end": "done" if st == "done" else "blocked"})
+    bars = [b for b in bars if (b["b"] is None or b["b"] >= start_cut) and b["a"] <= now + 60]
+    for b in bars:
+        b["title"], b["track"] = titles.get(b["id"], ("", ""))
+        b["from"] = when(b["a"])
+        b["to"] = when(b["b"]) if b["b"] else ""
+        b["min"] = max(1, round((b["b"] - b["a"]) / 60)) if b["b"] else None   # running: the page measures it with its own clock
+    bars.sort(key=lambda b: b["a"])
+    return {"source": source, "bars": bars[-200:]}
+
+
+# ---------------------------------------------------------------- waiting for the owner: questions, proposals, reruns
+
+QUESTIONS = os.path.join(".gds", "questions.json")
+
+
+def questions(project):
+    """Questions the parent put on the panel with --ask; answered ones stay until the parent drains the answer."""
+    try:
+        data = json.loads(read(os.path.join(project, QUESTIONS)) or "[]")
+    except ValueError:
+        return []
+    return [q for q in data if isinstance(q, dict) and q.get("id") and q.get("question") and not q.get("answered")]
+
+
+def ask(project, question, options=None, qid=None, task=None):
+    path = os.path.join(project, QUESTIONS)
+    try:
+        data = json.loads(read(path) or "[]")
+    except ValueError:
+        data = []
+    qid = qid or "Q-" + uuid.uuid4().hex[:6]
+    data = [q for q in data if q.get("id") != qid]
+    data.append({"id": qid, "question": question.strip(), "options": [o.strip() for o in options or [] if o.strip()],
+                 "task": task or "", "asked": time.strftime("%Y-%m-%d %H:%M")})
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    return qid
+
+
+def mark_answered(project, ids):
+    path = os.path.join(project, QUESTIONS)
+    try:
+        data = json.loads(read(path) or "[]")
+    except ValueError:
+        return
+    changed = False
+    for q in data:
+        if q.get("id") in ids and not q.get("answered"):
+            q["answered"] = time.strftime("%Y-%m-%d %H:%M")
+            changed = True
+    if changed:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+TODO_ITEM = re.compile(r"^\s*(?:[-*]\s*)?\[( |x|X|-)\]\s*(.+)$")
+PROPOSAL = re.compile(r"\bP-w\d{2,}-\d+\b")
+
+
+def launch_proposals(project):
+    """Open 🤖 lines of launch/TODO.md that carry a wave proposal P-wNN-n and no "ok del proprietario" yet (dev-link §5.2)."""
+    out, seen = [], set()
+    for line in read(os.path.join(project, "launch", "TODO.md")).splitlines():
+        m = TODO_ITEM.match(line)
+        if not m or m.group(1) != " ":
+            continue
+        body = m.group(2)
+        p = PROPOSAL.search(body)
+        if not p or "ok del proprietario" in body or p.group() in seen:
+            continue
+        seen.add(p.group())
+        text = re.sub(r"\*\*", "", body.split(" — ")[0]).replace("🤖", "").strip()
+        out.append({"id": p.group(), "text": clip(text, 200), "line": clip(body, 300)})
+    return out
+
+
+def gdd_proposals(project):
+    try:
+        data = json.loads(read(os.path.join(project, "launch", "_raw", "gdd_review.json")) or "null")
+    except ValueError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    level = (data.get("dial") or {}).get("level") if isinstance(data.get("dial"), dict) else None
+    return [{"id": p["id"], "title": clip(str(p.get("title", "")), 140), "level": p.get("level"), "section": clip(str(p.get("gdd_section", "")), 60),
+             "why": clip(str(p.get("why", "")), 240), "cost": str(p.get("cost_hours", "")), "aboveDial": bool(level and (p.get("level") or 0) > level)}
+            for p in data.get("proposals") or [] if isinstance(p, dict) and p.get("id") and p.get("status", "da_decidere") == "da_decidere"]
+
+
+def waiting(project, t, g):
+    """Everything that waits for the owner, in one list: registry questions, panel questions, wave proposals, GDD proposals."""
+    items = [{"kind": "task", "id": n["task"], "text": n["question"], "title": n["title"]} for n in t["needs"]]
+    items += [{"kind": "question", "id": q["id"], "text": q["question"], "options": q.get("options") or [], "task": q.get("task", ""), "asked": q.get("asked", "")}
+              for q in questions(project)]
+    items += [dict(kind="proposal", **p) for p in launch_proposals(project)]
+    items += [dict(kind="gdd", **p) for p in gdd_proposals(project)]
+    reruns = [{"kind": "task", "id": r["id"], "title": r["title"], "reason": r["reason"]} for r in t["blocked"]]
+    reruns += [{"kind": "gate", "id": x["name"], "title": x["title"], "reason": "status " + (x.get("status") or "FAIL")}
+               for x in g if x["verdict"] == "FAIL" and not x["supersededBy"]]
+    return {"items": items, "reruns": reruns}
+
+
+def launch_verdict(project):
+    try:
+        st = json.loads(read(os.path.join(project, "launch", "status.json")) or "null")
+    except ValueError:
+        return None
+    v = st.get("verdict") if isinstance(st, dict) else None
+    if not isinstance(v, dict) or not v.get("color"):
+        return None
+    text = next((str(v[k]) for k in ("headline", "summary", "text", "one_line", "why") if v.get(k)), "")
+    return {"color": str(v["color"]), "provisional": bool(v.get("provisional")), "text": clip(text, 240)}
 
 
 # ---------------------------------------------------------------- listening and the queue
@@ -982,6 +1212,33 @@ def validate_command(project, body):
         if need is None or not isinstance(text, str) or not text.strip() or len(text) > 2000:
             return None, "unknown question or empty answer"
         return {"type": "answer", "task": need["task"], "question": need["question"], "text": text.strip()}, None
+    if kind == "ask_answer":
+        q = next((x for x in questions(project) if x["id"] == body.get("id")), None)
+        text = body.get("text")
+        if q is None or not isinstance(text, str) or not text.strip() or len(text) > 2000:
+            return None, "unknown question or empty answer"
+        return {"type": "ask_answer", "question_id": q["id"], "question": q["question"], "task": q.get("task", ""), "text": text.strip()}, None
+    note = body.get("note") if isinstance(body.get("note"), str) else ""
+    if len(note) > 2000:
+        return None, "note too long"
+    if kind == "approve":
+        p = next((x for x in launch_proposals(project) if x["id"] == body.get("id")), None)
+        if p is None or body.get("decision") not in ("yes", "no"):
+            return None, "unknown proposal or decision"
+        return {"type": "approve", "proposal": p["id"], "decision": body["decision"], "text": p["text"], "note": note.strip()}, None
+    if kind == "gdd_decide":
+        p = next((x for x in gdd_proposals(project) if x["id"] == body.get("id")), None)
+        if p is None or body.get("status") not in ("accettata", "rifiutata"):
+            return None, "unknown GDD proposal or status"
+        if body["status"] == "accettata" and p["aboveDial"]:
+            return None, "this proposal is above the level you chose"
+        return {"type": "gdd_decide", "proposal": p["id"], "status": body["status"], "title": p["title"], "note": note.strip()}, None
+    if kind == "rerun":
+        g = gates(project)
+        r = next((x for x in waiting(project, tasks(project), g)["reruns"] if x["kind"] == body.get("kind") and x["id"] == body.get("id")), None)
+        if r is None:
+            return None, "nothing to run again with that name"
+        return {"type": "rerun", "kind": r["kind"], "ref": r["id"], "title": r["title"], "note": note.strip()}, None
     if kind == "market_check":
         info = launch(project)
         if info["exists"] or not info["skillInstalled"]:
@@ -1006,6 +1263,7 @@ def build_state(project):
                "blocked": len(t["blocked"]), "needs": len(t["needs"]), "built": len(t["built"]), "open": t["open"],
                "gates": len(g), "verdicts": verdicts, "superseded": sum(1 for x in g if x["supersededBy"])}
     dec = decision_rows(project)
+    rows = parse_rows(read(os.path.join(project, "GAME_TASKS.md")))
     gd = git_dir(project)
     log = git_log(gd) if gd else []
     return {"project": os.path.basename(os.path.abspath(project)), "tasks": t, "gates": g, "decisions": [d["text"] for d in dec],
@@ -1014,6 +1272,8 @@ def build_state(project):
             "finalGame": final_game(project, t["rows"], dec), "signature": signature(project),
             "engineGaps": engine_gaps(project), "media": m, "performance": performance(project), "launch": launch(project),
             "listening": listening(project), "pending": pending(project),
+            "estimate": estimate(project, rows), "timeline": timeline_bars(project, rows), "waiting": waiting(project, t, g),
+            "manual": manual_rows(project), "lan": LAN.get(os.path.abspath(project), ""),
             "lastActivity": {"time": when(last[0]), "file": last[1]} if last[0] else None}
 
 
@@ -1021,13 +1281,37 @@ class Handler(BaseHTTPRequestHandler):
     project = "."
     token = ""
     port = 0
+    access = ""   # --lan only: the secret of the phone link; empty = this computer only
 
     def log_message(self, *args):
         pass
 
     def host_ok(self):
         # A foreign site cannot reach the panel through DNS rebinding: only our own address is accepted.
-        return self.headers.get("Host") in ("127.0.0.1:%d" % self.port, "localhost:%d" % self.port)
+        local = self.headers.get("Host") in ("127.0.0.1:%d" % self.port, "localhost:%d" % self.port)
+        if local and self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            return True
+        # --lan: another device of the home network gets in only with the secret of the phone link (cookie set on first visit)
+        return bool(self.access) and secrets.compare_digest(self.key_seen(), self.access)
+
+    def key_seen(self):
+        m = re.search(r"(?:^|;\s*)panel_k=([\w-]+)", self.headers.get("Cookie") or "")
+        return m.group(1) if m else ""
+
+    def lan_login(self):
+        """First visit from the phone link: ?k=SECRET becomes an HttpOnly cookie, then the URL loses the secret."""
+        if not self.access:
+            return False
+        url = urlparse(self.path)
+        k = parse_qs(url.query).get("k", [""])[0]
+        if not k or not secrets.compare_digest(k, self.access):
+            return False
+        self.send_response(303)
+        self.send_header("Location", url.path or "/")
+        self.send_header("Set-Cookie", "panel_k=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000" % self.access)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return True
 
     def send(self, code, body, ctype="application/json; charset=utf-8", extra=None):
         self.send_response(code)
@@ -1044,6 +1328,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps({"error": message}).encode())
 
     def do_GET(self):
+        if self.lan_login():
+            return
         if not self.host_ok():
             return self.fail(403, "bad host")
         url = urlparse(self.path)
@@ -1107,20 +1393,50 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, json.dumps({"id": enqueue(self.project, command)}).encode())
 
 
-def make_server(project, port):
-    """Binds 127.0.0.1 only. Without an explicit port it takes the first free one from 8765."""
+def make_server(project, port, lan=False):
+    """Binds 127.0.0.1 only; with lan=True every address, but other devices need the secret of the phone link.
+    Without an explicit port it takes the first free one from 8765."""
     token = secrets.token_urlsafe(24)
     last = None
     for candidate in ([port] if port else range(8765, 8785)):
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", candidate), type("PanelHandler", (Handler,), {}))
+            server = ThreadingHTTPServer(("0.0.0.0" if lan else "127.0.0.1", candidate), type("PanelHandler", (Handler,), {}))
         except OSError as e:
             last = e
             continue
         h = server.RequestHandlerClass
         h.project, h.token, h.port = os.path.abspath(project), token, server.server_address[1]
+        if lan:
+            h.access = secrets.token_urlsafe(18)
+            LAN[h.project] = "http://%s:%d/?k=%s" % (lan_ip(), h.port, h.access)
         return server
     raise SystemExit("no free port: %s" % last)
+
+
+LAN = {}   # project -> phone link, only inside the server process started with --lan
+
+
+def lan_ip():
+    """This computer's address on the home network (a UDP socket is connected, nothing is sent)."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
+def manual_rows(project):
+    """Task rows whose Stato changed outside tasks.py (tasks.manual_changes); [] when tasks.py is older or missing."""
+    try:
+        import tasks as _tasks
+        fn = getattr(_tasks, "manual_changes", None)
+        return list(fn(project))[:50] if fn else []
+    except Exception:
+        return []
 
 
 # ---------------------------------------------------------------- background start (--ensure)
@@ -1148,7 +1464,7 @@ def record_running(project, server):
     port = server.server_address[1]
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"pid": os.getpid(), "port": port, "url": "http://127.0.0.1:%d/" % port,
-                   "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, f)
+                   "phone": LAN.get(os.path.abspath(project), ""), "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, f)
 
 
 def forget_running(project):
@@ -1162,13 +1478,21 @@ def forget_running(project):
         pass
 
 
-def ensure(project, port=0, open_browser=False, wait=15.0):
+def phone_link(project):
+    try:
+        with open(os.path.join(project, RUNNING), encoding="utf-8") as f:
+            return json.load(f).get("phone", "")
+    except (OSError, ValueError):
+        return ""
+
+
+def ensure(project, port=0, open_browser=False, wait=15.0, lan=False):
     """Idempotent: the parent calls it at every start and resume; a second call finds the first panel and only prints it."""
     url = running(project)
     if url:
         return url, False
     os.makedirs(os.path.join(project, ".gds"), exist_ok=True)
-    cmd = [sys.executable, os.path.abspath(__file__), "--project", os.path.abspath(project)] + (["--port", str(port)] if port else [])
+    cmd = [sys.executable, os.path.abspath(__file__), "--project", os.path.abspath(project)] + (["--port", str(port)] if port else [])         + (["--lan"] if lan else [])
     kw = {"stdin": subprocess.DEVNULL, "close_fds": True}
     if os.name == "nt":   # survives the shell that started it, no console window
         kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000   # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
@@ -1221,20 +1545,41 @@ def main():
     ap.add_argument("--ensure", action="store_true", help="start in the background unless already running; print the URL")
     ap.add_argument("--open", action="store_true", help="with --ensure: open the browser when the panel is started")
     ap.add_argument("--stop", action="store_true", help="stop the background panel of this project")
+    ap.add_argument("--lan", action="store_true", help="also reachable from the phone on the home network, with a secret link")
+    ap.add_argument("--ask", metavar="QUESTION", help="put a question for the owner on the panel (answer arrives with --drain)")
+    ap.add_argument("--options", default="", help="with --ask: choices separated by |")
+    ap.add_argument("--id", default="", help="with --ask: a stable id (default: a new one)")
+    ap.add_argument("--task", default="", help="with --ask: the task the question belongs to")
     args = ap.parse_args()
     if not os.path.isdir(args.project):
         raise SystemExit("not a folder: %s" % args.project)
     if args.ensure:
-        url, started = ensure(args.project, args.port, args.open)
+        url, started = ensure(args.project, args.port, args.open, lan=args.lan)
         touch_heartbeat(args.project)
         print(url + ("  (started)" if started else "  (already running)"), flush=True)
+        phone = phone_link(args.project)
+        if phone:
+            print("phone (same Wi-Fi, keep it private): " + phone, flush=True)
+        elif args.lan and not started:
+            print("already running without --lan: --stop, then --ensure --lan", flush=True)
+        return
+    if args.ask:
+        print(ask(args.project, args.ask, args.options.split("|") if args.options else [], args.id or None, args.task or None))
         return
     if args.stop:
         print("stopped" if stop(args.project) else "not running")
         return
     if args.drain:
+        answered = []
         for line in drain(args.project):
             print(line)
+            try:
+                c = json.loads(line)
+                if c.get("type") == "ask_answer":
+                    answered.append(c.get("question_id"))
+            except ValueError:
+                pass
+        mark_answered(args.project, answered)
         return
     if args.heartbeat is not None:
         end = time.time() + args.heartbeat
@@ -1243,7 +1588,7 @@ def main():
             time.sleep(30)
             touch_heartbeat(args.project)
         return
-    server = make_server(args.project, args.port)
+    server = make_server(args.project, args.port, args.lan)
     record_running(args.project, server)
     print("http://127.0.0.1:%d/" % server.server_address[1], flush=True)
     try:

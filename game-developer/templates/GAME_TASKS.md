@@ -15,7 +15,7 @@
 - **Note:** `fg:wNN key:<chiave>[,<chiave>] gate:NN` per i task nati da un'ondata del focus group (piano `docs/gates/plan-wNN.md`, launch-link.md §5); alla chiusura del gate il parent lancia `gate_link.py apply-status --write` e `todo --run`.
 - **Ed:** `sì` se il task usa l'editor (prende il lock), `no` se lavora solo su file (JSON, script, test, mock, Blender): i `no` partono sempre in parallelo.
 - **Inizio:** `HH:MM` quando passa a `[/]`. **Durata:** minuti quando chiude (`[x]` o `[!]`), retry inclusi.
-- **Chi scrive lo stato:** solo `scripts/tasks.py` (`start` / `done` / `block` / `reopen`), che aggiorna anche "Stato Globale". Mai a mano.
+- **Chi scrive lo stato:** solo `scripts/tasks.py` (`start` / `done` / `block` / `reopen`), che aggiorna anche "Stato Globale". Mai a mano, mai dai worker: uno Stato cambiato in altro modo resta segnalato (`tasks.py verify`, pannello, hook) finché non si ripristina o si conferma con `tasks.py adopt`.
 
 | ID | Fase | Descrizione (tutti i numeri che servono al worker) | Spec / File | Evidenza | Dipende | Ed | Stato | Inizio | Durata | Note |
 |---|---|---|---|---|---|---|---|---|---|---|
