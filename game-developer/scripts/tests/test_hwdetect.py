@@ -60,5 +60,26 @@ class Override(unittest.TestCase):
             self.assertEqual(hwdetect.read_gdd_override(p), (None, None))
 
 
+class Editors(unittest.TestCase):
+    def test_smallest_share_wins(self):
+        n, why = hwdetect.editors_cap(16, 20.0, 12.0)
+        self.assertEqual(why["cpu"], 4)          # 16 // 4
+        self.assertEqual(why["ram"], 2)          # (20 - 4) // 6
+        self.assertEqual(why["vram"], 3)         # (12 - 1) // 3
+        self.assertEqual(n, 2)
+        self.assertEqual(hwdetect.editors_cap(16, 9.0, 12.0)[0], 1)
+
+    def test_never_zero_and_config_caps(self):
+        self.assertEqual(hwdetect.editors_cap(2, 4.0, 2.0)[0], 1)
+        self.assertEqual(hwdetect.editors_cap(32, 64.0, 24.0, {"maxEditors": 2})[0], 2)
+        self.assertEqual(hwdetect.editors_cap(64, 128.0, 48.0, {"maxEditors": 9})[0], 6)   # cap
+        self.assertEqual(hwdetect.editors_cap(32, 64.0, 24.0, {"ramPerEditorGb": 20})[0], 3)   # old key names still read
+
+    def test_unknown_memory_is_careful(self):
+        n, why = hwdetect.editors_cap(32, None, None)
+        self.assertNotIn("ram", why)
+        self.assertEqual(n, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

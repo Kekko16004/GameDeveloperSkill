@@ -3,8 +3,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$src = Join-Path $ProjectPath "art\exports"
-$unity = Join-Path $ProjectPath "Assets\_Game\Art"
+# content root of the game (.gds/project.json "contentRoot", asked at Q0; gds_paths.py): Assets\Game, an old Assets\_Game, or Assets
+function Get-GdsContentRoot([string]$P) { $j = Join-Path $P ".gds\project.json"; if (Test-Path -LiteralPath $j) { try { $r = (Get-Content -Raw -LiteralPath $j | ConvertFrom-Json).contentRoot; if ($r -and $r.StartsWith("Assets")) { return ($r -replace '/', '\') } } catch {} }; if (Test-Path -LiteralPath (Join-Path $P "Assets\_Game")) { return "Assets\_Game" }; return "Assets\Game" }
+$src = Join-Path $ProjectPath ".gds\art\exports"
+if (-not (Test-Path -LiteralPath $src)) { $src = Join-Path $ProjectPath "art\exports" }   # old projects
+$unity = Join-Path $ProjectPath ((Get-GdsContentRoot $ProjectPath) + "\Art")
 $godot = Join-Path $ProjectPath "_game\art"
 if (-not (Test-Path -LiteralPath $src)) {
   Write-Host "No art/exports"

@@ -12,8 +12,8 @@
   },
   "engines": {
     "preferred": [
-      "unity",
       "nucleon",
+      "unity",
       "unreal",
       "godot"
     ],
@@ -24,8 +24,10 @@
       "bridge": "scripts/ncli.py",
       "transport": "http",
       "httpPort": 47420,
-      "templates": "templates/nucleon"
-    }
+      "templates": "templates/nucleon",
+      "engineInbox": "D:/NucleonTests/engine-inbox"
+    },
+    "default": "nucleon"
   },
   "modules": {
     "skillFiles": true,
@@ -147,6 +149,17 @@
     "maxWorkers": 6,
     "maxEditorDrivers": 1,
     "background": true,
-    "batchUserChoices": true
-  }
+    "batchUserChoices": true,
+    "nucleon": {
+      "maxEditors": "auto",
+      "cap": 6,
+      "threads": 4,
+      "ramGb": 6.0,
+      "vramGb": 3.0,
+      "reserveRamGb": 4.0,
+      "reserveVramGb": 1.0,
+      "_doc": "per-editor costs are ESTIMATES (hwdetect.py --editors, ncli lock max-parallel): measure one editor on the game's level and put the real numbers here"
+    }
+  },
+  "workDir": ".gds"
 }

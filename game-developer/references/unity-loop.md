@@ -9,7 +9,7 @@ Bridge: **Unity CLI + Pipeline** ([unity-cli.md](unity-cli.md)). CoplayDev MCP o
 ## Greybox scene
 
 ```
-unity command create_scene --path Assets/_Game/Scenes/Slice.unity
+unity command create_scene --path Assets/Game/Scenes/Slice.unity
 ```
 
 Ground: its **top face is Y = 0** (cube `[size,0.2,size]` at `y=-0.1`, or a `GDS.World` terrain / dungeon). A cube *at* y=0 buries every prop by half its height — the historical cause of "leggermente sottoterra". Rooms via `GDS.PB.Room` / blueprints, never wall by wall. Player: CharacterController + camera per GDD (Cinemachine).
@@ -18,14 +18,14 @@ Ground: its **top face is Y = 0** (cube `[size,0.2,size]` at `y=-0.1`, or a `GDS
 
 ## Scripts
 
-1. `unity command create_script` (or write the file under `Assets/_Game/Scripts/`)
+1. `unity command create_script` (or write the file under `Assets/Game/Scripts/`)
 2. `unity command recompile` → poll `recompile_status` until `completed`
 3. `unity command console` → 0 errors
 4. `unity command attach_script` / `add_component`
 
 ## Tests — one per verb
 
-Tests in `Assets/_Game/Scripts/Tests/` (EditMode or PlayMode assembly), named `Verb_DoesX` (`Move_ChangesPosition`, `Jump_LeavesGround`, `Interact_OpensDoor`, `Pause_StopsTime`).
+Tests in `Assets/Game/Scripts/Tests/` (EditMode or PlayMode assembly), named `Verb_DoesX` (`Move_ChangesPosition`, `Jump_LeavesGround`, `Interact_OpensDoor`, `Pause_StopsTime`).
 
 ```
 unity command run_tests        # then test_status
@@ -36,25 +36,25 @@ Red test = fix before art. No "will test later".
 
 ## Play Mode probe
 
-1. `unity command gds_shot --out screenshots/<n>-game.png` (Main Camera)
+1. `unity command gds_shot --out .gds/screenshots/<n>-game.png` (Main Camera)
 2. `unity command editor_play` → wait 2 s → `unity command capture_game_view` (or `screenshot --output`)
 3. Input: PlayMode test that injects input (preferred, deterministic) or TerminalMCP `input` on the Game window (fallback)
 4. `unity command console` errors → `editor_stop`
 
-Results in `docs/playtest.md`.
+Results in `.gds/playtest.md`.
 
 ## GDS layer
 
 ```
-unity command gds_build --blueprint art/blueprints/house_a.json
-unity command gds_world --spec art/world/overworld.json
+unity command gds_build --blueprint .gds/art/blueprints/house_a.json
+unity command gds_world --spec .gds/art/world/overworld.json
 unity command gds_lint --autofix true      # then again without autofix → issues 0
 unity command gds_lookdev --preset stylized-day
 ```
 
 ## Import art
 
-Copy `art/exports/*.glb` → `Assets/_Game/Art/Exports/`. Scale 1, no cameras/lights from the file. Reference the file in a blueprint `props` row (or world `scatter`) and rebuild — the builder adds the collider and snaps it. Prefabs only for runtime spawns.
+Copy `.gds/art/exports/*.glb` → `Assets/Game/Art/Exports/`. Scale 1, no cameras/lights from the file. Reference the file in a blueprint `props` row (or world `scatter`) and rebuild — the builder adds the collider and snaps it. Prefabs only for runtime spawns.
 
 ## Camera & post
 

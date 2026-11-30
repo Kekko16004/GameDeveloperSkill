@@ -14,7 +14,7 @@ Rare path: kept small on purpose. Same GDD, workers, contract, gates; no GDS det
 | ping | `godot --headless --path PROJECT --quit` exit 0 + `project.godot` `config/features` |
 | build | a worker script `tools/gds_build.gd` (EditorScript or `-s` SceneTree script) reads the same blueprint JSON and writes `.tscn` (CSGBox3D for greybox, instanced `.glb` scenes for kit pieces) |
 | lint | `godot --headless --path PROJECT --check-only -s <script>` per script + a scene scan script (nodes below kill Y, missing resources) → `{"issues":N}` |
-| shot | `godot --path PROJECT --write-movie captures/x.png --quit-after N <scene>` (needs a display; Xvfb on Linux) |
+| shot | `godot --path PROJECT --write-movie .gds/captures/x.png --quit-after N <scene>` (needs a display; Xvfb on Linux) |
 | test | GUT (`addons/gut`) headless: `godot --headless -s addons/gut/gut_cmdln.gd -gexit` |
 | lock | one editor, one headless writer at a time (`Saved/gds-godot.lock`, same JSON as `ncli lock`) |
 

@@ -316,7 +316,7 @@ namespace GDS
                     h[y, x] = Mathf.Lerp(flatH, flatH + (nse - 0.5f) * 0.9f, k);
                 }
             data.SetHeights(0, 0, h);
-            // layers: solid-color textures (or drop real PBR textures into Assets/_Game/Art/Terrain/ later)
+            // layers: solid-color textures (or drop real PBR textures into <content root>/Art/Terrain/ later)
             var layers = new List<TerrainLayer>();
             for (int i = 0; i < Mathf.Max(1, t.layers.Count); i++)
             {

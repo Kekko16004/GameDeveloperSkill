@@ -12,7 +12,7 @@ the object is organic (people, animals, faces) where a script cannot reach the q
 ```
 reference picture (owner) ─► read it: proportions in px -> meters, parts list, materials, palette
    ─► PROJECT/Tools/<asset>_build.py  (imports SKILL/scripts/blender/hero_kit.py)
-   ─► blender -b -P Tools/<asset>_build.py -- art/exports/<Asset>.glb art/preview/<asset>     (5-15 s)
+   ─► blender -b -P Tools/<asset>_build.py -- .gds/art/exports/<Asset>.glb art/preview/<asset>     (5-15 s)
    ─► Read the preview PNGs next to the reference ─► list the differences ─► fix the script ─► rebuild  (2-4 rounds)
    ─► engine import + placement + engine screenshot ─► gate
 ```
@@ -71,14 +71,14 @@ Examples to start from: `templates/blender/hero/medal_build.py` (flat badge: lay
 ## Engine step
 
 - **Nucleon** ([nucleon-loop.md](nucleon-loop.md)): `ncli call asset_import '{"sources":["<abs>/art/exports/<Asset>.glb"],"folder":"Content/Models/Hero"}'`
-  → a spec `art/blueprints/<asset>_showcase.json` (`pieces` row with `rotation [0,0,180]`, a pedestal or wall `shapes` row, a point
-  light) → `ncli build <spec> --save current` → `ncli shot docs/screens/<asset>_engine.png --pos ... --target ...`.
+  → a spec `.gds/art/blueprints/<asset>_showcase.json` (`pieces` row with `rotation [0,0,180]`, a pedestal or wall `shapes` row, a point
+  light) → `ncli build <spec> --save current` → `ncli shot .gds/screens/<asset>_engine.png --pos ... --target ...`.
   In a game: the `pieces` row goes into the right level blueprint instead.
-- **Unity**: GLB to `Assets/_Game/Art/Hero/`, `props` row of the blueprint, `GDS.LevelBuilder` rebuild + lint.
+- **Unity**: GLB to `Assets/Game/Art/Hero/`, `props` row of the blueprint, `GDS.LevelBuilder` rebuild + lint.
 - **Unreal / Godot**: import the GLB with the engine's importer, same placement rule.
 
-## Gate (`docs/gates/07-hero-<ID>.md`)
+## Gate (`.gds/gates/07-hero-<ID>.md`)
 
-`Tools/<asset>_build.py` + `art/exports/<Asset>.glb` + `art/preview/<asset>_*.png` (with the reference beside them in the gate
+`Tools/<asset>_build.py` + `.gds/art/exports/<Asset>.glb` + `art/preview/<asset>_*.png` (with the reference beside them in the gate
 text: what matches, what was simplified) + `STATS` line + engine import JSON + engine screenshot + ledger row
 `source: procedural (Tools/<asset>_build.py)`. GLB < 15 KB = FAIL (a cube).

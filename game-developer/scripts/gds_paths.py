@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""Where the skill keeps its files in a game project, and where the game's content goes (references/project-attach.md "Folders").
+
+Working files: everything the skill makes for itself lives under ONE hidden folder of the project root, `.gds/`:
+  .gds/gates  .gds/lint  .gds/progress  .gds/tests  .gds/perf  .gds/bench  .gds/design-review  .gds/screens  .gds/design  (were docs/<name>)
+  .gds/screenshots  .gds/captures  .gds/art  .gds/ui  .gds/blender  .gds/voxel  .gds/cc0  .gds/exports  .gds/_backup  (were at the root)
+  .gds/GAME_TASKS.md  .gds/GAME_CONTEXT.md  .gds/ASSET-LEDGER.md  .gds/project.json  .gds/panel-*  .gds/engine-inbox (local fallback)
+Stay at the root (the owner's documents and the launch skill's folder): GDD.md, DECISIONI.md, launch/.
+Old projects: a file or folder still at its old place is READ there (fallback); new files are written under .gds/ only; an old file that
+exists is updated in place. `migrate` moves the old ones into .gds/ (dry run unless --apply; never overwrites, never deletes a file).
+
+Content root: the game's own content, asked once at Q0 (gdd-interview.md) and stored in .gds/project.json:
+  {"contentMode": "project" | "game" | "legacy", "contentRoot": "<project relative folder>"}
+  project = NO wrapper folder: the main content folder itself (Content for Nucleon and Unreal, Assets for Unity, res:// for Godot); when
+            it already has its own organisation (Levels or Maps, Materials, Scripts, Prefabs...) the skill ADAPTS to it, when it is empty
+            or nearly empty it lays out the standard folders there;
+  game    = a `Game` folder (Content/Game, Assets/Game, Godot res://Game) with the standard layout inside;
+  legacy  = an old `_Game` folder kept as it is (its own layout detected).
+  The resolved "layout" (kind -> folder) is stored next to "contentRoot"; every worker and script uses it.
+
+  python gds_paths.py where PROJECT REL            the path to read REL from (and where a new one would be written)
+  python gds_paths.py init PROJECT                 make .gds/ and its .gitignore rules (idempotent)
+  python gds_paths.py content PROJECT [--engine E] the recorded content root, or the question to ask (JSON)
+  python gds_paths.py content PROJECT --set project|game|legacy --engine E [--root FOLDER]   record the owner's answer + the layout
+  python gds_paths.py dir PROJECT KIND             the folder of one kind of content (levels, materials, textures, meshes, scripts, ui,
+                                                   audio, prefabs, animations, vfx, data) from the recorded layout
+  python gds_paths.py migrate PROJECT [--apply]    move the old root folders into .gds/ (dry run by default)
+Standard library only.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+WORK = ".gds"
+# folders that used to live under docs/ and now sit directly under .gds/
+DOCS_DIRS = ("gates", "lint", "progress", "tests", "perf", "bench", "design-review", "screens", "design", "engine-issues", "engine-inbox",
+             "store", "telemetry")
+DOCS_FILES = ("scene-map.md", "playtest.md")
+# folders and files that used to live at the project root
+ROOT_DIRS = ("screenshots", "captures", "art", "ui", "blender", "voxel", "cc0", "exports", "_backup")
+ROOT_FILES = ("GAME_TASKS.md", "GAME_CONTEXT.md", "ASSET-LEDGER.md")
+KEEP_AT_ROOT = ("GDD.md", "DECISIONI.md", "launch")
+PROJECT_JSON = "project.json"
+ENGINE_BASE = {"nucleon": "Content", "unity": "Assets", "unreal": "Content", "godot": ""}
+CONTENT_MODES = ("project", "game", "legacy")
+GITIGNORE = ["# game-developer skill (.gds/): heavy and machine-local files stay out of git; gates, specs, tasks, decisions stay in",
+             ".gds/captures/", ".gds/screenshots/**/*.mp4", ".gds/cc0/", ".gds/blender/**/*.blend1", ".gds/_backup/", ".gds/panel-*",
+             ".gds/perf/*.ncprof", ".gds/captures/perf/", ".gds/tests/tmp/"]
+
+
+def new_rel(rel):
+    """The place of REL under .gds/: `docs/gates/x` -> `gates/x`, `screenshots/a.png` -> `screenshots/a.png`, `.gds/x` -> `x`."""
+    r = (rel or "").replace("\\", "/")
+    while r.startswith("./"):
+        r = r[2:]
+    if r.startswith(WORK + "/"):
+        r = r[len(WORK) + 1:]
+    if r.startswith("docs/"):
+        r = r[5:]
+    return r.strip("/")
+
+
+def legacy_rel(rel):
+    """The old place of a .gds-relative path: `gates/x` -> `docs/gates/x`, `art/x` -> `art/x`."""
+    r = new_rel(rel)
+    first = r.split("/", 1)[0]
+    if first in DOCS_DIRS or r in DOCS_FILES:
+        return "docs/" + r
+    return r
+
+
+def work_dir(project):
+    return os.path.join(os.path.abspath(project), WORK)
+
+
+def write_path(project, rel, make_dirs=True):
+    """Where a NEW file goes: always under .gds/ (its folder is made). An old file that exists is updated where it is: use read_path."""
+    p = os.path.join(work_dir(project), *new_rel(rel).split("/"))
+    if make_dirs:
+        os.makedirs(os.path.dirname(p) if os.path.splitext(p)[1] else p, exist_ok=True)
+    return p
+
+
+def read_path(project, rel):
+    """Where REL is now: .gds/ first, then its old place; the .gds/ path when neither exists (so a caller can create it)."""
+    r = new_rel(rel)
+    if r.split("/", 1)[0] in KEEP_AT_ROOT:
+        return os.path.join(os.path.abspath(project), *r.split("/"))
+    new = os.path.join(work_dir(project), *r.split("/"))
+    if os.path.exists(new):
+        return new
+    old = os.path.join(os.path.abspath(project), *legacy_rel(r).split("/"))
+    return old if os.path.exists(old) else new
+
+
+def dirs(project, rel):
+    """The existing folders that hold REL: [.gds/<rel>, <old place>] (a listing merges both, .gds/ first)."""
+    out = []
+    for p in (os.path.join(work_dir(project), *new_rel(rel).split("/")),
+              os.path.join(os.path.abspath(project), *legacy_rel(rel).split("/"))):
+        if os.path.isdir(p) and p not in out:
+            out.append(p)
+    return out
+
+
+def listing(project, rel):
+    """(name, path) of the files in REL across .gds/ and the old place, sorted by name; a name in .gds/ hides the old one."""
+    seen = {}
+    for d in dirs(project, rel):
+        try:
+            for n in os.listdir(d):
+                p = os.path.join(d, n)
+                if os.path.isfile(p) and n not in seen:
+                    seen[n] = p
+        except OSError:
+            pass
+    return sorted(seen.items())
+
+
+def display(project, path):
+    """A path as the project-relative text the docs and the panel show (`.gds/gates/12.md`, or `docs/gates/12.md` for an old one)."""
+    return os.path.relpath(path, os.path.abspath(project)).replace(os.sep, "/")
+
+
+# ---------------------------------------------------------------- project.json and the content root
+
+def load_project(project):
+    try:
+        with open(os.path.join(work_dir(project), PROJECT_JSON), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_project(project, data):
+    p = write_path(project, PROJECT_JSON)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, p)
+    return p
+
+
+def detect_engine(project):
+    p = os.path.abspath(project)
+    if any(n.endswith(".ncproject") for n in safe_list(p)):
+        return "nucleon"
+    if os.path.isdir(os.path.join(p, "Assets")) and os.path.isdir(os.path.join(p, "ProjectSettings")):
+        return "unity"
+    if any(n.endswith(".uproject") for n in safe_list(p)):
+        return "unreal"
+    if os.path.isfile(os.path.join(p, "project.godot")):
+        return "godot"
+    return load_project(project).get("engine")
+
+
+def safe_list(p):
+    try:
+        return os.listdir(p)
+    except OSError:
+        return []
+
+
+def legacy_content(project, engine):
+    base = ENGINE_BASE.get(engine or "", "")
+    rel = (base + "/_Game") if base else "_Game"
+    return rel if os.path.isdir(os.path.join(os.path.abspath(project), *rel.split("/"))) else None
+
+
+def game_content(engine):
+    base = ENGINE_BASE.get(engine or "", "")
+    return (base + "/Game") if base else "Game"
+
+
+# The kinds of content and their standard folder names (option b inside `Game`, option a when the main folder is empty),
+# then the names an existing project may already use for the same kind (option a adapts to them).
+STANDARD = {"levels": "Levels", "materials": "Materials", "textures": "Textures", "meshes": "Meshes", "scripts": "Scripts", "ui": "UI",
+            "audio": "Audio", "prefabs": "Prefabs", "animations": "Animations", "vfx": "VFX", "data": "Data"}
+ENGINE_STANDARD = {"nucleon": {"meshes": "Models", "prefabs": "Actors"}, "unity": {"levels": "Scenes"},
+                   "unreal": {"levels": "Maps", "prefabs": "Blueprints", "scripts": "Blueprints"}, "godot": {"levels": "Scenes"}}
+ALIASES = {"levels": ("Levels", "Level", "Maps", "Map", "Scenes", "Scene", "Worlds"), "materials": ("Materials", "Material", "Mats"),
+           "textures": ("Textures", "Texture", "Tex"), "meshes": ("Meshes", "Mesh", "Models", "Model", "Geometry", "Art/Models"),
+           "scripts": ("Scripts", "Script", "Code", "Lua", "Source"), "ui": ("UI", "Ui", "Interface", "Widgets", "HUD"),
+           "audio": ("Audio", "Sounds", "Sound", "SFX", "Music"), "prefabs": ("Prefabs", "Prefab", "Actors", "Blueprints"),
+           "animations": ("Animations", "Animation", "Anims", "Anim"), "vfx": ("VFX", "FX", "Effects", "Particles"), "data": ("Data", "Config")}
+# folders an engine looks in by itself, whatever the content root: Nucleon runs every .lua of Content/Scripts before the level loads
+# (resources/lua/nc/game.lua) and its templates open the NUI page UI/index.html; they never move into Game/.
+ENGINE_FIXED = {"nucleon": {"scripts": "Content/Scripts", "ui": "UI"}}
+ADAPT_MIN_FOLDERS = 2        # at least this many recognised folders = "the project already has its own organisation"
+ADAPT_MIN_FILES = 20         # ... or at least this many files in the content folder
+
+
+def standard_layout(engine, root):
+    names = dict(STANDARD, **ENGINE_STANDARD.get(engine or "", {}))
+    out = {k: "/".join(x for x in (root, v) if x) for k, v in names.items()}
+    out.update(ENGINE_FIXED.get(engine or "", {}))
+    return out
+
+
+def count_files(path, limit=200):
+    n = 0
+    for _, _, names in os.walk(path):
+        n += len(names)
+        if n >= limit:
+            break
+    return n
+
+
+def resolve_layout(project, engine, root):
+    """(layout map kind -> project relative folder, "detected" | "standard"). An organised folder: its own folders are kept for the kinds
+    they hold and the standard name is used for the others; an empty or nearly empty one gets the standard layout."""
+    base = os.path.join(os.path.abspath(project), *[x for x in (root or "").split("/") if x])
+    std = standard_layout(engine, root)
+    if not os.path.isdir(base):
+        return std, "standard"
+    have = {n.lower(): n for n in safe_list(base) if os.path.isdir(os.path.join(base, n))}
+    found = {}
+    for kind, names in ALIASES.items():
+        for n in names:
+            first = n.split("/")[0].lower()
+            if first in have and os.path.isdir(os.path.join(base, have[first], *n.split("/")[1:])):
+                found[kind] = "/".join(x for x in (root, have[first], *n.split("/")[1:]) if x)
+                break
+    if len(found) >= ADAPT_MIN_FOLDERS or count_files(base) >= ADAPT_MIN_FILES:
+        return dict(std, **found, **ENGINE_FIXED.get(engine or "", {})), "detected"
+    return std, "standard"
+
+
+def content_root(project, engine=None):
+    """{"root", "mode", "layout", "recorded", "ask", "options"}: the recorded answer, else what to propose (the question is asked at Q0)."""
+    engine = engine or detect_engine(project)
+    data = load_project(project)
+    if data.get("contentRoot") is not None and data.get("contentMode") in CONTENT_MODES:
+        layout = data.get("layout") or resolve_layout(project, engine, data["contentRoot"])[0]
+        return {"root": data["contentRoot"], "mode": data["contentMode"], "layout": layout, "layoutSource": data.get("layoutSource", "detected"),
+                "recorded": True, "ask": False, "engine": engine}
+    legacy = legacy_content(project, engine)
+    base = ENGINE_BASE.get(engine or "", "")
+    options = [{"mode": "project", "root": base, "label": "I work directly in your project's existing folders (no Game folder: %s)" % (base or "res://")},
+               {"mode": "game", "root": game_content(engine), "label": "I create my own `Game` folder for everything I make (%s)" % game_content(engine)}]
+    if legacy:
+        options.append({"mode": "legacy", "root": legacy, "label": "keep the existing `%s` folder" % legacy})
+    guess = legacy or game_content(engine)
+    layout, source = resolve_layout(project, engine, guess)
+    return {"root": guess, "mode": "legacy" if legacy else "game", "layout": layout, "layoutSource": source, "recorded": False, "ask": True,
+            "engine": engine, "options": options}
+
+
+def set_content(project, mode, engine=None, root=None):
+    """Record the owner's answer and the resolved layout in .gds/project.json."""
+    engine = engine or detect_engine(project)
+    if mode not in CONTENT_MODES:
+        raise ValueError("mode: one of %s" % ", ".join(CONTENT_MODES))
+    if root is None:
+        root = {"project": ENGINE_BASE.get(engine or "", ""), "game": game_content(engine),
+                "legacy": legacy_content(project, engine) or game_content(engine)}[mode]
+    root = root.replace("\\", "/").strip("/")
+    layout, source = (standard_layout(engine, root), "standard") if mode == "game" else resolve_layout(project, engine, root)
+    data = load_project(project)
+    data.update(version=1, engine=engine or data.get("engine"), contentMode=mode, contentRoot=root, layout=layout, layoutSource=source,
+                workDir=WORK)
+    save_project(project, data)
+    return data
+
+
+def content_dir(project, kind, engine=None):
+    """The folder of one kind of content (levels, materials, textures, meshes, scripts, ui, audio, prefabs, animations, vfx, data)."""
+    info = content_root(project, engine)
+    rel = info["layout"].get(kind) or "/".join(x for x in (info["root"], STANDARD.get(kind, kind)) if x)
+    return os.path.join(os.path.abspath(project), *rel.split("/"))
+
+
+def content_path(project, *parts, engine=None):
+    """A path inside the game's content root (recorded, else the proposal)."""
+    root = content_root(project, engine)["root"]
+    return os.path.join(os.path.abspath(project), *[x for x in root.split("/") if x], *parts)
+
+
+# ---------------------------------------------------------------- init and migration
+
+def init(project):
+    os.makedirs(work_dir(project), exist_ok=True)
+    gi = os.path.join(os.path.abspath(project), ".gitignore")
+    have = open(gi, encoding="utf-8").read().splitlines() if os.path.isfile(gi) else []
+    add = [l for l in GITIGNORE if l not in have]
+    if add:
+        with open(gi, "a", encoding="utf-8", newline="\n") as f:
+            f.write(("\n" if have and have[-1].strip() else "") + "\n".join(add) + "\n")
+    return {"ok": True, "work": work_dir(project), "gitignoreAdded": add}
+
+
+def migration_plan(project):
+    """[(old abs path, new abs path, kind)] for every old folder / file that has no twin under .gds/ yet; conflicts listed apart."""
+    p = os.path.abspath(project)
+    plan, conflicts = [], []
+    items = [("docs/" + d, d) for d in DOCS_DIRS] + [("docs/" + f, f) for f in DOCS_FILES] + [(d, d) for d in ROOT_DIRS] + [(f, f) for f in ROOT_FILES]
+    for old_rel, rel in items:
+        old = os.path.join(p, *old_rel.split("/"))
+        if not os.path.exists(old):
+            continue
+        new = os.path.join(work_dir(project), *rel.split("/"))
+        if os.path.isdir(old):
+            for root, _, names in os.walk(old):
+                for n in names:
+                    src = os.path.join(root, n)
+                    dst = os.path.join(new, os.path.relpath(src, old))
+                    (conflicts if os.path.exists(dst) else plan).append((src, dst, "file"))
+        else:
+            (conflicts if os.path.exists(new) else plan).append((old, new, "file"))
+    return plan, conflicts
+
+
+def migrate(project, apply=False):
+    plan, conflicts = migration_plan(project)
+    moved = []
+    if apply:
+        for src, dst, _ in plan:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.move(src, dst)
+            moved.append(dst)
+        # empty old folders only (a folder that still holds a conflicting file stays)
+        for old_rel in ["docs/" + d for d in DOCS_DIRS] + list(ROOT_DIRS):
+            old = os.path.join(os.path.abspath(project), *old_rel.split("/"))
+            for root, _, _ in (os.walk(old, topdown=False) if os.path.isdir(old) else []):
+                try:
+                    if not os.listdir(root):
+                        os.rmdir(root)
+                except OSError:
+                    pass
+    rel = lambda x: display(project, x)
+    return {"ok": True, "apply": apply, "toMove": [[rel(s), rel(d)] for s, d, _ in plan], "moved": len(moved),
+            "conflicts": [[rel(s), rel(d)] for s, d, _ in conflicts],
+            "note": "dry run: nothing moved; run again with --apply to move (nothing is overwritten or deleted)" if not apply else
+                    "moved; conflicting files were left at their old place: compare them by hand"}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    w = sub.add_parser("where")
+    w.add_argument("project")
+    w.add_argument("rel")
+    i = sub.add_parser("init")
+    i.add_argument("project")
+    c = sub.add_parser("content")
+    c.add_argument("project")
+    c.add_argument("--engine", choices=sorted(ENGINE_BASE))
+    c.add_argument("--set", choices=CONTENT_MODES)
+    c.add_argument("--root")
+    d = sub.add_parser("dir")
+    d.add_argument("project")
+    d.add_argument("kind", choices=sorted(STANDARD))
+    d.add_argument("--engine", choices=sorted(ENGINE_BASE))
+    m = sub.add_parser("migrate")
+    m.add_argument("project")
+    m.add_argument("--apply", action="store_true")
+    a = ap.parse_args(argv)
+    if a.cmd == "where":
+        out = {"read": read_path(a.project, a.rel), "write": write_path(a.project, a.rel, make_dirs=False)}
+    elif a.cmd == "init":
+        out = init(a.project)
+    elif a.cmd == "dir":
+        out = {"kind": a.kind, "path": content_dir(a.project, a.kind, a.engine)}
+    elif a.cmd == "content":
+        out = set_content(a.project, a.set, a.engine, a.root) if a.set else content_root(a.project, a.engine)
+    else:
+        out = migrate(a.project, a.apply)
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

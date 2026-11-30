@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""gate_link.py: the developer side of the game-developer <-> game-launch-strategist contract (launch-link.md, gdl-v4).
+"""gate_link.py: the developer side of the game-developer <-> game-launch-strategist contract (launch-link.md, gdl-v5: gates in .gds/gates, old docs/gates still read).
 
 Standard library only. Works with or without `launch/` (then it only validates gates).
 
-A development gate (docs/gates/NN-slug.md) starts with a machine-readable header between two `---` lines:
+A development gate (.gds/gates/NN-slug.md; old projects: docs/gates/NN-slug.md) starts with a machine-readable header between two `---` lines:
 
   ---
   gate: 57
@@ -32,7 +32,7 @@ A development gate (docs/gates/NN-slug.md) starts with a machine-readable header
   ---
 
 Commands (paths are relative to --project, default: current directory):
-  check  [GATE.md ...]                validate headers (default: every docs/gates/*.md that has one; --all = also
+  check  [GATE.md ...]                validate headers (default: every .gds/gates/*.md and old docs/gates/*.md that has one; --all = also
                                       report gates without a header). Exit 1 on errors.
   since  [--wave N | --since DATE | --after-gate N] [--out FILE] [--json]
                                       gates done since the last focus-group wave: changelog for the next wave,
@@ -62,12 +62,16 @@ try:  # UTF-8 console on Windows
 except Exception:
     pass
 
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gds_paths as gdsp  # noqa: E402  (.gds/gates, old docs/gates still read)
+
 REQUIRED = ["gate", "title", "date", "status", "source", "closes", "verify", "files", "screenshots",
             "risks", "owner_try", "design_changes", "saves", "build"]
 LISTS = {"source", "closes", "verify", "todo", "decisions", "files", "screenshots", "risks", "owner_try",
          "design_changes"}
 STATUSES = {"PASS", "PARTIAL", "FAIL"}
-KNOWN = set(REQUIRED) | {"wave", "todo", "decisions", "tests"}
+KNOWN = set(REQUIRED) | {"wave", "todo", "decisions", "tests", "perf", "engine_issues", "toggles_differ", "advisor", "level"}
 DECIDED = {"accettato", "non_problema", "pianificato", "sospeso"}  # owner decisions: never changed by a gate
 NONE_RE = re.compile(r"^(none|nessun[oa]?)\b", re.I)
 OWNER_SECTION = re.compile(r"^#{2,3}\s*Per il proprietario", re.I | re.M)
@@ -153,7 +157,11 @@ def real_items(v) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------- project
 def gate_files(project: str) -> list[str]:
-    files = glob.glob(os.path.join(project, "docs", "gates", "*.md"))
+    seen = {}
+    for d in gdsp.dirs(project, "gates"):            # .gds/gates first, then the old docs/gates
+        for f in glob.glob(os.path.join(d, "*.md")):
+            seen.setdefault(os.path.basename(f), f)
+    files = list(seen.values())
 
     def num(p):
         m = re.match(r"(\d+)", os.path.basename(p))
@@ -215,12 +223,12 @@ def check_gate(path: str, project: str, launch: str) -> tuple[list[str], list[st
             if re.search(r"(^|/)(Temp|Library)/", norm):
                 errs.append(f"{k}: '{p}' is under Temp/ or Library/ (Unity wipes them)")
             if "*" in clean or "{" in clean:
-                if k == "screenshots" and not glob.glob(os.path.join(project, clean)):
+                if k == "screenshots" and not (glob.glob(os.path.join(project, clean)) or glob.glob(gdsp.read_path(project, clean))):
                     warns.append(f"{k}: pattern '{clean}' matches nothing")
                 continue
             if "(removed)" in p or "(rimosso)" in p:
                 continue
-            if not os.path.exists(os.path.join(project, clean)):
+            if not (os.path.exists(os.path.join(project, clean)) or os.path.exists(gdsp.read_path(project, clean))):
                 (errs if k == "screenshots" else warns).append(f"{k}: '{clean}' not found on disk")
     for item in real_items(head.get("design_changes")):
         mm = re.search(r"decided_by\s*:\s*(\w+)(.*)$", item)
@@ -393,7 +401,7 @@ def cmd_apply_status(a) -> int:
     if data is None:
         print("launch/issue_status.json non c'è: niente da aggiornare (modalità solo).")
         return 0
-    gp = a.gate if os.path.isabs(a.gate) else os.path.join(project, a.gate)
+    gp = a.gate if os.path.isabs(a.gate) else (os.path.join(project, a.gate) if os.path.exists(os.path.join(project, a.gate)) else gdsp.read_path(project, a.gate))
     errs, _, head = check_gate(gp, project, launch)
     if head is None or errs:
         print("Il gate non è valido, non aggiorno nulla:\n  - " + "\n  - ".join(errs))
@@ -451,7 +459,7 @@ def find_todo_track() -> str | None:
 
 def cmd_todo(a) -> int:
     project, launch = a.project, os.path.join(a.project, a.launch_dir)
-    gp = a.gate if os.path.isabs(a.gate) else os.path.join(project, a.gate)
+    gp = a.gate if os.path.isabs(a.gate) else (os.path.join(project, a.gate) if os.path.exists(os.path.join(project, a.gate)) else gdsp.read_path(project, a.gate))
     head, _, _ = parse_header(open(gp, encoding="utf-8").read())
     if head is None:
         print("gate senza intestazione")
@@ -603,7 +611,7 @@ Prova.
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--project", default=".", help="game project root (contains docs/gates and launch/)")
+    ap.add_argument("--project", default=".", help="game project root (contains .gds/gates or the old docs/gates, and launch/)")
     ap.add_argument("--launch-dir", default="launch")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")

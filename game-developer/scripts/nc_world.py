@@ -34,6 +34,7 @@ import sys
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gds_paths  # noqa: E402  (.gds/ working folder; old root folders are still read)
 import nc_gds  # noqa: E402
 
 
@@ -700,7 +701,7 @@ def attach(project, name, level=None, land=None, water=None, remove=None):
     if not m:
         raise SystemExit("no entities table in %s" % level)
     if water is None:
-        lay = os.path.join(proj, "art", "world", "%s.layout.json" % name)
+        lay = gds_paths.read_path(proj, "art/world/%s.layout.json" % name)
         water = os.path.exists(lay) and json.load(open(lay, encoding="utf-8")).get("water", False)
     if water and not re.search(r'name = "%s_Sea"' % re.escape(name), text):
         entry += WATER % (nid + 1, name)   # the sea at z 0 (the sample's ocean settings)
@@ -786,17 +787,17 @@ def main():
         return
     w = json.load(open(a.world, encoding="utf-8"))
     proj = os.path.abspath(a.project)
-    catalog = nc_gds.load_catalog(a.catalog or os.path.join(proj, "art", "kit-catalog.json"))
+    catalog = nc_gds.load_catalog(a.catalog or gds_paths.read_path(proj, "art/kit-catalog.json"))
     mode = w.get("mode", "terrain")
     fn = {"terrain": terrain_world, "island": terrain_world, "dungeon": grid_world, "cave": grid_world,
           "village": village_world}.get(mode)
     if not fn:
         raise SystemExit("mode %s: terrain | island | dungeon | cave | village" % mode)
     spec, layout, nxt = fn(w, proj, catalog)
-    spec_path = os.path.join(proj, "art", "blueprints", "_world_%s.json" % w["name"])
+    spec_path = gds_paths.write_path(proj, "art/blueprints/_world_%s.json" % w["name"])
     os.makedirs(os.path.dirname(spec_path), exist_ok=True)
     json.dump(spec, open(spec_path, "w", encoding="utf-8"), indent=1)
-    lay_path = os.path.join(proj, "art", "world", "%s.layout.json" % w["name"])
+    lay_path = gds_paths.write_path(proj, "art/world/%s.layout.json" % w["name"])
     os.makedirs(os.path.dirname(lay_path), exist_ok=True)
     json.dump(layout, open(lay_path, "w", encoding="utf-8"), indent=1)
     calls, warnings = nc_gds.build_calls(spec, catalog)

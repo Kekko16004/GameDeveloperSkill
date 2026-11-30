@@ -7,18 +7,18 @@
 | Section | Source | How it is labelled |
 |---|---|---|
 | Summary tiles | tasks, gates, `.git/logs/HEAD` (git is never run), watched file times | counts; "changed since the last commit" and "changed in 24 h" are file times |
-| Running now | `[/]`/`[~]` rows, plus open rows with a `docs/progress/` note | age = progress file change, "not a live signal" |
-| Needs a look | gates whose status is FAIL and not superseded (see "Superseded gates"), `[!]` rows, the newest lint JSON of each scene and root in `docs/lint` that still has `issues > 0` (or `status: FAIL`) | file and file time |
+| Running now | `[/]`/`[~]` rows, plus open rows with a `.gds/progress/` note | age = progress file change, "not a live signal" |
+| Needs a look | gates whose status is FAIL and not superseded (see "Superseded gates"), `[!]` rows, the newest lint JSON of each scene and root in `.gds/lint` that still has `issues > 0` (or `status: FAIL`) | file and file time |
 | Today | done tasks, gates, images (grouped by prefix), commits, all changed since local midnight | "file changed" for tasks, gates and images |
-| Tasks, Next, Done | `GAME_TASKS.md` rows, columns found by header name (Fase/Track = track) | `[/]` or `[~]` is running; an open row with a `docs/progress/` note is "inferred" |
+| Tasks, Next, Done | `GAME_TASKS.md` rows, columns found by header name (Fase/Track = track) | `[/]` or `[~]` is running; an open row with a `.gds/progress/` note is "inferred" |
 | All tasks (table) | same rows | filter by state, track, text; sort; group by track with done/total |
 | Progress by track | the track column | done / total, running, blocked, to do |
 | Needs you | `[WAIT-USER]` or a note saying the owner picks or decides | inferred from registry notes |
-| Gates (table) | `docs/gates/*.md`: first word of `status:` (or `esito:`), `date:`, items under `risks:` | as written; "no status" when there is none; a FAIL replaced by a newer PASS keeps its row with the badge "FAIL, superseded by NAME" |
+| Gates (table) | `.gds/gates/*.md`: first word of `status:` (or `esito:`), `date:`, items under `risks:` | as written; "no status" when there is none; a FAIL replaced by a newer PASS keeps its row with the badge "FAIL, superseded by NAME" |
 | Decisions (table) | `DECISIONI.md`: `- ` lines or table rows that start with a date | date and source as written, newest first |
-| Final game | `GDD.md` (front matter + `##` sections, bullets and `key: value` lines), `DECISIONI.md` rows dated after the lock, `docs/design/*.md` (title + first line), `GAME_CONTEXT.md`, every task not done | badge "GDD" or "decision DATE"; a GDD line is "superseded" only when a later decision starts with the same label (`Timer: ...`); other decisions are grouped by that label when two or more share it |
+| Final game | `GDD.md` (front matter + `##` sections, bullets and `key: value` lines), `DECISIONI.md` rows dated after the lock, `.gds/design/*.md` (title + first line), `GAME_CONTEXT.md`, every task not done | badge "GDD" or "decision DATE"; a GDD line is "superseded" only when a later decision starts with the same label (`Timer: ...`); other decisions are grouped by that label when two or more share it |
 | Engine gaps | `engine_issues:` lines | as written |
-| Media | `screenshots`, `captures`, `docs/screens` (newest 2000 sent, total shown) | type guessed from file names, task inferred from progress notes |
+| Media | `screenshots`, `captures`, `.gds/screens` (newest 2000 sent, total shown) | type guessed from file names, task inferred from progress notes |
 | Performance | `GPU x ms / CPU y ms` in gates and progress notes, bench JSON in `docs`, target from `GDD.md` | source file and its time; a warning when the CPU figure sits on a display refresh |
 | Launch | `launch/` and the installed `game-launch-strategist` skill; the idea review from `launch/_raw/gdd_review.json` (proposals accepted / refused / to decide); the verdict from `launch/status.json`; open 🤖 / 👤 lines of `launch/TODO.md` | real state or "not started"; "provisional" when the verdict says so |
 | Waiting for you | registry questions, `.gds/questions.json` (`--ask`), open `P-wNN-n` lines of `launch/TODO.md` without `ok del proprietario`, review proposals still `da_decidere`; "Run again" for `[!]` rows and FAIL gates not superseded | as written; one place, with the answer buttons |
@@ -43,7 +43,7 @@
 | `GET /api/state` | the whole state as JSON |
 | `GET /api/sig` | `{"signature"}` for the cheap poll; header `X-Panel-Project` (hash of the project folder) for `--ensure` |
 | `GET /img?p=` | an image inside a media folder |
-| `GET /file?p=` | read only, `text/plain` with `CSP: sandbox`; allow-list: `GDD.md`, `DECISIONI.md`, `GAME_CONTEXT.md`, `GAME_TASKS.md`, `.md` directly in `docs/gates`, `docs/progress`, `docs/design`, `.json` directly in `docs/lint` |
+| `GET /file?p=` | read only, `text/plain` with `CSP: sandbox`; allow-list: `GDD.md`, `DECISIONI.md`, `GAME_CONTEXT.md`, `GAME_TASKS.md`, `.md` directly in `.gds/gates`, `.gds/progress`, `docs/design`, `.json` directly in `.gds/lint` |
 | `GET /launch/STATUS.html`, `/launch/REPORT.html` | sandboxed launch pages |
 | `POST /api/command` | the only write: token + listening + a request the page offers |
 

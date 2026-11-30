@@ -6,7 +6,8 @@ Write this file at `<game-root>/GDD.md`.
 ---
 status: draft
 genre: action-adventure   # row of genres.md
-engine: unity             # Q0, the user's choice: unity | nucleon | unreal | godot (engines.md)
+engine: nucleon           # Q0, the user's choice: nucleon (default, proposed first) | unity | unreal | godot (engines.md)
+content: game             # Q0b: project (the project's own folders) | game (a Game folder) | legacy (keep _Game); the root and layout are in .gds/project.json
 style: lowpoly            # lowpoly | toon | stylized | voxel | realistic | 2d-pixel (styles.md)
 world: terrain            # terrain | island | village | city | dungeon | cave | interior | scifi | voxel | arena | 2d
 worldSize: medium         # small 100 m | medium 300 m | large 500 m+
@@ -79,7 +80,7 @@ toon: no                  # Delt06 URP toon shader package
 outline: no               # CristianQiu URP outline package
 hdri: none                # Poly Haven HDRI id for the skybox, or none
 fab: no                   # yes = FabCLI library allowed (realistic)
-worldSpec: art/world/<name>.json   # GDS.World spec when world is procedural
+worldSpec: .gds/art/world/<name>.json   # GDS.World spec when world is procedural
 
 ## Quality baseline (Q24–Q30, quality-baseline.md)
 a11y-essential: remap-kb-pad+restore, text-size, reduced-motion   # always, not asked
@@ -89,11 +90,11 @@ notifications: short+one-at-a-time   # Q25: short+one-at-a-time | full-sentences
 sharedNumbers: single-source+check   # Q26: yes (recommended) | no
 onboarding: tutorial<=4+first-hints+progressive   # Q27; tutorialVerb: <verb>; alwaysAvailable: <verb>
 languages: [en, it]                  # Q28; CJK/AR → font fallback + RTL tasks
-stringTable: Assets/_Game/Localization/strings.csv   # key,context,max_chars,<lang...>
+stringTable: Assets/Game/Localization/strings.csv   # key,context,max_chars,<lang...>
 playtestKit: telemetry-csv+fresh-profile+tester-readme   # Q29; return channel: <email|discord|form>
 sold: yes                            # will it be sold / on a store page
 storeCapture: yes                    # Q30; default yes when sold: yes
-feelBaseline: docs/tests/feel-baseline.json   # written by the feel-baseline phase
+feelBaseline: .gds/tests/feel-baseline.json   # written by the feel-baseline phase
 decisions: DECISIONI.md              # every owner decision, dated; workers read it first
 
 ## Art

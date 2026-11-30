@@ -7,12 +7,12 @@ Una feature non e spedita finche **non gira**. “Dovrebbe funzionare” in chat
 - Nessun Main Menu: il giocatore spawna gia nel livello
 - HUD senza frase obiettivo visibile nello screenshot
 - `GDS.SceneLint.RunJson()` con `issues > 0` (sepolti, flottanti, senza collider, materiali rosa)
-- Game View con primitives Unity visibili (cubo/capsula default) o nessun blueprint in `art/blueprints/`
+- Game View con primitives Unity visibili (cubo/capsula default) o nessun blueprint in `.gds/art/blueprints/`
 - Nessun `Global_Volume` / scena piatta senza fog e ombre (lookdev saltato)
 - Mix di due famiglie kit (Kenney + KayKit) visibile nello stesso shot
 - Console errori
-- Test movimento non eseguito (manca job_id / output in `docs/gates/`)
-- Suite di feel nella scena vera peggiore di `docs/tests/feel-baseline.json` senza ok del proprietario in `DECISIONI.md`
+- Test movimento non eseguito (manca job_id / output in `.gds/gates/`)
+- Suite di feel nella scena vera peggiore di `.gds/tests/feel-baseline.json` senza ok del proprietario in `DECISIONI.md`
 - Screenshot di playtest/store prodotti da un helper che ha alterato lo stato (timer fermo, punti aggiunti, eventi piazzati a mano)
 - Manca un ESSENZIALE della baseline (rimappatura, dimensione testo, movimento ridotto, transizioni, hover/focus: [quality-baseline.md](quality-baseline.md))
 
@@ -33,7 +33,7 @@ Stesso commit: script + test.
 Unity: `run_tests`. Fallback `unity test <project> --mode EditMode --timeout 300 --format json`.
 Play Mode input: MCP inject, altrimenti TerminalMCP `window: Unity` + `shot: true`.
 
-Nucleon: un `Content/Scripts/test_<verbo>.lua` per verbo con l'harness `gds_test.lua` ([nucleon/tests.md](nucleon/tests.md)): input vero con `t.hold("W", 1)` / `t.tap("E")` (`SimulateKey` passa da `Config/Input.lua` e dallo script del pawn), numeri nel messaggio di FAIL. Si lancia con `NC_GDS_TEST=1` nell'ambiente dell'editor e `ncli play-test --seconds 120 --expect "GDS-TEST DONE pass=<n> fail=0" --shot screenshots/play.png` (si ferma da solo al `DONE`). Build pacchettizzata: `NC_GDS_TEST=1 NC_GDS_TEST_EXIT=1` → exit code 0/3.
+Nucleon: un `Content/Scripts/test_<verbo>.lua` per verbo con l'harness `gds_test.lua` ([nucleon/tests.md](nucleon/tests.md)): input vero con `t.hold("W", 1)` / `t.tap("E")` (`SimulateKey` passa da `Config/Input.lua` e dallo script del pawn), numeri nel messaggio di FAIL. Si lancia con `NC_GDS_TEST=1` nell'ambiente dell'editor e `ncli play-test --seconds 120 --expect "GDS-TEST DONE pass=<n> fail=0" --shot .gds/screenshots/play.png` (si ferma da solo al `DONE`). Build pacchettizzata: `NC_GDS_TEST=1 NC_GDS_TEST_EXIT=1` → exit code 0/3.
 
 ## Feel in scena reale (suite di regressione)
 
@@ -41,13 +41,13 @@ Lezione Buffet Panic! (gate 46 → 49): la "body clearance" del gate 46 spingeva
 
 - Le sim di "feel" del verbo core girano nella **geometria vera del livello**: porte, muri, angoli, sprint, stop vicino a un muro. Una scena di test vuota non vale come prova.
 - Input pilotato e seed fisso; ≥ 6 casi × 8 run; output JSON (Nucleon: `t.feel({...})` → righe `GDS-FEEL {json}` lette da `ncli play-test --grep GDS-FEEL --verbose`).
-- Baseline in `docs/tests/feel-baseline.json` ([template](../templates/feel-baseline.json)), scritta dalla fase feel-baseline.
+- Baseline in `.gds/tests/feel-baseline.json` ([template](../templates/feel-baseline.json)), scritta dalla fase feel-baseline.
 - **Ogni gate** che tocca fisica, controller, tuning, collider o la scena del livello rilancia la suite e incolla `feel: {"baseline":..., "worse":[...]}`. Un caso peggiore oltre la `tolerance` = **FAIL**, a meno che il proprietario lo approvi: allora riga in `DECISIONI.md`, voce in `approvedRegressions` e baseline aggiornata.
 - Un miglioramento si registra solo aggiornando la baseline nello stesso gate.
 
 ## Budget di performance (gate)
 
-Il GDD fissa `targetFps` (Q22). **La performance si misura dal primo giocabile e a ogni gate, non alla fine**: ogni gate con una scena che si gioca misura il frame nella scena vera (la camminata del livello), con **vsync spento** (Nucleon `NC_D3D12_VSYNC=0`; Unity `QualitySettings.vsyncCount = 0` e `Application.targetFrameRate = -1`: con vsync un frame da 16 ms nasconde il costo vero) e incolla `perf:` nel gate; ogni gate di scena aggiunge anche `scene: {instances, drawCalls, outOfReach}` ([gates.md](gates.md) 26). **Mai chiamare «giocabile» qualcosa senza un tempo di frame.** Nucleon `t.perf("<nome>", 10, "W")` in un `test_perf.lua` (camminata nel livello) + `ncli play-test --fps <targetFps>` → p50/p95/p99/max ms; p95 sopra `1000/targetFps` = FAIL salvo ok del proprietario (riga in `DECISIONI.md`). Unity: Profiler/`FrameTimingManager` nella stessa camminata. Solo su GPU vera: con rendering software (CI, Xvfb, llvmpipe) il numero non vale e il gate lo dice (`perf: skipped: software renderer`). Nucleon limita il dt a 100 ms: un p95 di 100 ms vuol dire "≤ 10 fps", non 100 ms esatti.
+Il GDD fissa `targetFps` (Q22). **La performance si misura dal primo giocabile e a ogni gate, non alla fine**: ogni gate con una scena che si gioca misura il frame nella scena vera (la camminata del livello), con **vsync spento** (Nucleon `NC_D3D12_VSYNC=0`; Unity `QualitySettings.vsyncCount = 0` e `Application.targetFrameRate = -1`: con vsync un frame da 16 ms nasconde il costo vero) e incolla `perf:` nel gate; ogni gate di scena aggiunge anche `scene: {instances, drawCalls, outOfReach}` ([gates.md](gates.md) 26). **Mai chiamare «giocabile» qualcosa senza un tempo di frame.** Nucleon: il **gate del profiler** ([nucleon/perf.md](nucleon/perf.md)): la camminata di `test_perf.lua` (o il percorso `<livello>.benchmark.txt`) registrata in un `.ncprof`, letta con `profile_read` e spiegata con `perf_check`; nel gate la riga `perf:` con FPS medi, ms medi / p95 / p99, GPU e CPU (main, render), il colpevole principale, risoluzione nativa, upscaler e vsync spenti, e il record `.gds/perf/<gate>.perf.json`; ripiego `ncli play-test --fps` / `ncli bench` se gli strumenti del profiler mancano nella build. p95 sopra `1000/targetFps` = FAIL salvo ok del proprietario (riga in `DECISIONI.md`). Un difetto del motore trovato qui va nella **inbox del motore** con la riproduzione ([nucleon/core.md](nucleon/core.md) §12), e nel gate solo il percorso (`engine_issues:`). Unity: Profiler/`FrameTimingManager` nella stessa camminata (stesso record, stessi campi: [optimization.md](optimization.md)). Solo su GPU vera: con rendering software (CI, Xvfb, llvmpipe) il numero non vale e il gate lo dice (`perf: skipped: software renderer`). Nucleon limita il dt a 100 ms: un p95 di 100 ms vuol dire "≤ 10 fps", non 100 ms esatti.
 
 ## Controllo del look al primo giocabile
 
@@ -60,13 +60,13 @@ I PASS dei worker non bastano: una partita vera in prima persona ha trovato ciò
 1. **cammina** per tutto il percorso giocabile (avanti, laterale, salto/accovacciata se nel GDD) e legge il frame time (`perf:`, vsync spento);
 2. **guarda** attorno col mouse: sway visibile, niente clipping, niente zone vuote o rotte;
 3. **ogni verbo del GDD**; per un FPS: spara con ogni arma, ricarica, mira (ADS), cambia arma con **ogni** input (rotella e tasti numerici), pausa e ripresa ([genres.md](genres.md) regole FPS);
-4. uno screenshot per passo, **letto** (una riga su cosa mostra), tabella passo / input / esito / foto in `docs/gates/playthrough-NN.md`.
+4. uno screenshot per passo, **letto** (una riga su cosa mostra), tabella passo / input / esito / foto in `.gds/gates/playthrough-NN.md`.
 
 Un passo rosso = niente «apri». Un input che non si riesce a produrre si dice al proprietario (`engine_gap:`), non si salta. Vale dopo ogni gate di iterazione che cambia controlli, armi o livello.
 
 ## Telemetria del playtest (kit di playtest, opt-in)
 
-Nucleon: `Content/Scripts/gds_telemetry.lua` (`ncli setup`): registra solo con il consenso del giocatore (`exports.gds_telemetry:SetOptIn(true)` da un prompt al primo avvio o dalle opzioni) o con `NC_GDS_TELEMETRY=1` nelle build dei tester; CSV locale in `Saved/telemetry/` (posizione ogni 2 s, idle, quit, eventi del gioco `exports.gds_telemetry:Log("death", {cause = "spikes"})`). I file tornano a mano (canale scelto al Q29). `python SKILL/scripts/telemetry_report.py <cartella> --out docs/playtest/telemetry.md --json docs/playtest/telemetry.json`: dove si muore e perché, dove si smette, tempo al primo obiettivo, zone mai visitate. Il JSON è "test reale" per game-launch-strategist (mai mescolato con le critiche simulate).
+Nucleon: `Content/Scripts/gds_telemetry.lua` (`ncli setup`): registra solo con il consenso del giocatore (`exports.gds_telemetry:SetOptIn(true)` da un prompt al primo avvio o dalle opzioni) o con `NC_GDS_TELEMETRY=1` nelle build dei tester; CSV locale in `Saved/telemetry/` (posizione ogni 2 s, idle, quit, eventi del gioco `exports.gds_telemetry:Log("death", {cause = "spikes"})`). I file tornano a mano (canale scelto al Q29). `python SKILL/scripts/telemetry_report.py <cartella> --out .gds/playtest/telemetry.md --json .gds/playtest/telemetry.json`: dove si muore e perché, dove si smette, tempo al primo obiettivo, zone mai visitate. Il JSON è "test reale" per game-launch-strategist (mai mescolato con le critiche simulate).
 
 ## Catture per store e trailer
 
@@ -78,12 +78,12 @@ Lezione Buffet Panic! (gate 48 → 50): lo script di cattura teneva fermo il tim
 
 - Gli helper di screenshot/clip sono **in sola lettura sulle regole**: possono muovere la camera, cambiare modo HUD, mettere in pausa *dopo* lo stato, mai alterare timer, punteggi, economia, spawn o estrazioni.
 - Lo stato si prepara con **seed veri o sistemi veri** (giocare fino al momento, `--seed`, debug spawn che passa dalle stesse regole del gioco).
-- Ogni cattura ha un'etichetta (in `captures/<data>/manifest.json` o `screenshots/000-index.md`): `produced: real-play | seed:<n> | debug-spawn:<rule> | staged:<cosa>`.
+- Ogni cattura ha un'etichetta (in `.gds/captures/<data>/manifest.json` o `.gds/screenshots/000-index.md`): `produced: real-play | seed:<n> | debug-spawn:<rule> | staged:<cosa>`.
 - Prima che le catture vadano al playtest, a un focus group o allo store: controllo **"catture vs regole"**, una riga per immagine: HUD coerente (orologio, numeri, quota), eventi possibili con le regole, niente prompt se il modo è `minimal/none`. Una `staged` non va allo store senza ok del proprietario.
 - Un "bug" visto solo in una cattura si riproduce in Play prima di aprire un task.
 
 ## Report
 
-`docs/playtest.md` tabella verb / test / result / screenshot / console.
-`screenshots/000-index.md` aggiornato.
-Gate: `docs/gates/13-playtest.md` (con la riga `lint:`).
+`.gds/playtest.md` tabella verb / test / result / screenshot / console.
+`.gds/screenshots/000-index.md` aggiornato.
+Gate: `.gds/gates/13-playtest.md` (con la riga `lint:`).

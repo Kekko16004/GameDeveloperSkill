@@ -58,4 +58,4 @@ Do not spawn hero-asset for a Kenney crate. Do not `execute_blender_code` a mesh
 
 ## Slice evidence
 
-≥ 2 blueprints (`art/blueprints/*.json` + `docs/lint/build-*.json` PASS) + hero rows in ledger with `screenshots/blender-$ID.png` + `docs/lint/scene-lint.json` `issues: 0` + `screenshots/035-lookdev.png`.
+≥ 2 blueprints (`.gds/art/blueprints/*.json` + `.gds/lint/build-*.json` PASS) + hero rows in ledger with `.gds/screenshots/blender-$ID.png` + `.gds/lint/scene-lint.json` `issues: 0` + `.gds/screenshots/035-lookdev.png`.

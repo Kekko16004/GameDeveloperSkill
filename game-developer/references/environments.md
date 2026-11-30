@@ -15,9 +15,23 @@
 | Space station, sci-fi base | `level-build` (`mode: kit`) or `dungeon` with the sci-fi kit | scifi | scifi-cold | Kenney space kit / KayKit space base |
 | Realistic anything | Unreal: Landscape + PCG ([unreal-loop.md](unreal-loop.md)) | Megascans / Fab | realistic-* | not GDS.World |
 
+## Nucleon routes (default engine)
+
+The table above names Unity's tools; with Nucleon each setting has an engine-native route ([world-gen.md](world-gen.md) "Nucleon", [level-builder.md](level-builder.md) "Nucleon"):
+
+| GDD setting | Nucleon |
+|---|---|
+| Open nature, mountains, survival, island | Procedural World component (`worldgen`: Temperate Hills / Temperate Biomes / Cartoon Isles / Rocky Highlands, seed, biomes), then blueprints on the flat areas |
+| Hamlet, town, city | `nc_world.py` village or one blueprint per block; a big town = persistent level + one sublevel per district, a worker each (core.md §11); occluders on the big buildings |
+| Cave, grotto, mine | under a terrain: `landscape` `terraform` caves and tunnels (profiles, floor / wall / ceiling material sets, `terraform_lights`), entrances on a mesh opening (`terraform_from_mesh`); standalone: `nc_world.py` cave grid |
+| Dungeon, crypt | `nc_world.py` dungeon with the kit, or one blueprint per room; interiors with occlusion rooms and a portal per door |
+| House / castle interior | Room Shapes (`room_create`, `room_cut_opening` with `portal: true`, `room_extrude`) or kit blueprints; `occlusion create_from_selection` for rooms and portals; interiors that stream (`interiors`) for big ones |
+| Space station, sci-fi base | kit blueprints + occlusion rooms; render layers for screens and markers |
+| Realistic anything | render profile `realistic` / `realisticUltra` + the game's own photographic kit in the Procedural World kit (no realistic preset ships) |
+
 ## Caves — the gap and the recipe
 
-There is no free modular cave kit that matches the low-poly families. Do not invent one and do not hand-model in Blender. Build it in this order:
+There is no free modular cave kit that matches the low-poly families. Do not invent one and do not hand-model in Blender. Nucleon: terraform caves first (above). Unity, or a cave with no terrain above it: build it in this order:
 
 1. **Shell** — one blueprint, `mode: probuilder`, palette stone material. A cave is a volume with an irregular plan: 2–4 `volumes` overlapping, `floors: 1`, `roof: none`, a few `openings` (entrance, side passage), `wallHeight` 4–6. `GDS.PB` builds the shell; `GDS.SceneLint` must still return `issues: 0`.
 2. **Dressing** — `props` and `scatter` from the nature kit: rocks, stalagmites (scaled rocks), rubble. `avoidRadius` around the walkable path so the player can cross.

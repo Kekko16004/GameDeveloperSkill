@@ -1,7 +1,7 @@
 // GDS KitCatalog — measures every model in a kit folder so the agent never guesses sizes / pivots / roles.
 // Output: art/kit-catalog.json (+ returned string). The LevelBuilder reads roles from this file.
-// Usage (execute_code): return GDS.KitCatalog.BuildJson("Assets/_Game/Art/Kits/kenney/kenney_castle-kit");
-//                       return GDS.KitCatalog.SetImportScale("Assets/_Game/Art/Kits/kenney", 1f);
+// Usage (execute_code): return GDS.KitCatalog.BuildJson("Assets/Game/Art/Kits/kenney/kenney_castle-kit");
+//                       return GDS.KitCatalog.SetImportScale("Assets/Game/Art/Kits/kenney", 1f);
 using System;
 using System.Collections.Generic;
 using System.IO;

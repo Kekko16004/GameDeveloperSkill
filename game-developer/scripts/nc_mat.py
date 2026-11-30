@@ -5,7 +5,7 @@
   python nc_mat.py make ROLE OUT.ncmat [--style S] [--texture T] [--set k=v ...]   one material from a preset
   python nc_mat.py auto --project P [--catalog C] [--folder F] [--style S] [--name N]
         reads the glTF/GLB of the kit: every material slot gets a role (material name, texture names, the asset's catalog role), shared
-        .ncmat files are written to Content/Materials/Auto/<N>/ (one per role + texture set: the batches of the renderer merge per
+        .ncmat files are written to <materials of .gds/project.json, default Content/Materials>/Auto/<N>/ (one per role + texture set: the batches of the renderer merge per
         material, so fewer materials = fewer draws), separate PBR maps are packed into ORM, embedded GLB images are extracted, and
         art/materials/<N>.map.json says which asset slot takes which material and which plants get the vegetation wind
   python nc_mat.py assign --project P --map art/materials/N.map.json [--level L]
@@ -35,6 +35,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gds_paths  # noqa: E402  (the content root and its layout, .gds/project.json)
 
 # ------------------------------------------------------------------------------------------------ presets
 # Keys are the .ncmat keys of the engine (materialasset.*, slab.cpp). Colors sRGB. Every preset is a real shading model of
@@ -362,7 +363,8 @@ def cmd_auto(a):
         for s in infos[rel]:
             if s["textures"]["base"]:
                 tex_users.setdefault(tex_id(proj, s["textures"]["base"]), set()).add(rel)
-    out_dir_rel = "Content/Materials/Auto/%s" % a.name
+    mat_dir = os.path.relpath(gds_paths.content_dir(proj, "materials", "nucleon"), proj).replace(os.sep, "/")   # the recorded layout
+    out_dir_rel = "%s/Auto/%s" % (mat_dir, a.name)
     mats, mapping, wind, stats, notes = {}, {}, {}, {}, []
     for rel, slots in infos.items():
         if isinstance(slots, dict):
@@ -433,7 +435,7 @@ def cmd_auto(a):
     for m in mats.values():
         write_ncmat(os.path.join(proj, out_dir_rel, m["file"]), m["values"],
                     "GameDeveloperSkill nc_mat.py auto: role %s, %d slot(s); edit freely, `auto` rewrites only files it made" % (m["role"], m["uses"]))
-    map_path = os.path.join(proj, "art", "materials", "%s.map.json" % a.name)
+    map_path = os.path.join(proj, ".gds", "art", "materials", "%s.map.json" % a.name)   # the skill's working folder (gds_paths.py)
     os.makedirs(os.path.dirname(map_path), exist_ok=True)
     json.dump({"version": 1, "style": a.style, "folder": a.folder, "materials": out_dir_rel, "assets": mapping, "wind": wind,
                "date": time.strftime("%Y-%m-%d %H:%M")}, open(map_path, "w", encoding="utf-8"), indent=1)

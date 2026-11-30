@@ -4,13 +4,13 @@
 
 status: PASS | FAIL | PARTIAL
 brief: <one line copied from the prompt>
-gate: docs/gates/<id>.md
-progress: docs/progress/<PHASE>-<TASK-id>.md
+gate: .gds/gates/<id>.md
+progress: .gds/progress/<PHASE>-<TASK-id>.md
 
 ## Fatto (one line per brief item, each with evidence on disk)
 | # | brief item | result | evidence |
 |---|---|---|---|
-| 1 | <item> | done | `docs/lint/build-x.json`, `screenshots/020-build-x.png` |
+| 1 | <item> | done | `.gds/lint/build-x.json`, `.gds/screenshots/020-build-x.png` |
 | 2 | <item> | done | test `Interact_OpensDoor` green, job `a1b2c3` |
 
 ## Deviazioni (anything not exactly as briefed, or outside DO; "none" if none)
@@ -31,7 +31,7 @@ progress: docs/progress/<PHASE>-<TASK-id>.md
 ## File cambiati (every file written; owned = listed in OWNS)
 | file | owned | action |
 |---|---|---|
-| Assets/_Game/Scripts/Interaction/DoorInteractable.cs | yes | created |
+| Assets/Game/Scripts/Interaction/DoorInteractable.cs | yes | created |
 
 ## Stop sui file (files it did NOT write because not owned or changed since read)
 - none
@@ -39,4 +39,4 @@ progress: docs/progress/<PHASE>-<TASK-id>.md
 ## Numeri (JSON from the deterministic calls, pasted, not described)
 lint: {"issues":0}
 tests: {"passed":14,"failed":0}
-feel: {"baseline":"docs/tests/feel-baseline.json","worse":[]}
+feel: {"baseline":".gds/tests/feel-baseline.json","worse":[]}

@@ -48,6 +48,8 @@ def main() -> int:
         if not os.path.isabs(path):
             path = os.path.join(str(event.get("cwd") or os.getcwd()), path)
         project = os.path.dirname(os.path.abspath(path))
+        if os.path.basename(project) == ".gds":   # .gds/GAME_TASKS.md: the project is the folder above
+            project = os.path.dirname(project)
         sys.path.insert(0, HERE)
         import tasks
         found = tasks.manual_changes(project)

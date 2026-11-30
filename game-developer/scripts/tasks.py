@@ -12,7 +12,7 @@
   python tasks.py --project DIR verify [--json] [--quiet]   rows whose Stato changed outside tasks.py (exit 2 when any)
   python tasks.py --project DIR adopt                       accept those changes as the truth (journal: manual-adopted)
   python tasks.py --project DIR install-guard               git pre-commit hook in the game repo that runs verify (chains a foreign hook)
-  python tasks.py --project DIR summary [--since ISO]       docs/progress/SESSION-AAAA-MM-GG-HHMM.md: what happened, what is next, what is needed
+  python tasks.py --project DIR summary [--since ISO]       .gds/progress/SESSION-AAAA-MM-GG-HHMM.md: what happened, what is next, what is needed
   python tasks.py self-test
 
 IDs may be written TASK-021 or 021. Every change rewrites "Stato Globale" (totale, fatti, %, in corso, bloccati, tempo totale)
@@ -36,6 +36,9 @@ import re
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gds_paths as gp  # noqa: E402  (.gds/ working folder, old root files still read)
 import time
 
 MARK = {"open": "[ ]", "active": "[/]", "done": "[x]", "blocked": "[!]"}
@@ -109,7 +112,7 @@ class Registry:
                     for key, names in (("name", ("descri", "task", "name")), ("evidence", ("evidenz", "evidence")),
                                        ("deps", ("dipend", "depend")), ("status", ("stato", "status")),
                                        ("start", ("inizio", "start")), ("dur", ("durata", "duration")),
-                                       ("note", ("note",)), ("track", ("fase", "track", "phase"))):
+                                       ("note", ("note",)), ("track", ("fase", "track", "phase")), ("ed", ("ed",))):
                         if key not in self.cols and any(c.startswith(n) for n in names):
                             self.cols[key] = j
                 continue
@@ -272,7 +275,7 @@ def manual_changes(project: str) -> list[dict]:
     """[{"id", "stamp", "now"}] for every row whose Stato was changed outside tasks.py. Read only and cheap:
     no stamp yet (tasks.py never ran) or an unchanged file (same sha) returns [] without parsing the table."""
     stamp = read_stamp(project)
-    path = os.path.join(project, "GAME_TASKS.md")
+    path = tasks_path(project)
     if stamp is None or not os.path.exists(path) or file_sha(path) == stamp.get("sha"):
         return []
     try:
@@ -393,8 +396,13 @@ def elapsed(start: str, end: str) -> int | None:
 
 
 # ---------------------------------------------------------------------------------------------------- commands
+def tasks_path(project: str) -> str:
+    """GAME_TASKS.md: .gds/GAME_TASKS.md, or the old one at the project root (updated where it is)."""
+    return gp.read_path(project, "GAME_TASKS.md")
+
+
 def registry(project: str) -> Registry:
-    path = os.path.join(project, "GAME_TASKS.md")
+    path = tasks_path(project)
     if not os.path.exists(path):
         raise SystemExit(f"GAME_TASKS.md non trovato in {os.path.abspath(project)}")
     return Registry(path)
@@ -413,12 +421,23 @@ def cmd_list(a):
     return 0
 
 
+def routing(reg, tid: str) -> dict:
+    """What the parent needs to dispatch a ready task (references/specialists.md): editor or not, the specialist, the level it locks."""
+    note = reg.get(tid, "note")
+    agent = re.search(r"\bagent:([\w.-]+)", note)
+    level = re.search(r"\blvl:([^\s,;|]+)", note)
+    ed = reg.get(tid, "ed").strip().lower()
+    return {"ed": ed in ("sì", "si", "yes", "y", "x") or ed.startswith("s"),
+            "agent": agent.group(1) if agent else "", "level": level.group(1).strip("`") if level else ""}
+
+
 def cmd_ready(a):
     warn_manual(a.project)
     reg = registry(a.project)
     ids = reg.ready()
     if a.json:
-        print(json.dumps([dict(id=t, title=short(reg.get(t, "name")), track=reg.get(t, "track")) for t in ids], ensure_ascii=False))
+        print(json.dumps([dict(id=t, title=short(reg.get(t, "name")), track=reg.get(t, "track"), **routing(reg, t)) for t in ids],
+                         ensure_ascii=False))
     else:
         for t in ids:
             print(f"{t}  {short(reg.get(t, 'name'))}")
@@ -458,8 +477,8 @@ def cmd_done(a):
     def fn(reg, tid):
         mins = a.min if a.min is not None else elapsed(reg.get(tid, "start"), now_hm())
         reg.set(tid, status=MARK["done"], dur=str(mins) if mins is not None else reg.get(tid, "dur"))
-        missing = [p for p in re.findall(r"docs/[\w./-]+\.\w+", reg.get(tid, "evidence"))
-                   if not os.path.exists(os.path.join(a.project, *p.split("/")))]
+        missing = [p for p in re.findall(r"(?:\.gds|docs)/[\w./-]+\.\w+", reg.get(tid, "evidence"))
+                   if not os.path.exists(gp.read_path(a.project, p))]
         return f"{tid}: evidenza non trovata su disco: {', '.join(missing)}" if missing else None
     return change(a, fn)
 
@@ -553,7 +572,7 @@ def guard_hook_text() -> str:
 HOOKS="$(dirname "$0")"
 if [ -x "$HOOKS/{CHAINED}" ]; then "$HOOKS/{CHAINED}" "$@" || exit $?; fi
 ROOT="$(git rev-parse --show-toplevel)"
-[ -f "$ROOT/GAME_TASKS.md" ] || exit 0
+[ -f "$ROOT/.gds/GAME_TASKS.md" ] || [ -f "$ROOT/GAME_TASKS.md" ] || exit 0
 PY="{py}"
 [ -x "$PY" ] || PY="$(command -v python3 || command -v python)"
 [ -f "{me}" ] || exit 0
@@ -643,8 +662,7 @@ def cmd_summary(a):
     now = dt.datetime.now()
     seen = len(read_journal(project))
     text = summary_text(project, since, now, start if start <= seen else 0)
-    out_dir = os.path.join(project, "docs", "progress")
-    os.makedirs(out_dir, exist_ok=True)
+    out_dir = gp.write_path(project, "progress")
     base = f"SESSION-{now:%Y-%m-%d-%H%M}"
     path, n = os.path.join(out_dir, base + ".md"), 2
     while os.path.exists(path):

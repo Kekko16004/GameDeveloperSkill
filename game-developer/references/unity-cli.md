@@ -19,19 +19,19 @@ unity command gds_ping --project-path <P>        # {"gds":..,"probuilder":true,"
 
 | Command | Wraps |
 |---|---|
-| `unity command gds_world --spec art/world/<n>.json` | `GDS.World.BuildFromFile` (terrain / island / dungeon / cave / voxel) |
-| `unity command gds_build --blueprint art/blueprints/<n>.json` | `GDS.LevelBuilder.BuildFromFile` |
-| `unity command gds_village --spec art/blueprints/village_<n>.json` | `GDS.Village.BuildFromFile` |
+| `unity command gds_world --spec .gds/art/world/<n>.json` | `GDS.World.BuildFromFile` (terrain / island / dungeon / cave / voxel) |
+| `unity command gds_build --blueprint .gds/art/blueprints/<n>.json` | `GDS.LevelBuilder.BuildFromFile` |
+| `unity command gds_village --spec .gds/art/blueprints/village_<n>.json` | `GDS.Village.BuildFromFile` |
 | `unity command gds_lint --autofix true` | `GDS.SceneLint.RunJson` — gate `issues: 0` |
-| `unity command gds_scene_map [--depth 2] [--scene Assets/_Game/Scenes/MainGame.unity]` | `GDS.SceneMap.WriteJson` → `docs/scene-map.md` (oggetti, posizioni, script per GameObject; generata, mai a mano) |
+| `unity command gds_scene_map [--depth 2] [--scene Assets/Game/Scenes/MainGame.unity]` | `GDS.SceneMap.WriteJson` → `.gds/scene-map.md` (oggetti, posizioni, script per GameObject; generata, mai a mano) |
 | `unity command gds_lookdev --preset <p> [--hdri <asset>]` | `GDS.LookDev.Apply` |
 | `unity command gds_palette --colors "#..,#.."` | `GDS.LookDev.ApplyPalette` |
-| `unity command gds_catalog --folder Assets/_Game/Art/Kits/<f>/<pack>` | `GDS.KitCatalog.BuildJson` |
+| `unity command gds_catalog --folder Assets/Game/Art/Kits/<f>/<pack>` | `GDS.KitCatalog.BuildJson` |
 | `unity command gds_kit_scale --folder <kit> --scale <catalog suggestedScale>` | `GDS.KitCatalog.SetImportScale` (relative, batched reimport; rebuild the catalog after) |
 | `unity command gds_recolor --folder <kit> --material <name from catalog materials> --hex "#RRGGBB"` | `GDS.LookDev.Recolor` (palette coherence without touching source files) |
 | `unity command gds_vfx` | `GDS.VFX.CreateAll` |
-| `unity command gds_shot --out screenshots/x.png --view game\|aerial\|hero\|orbitN` | `GDS.Shots.Capture` (real URP render, works headless) |
-| `unity command gds_sheet --prefix screenshots/review/<phase>` | 5 review shots for [art-direction.md](art-direction.md) |
+| `unity command gds_shot --out .gds/screenshots/x.png --view game\|aerial\|hero\|orbitN` | `GDS.Shots.Capture` (real URP render, works headless) |
+| `unity command gds_sheet --prefix .gds/screenshots/review/<phase>` | 5 review shots for [art-direction.md](art-direction.md) |
 
 Add `--result-only` to get just the JSON.
 

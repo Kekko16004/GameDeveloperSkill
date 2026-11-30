@@ -7,7 +7,7 @@ All 3D assets, CC0 kit or authored. Prefer kit. Blender last.
 | Scale | 1 unit = 1 meter |
 | Origin | on the ground plane, centered XZ |
 | Forward | glTF default; Unity import: scale 1, bake axis |
-| File | one asset = one `art/exports/<id>.glb` (fbx/gltf ok if kit native) |
+| File | one asset = one `.gds/art/exports/<id>.glb` (fbx/gltf ok if kit native) |
 | Source | `kenney` `kaykit` `quaternius-standard` `probuilder` `blender` `voxel` |
 | Collision | box or low-poly convex, not the render mesh if dense |
 | Lights | **none** in the file |

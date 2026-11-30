@@ -8,8 +8,8 @@ Questa guida illustra la gestione autonoma del sound design per qualsiasi videog
 
 L'audio viene gestito attraverso 3 componenti coordinati:
 
-1. **Libreria Suoni CC0**: Pacchetti audio royalty-free Kenney scaricati direttamente da `fetch-cc0-audio.ps1` in `art/cc0/audio/` e copiati in `Assets/_Game/Audio/`.
-2. **Controller Centralizzato (`AudioManager.cs`)**: Singleton situato in `Assets/_Game/Scripts/Audio/AudioManager.cs` che gestisce i canali audio (Musica in loop, Atmosfera/Ambience, Pool SFX per effetti multipli simultanei, UI).
+1. **Libreria Suoni CC0**: Pacchetti audio royalty-free Kenney scaricati direttamente da `fetch-cc0-audio.ps1` in `.gds/art/cc0/audio/` e copiati in `Assets/Game/Audio/`.
+2. **Controller Centralizzato (`AudioManager.cs`)**: Singleton situato in `Assets/Game/Scripts/Audio/AudioManager.cs` che gestisce i canali audio (Musica in loop, Atmosfera/Ambience, Pool SFX per effetti multipli simultanei, UI).
 3. **Trigger di Gameplay**: I componenti di interazione (`IInteractable`, porte, casse, passi del player) invocano `AudioManager.Instance` con chiamate a riga singola.
 
 ---
@@ -86,6 +86,6 @@ playButton.clicked += () => {
 ## 5. Requisiti di Gate e Verifica per il Worker Audio
 
 Il task audio è considerato `PASS` solo se rispetta queste evidenze su disco:
-1. File `Assets/_Game/Scripts/Audio/AudioManager.cs` presente e compilato con 0 errori in Unity Console (`read_console`).
-2. Cartella `Assets/_Game/Audio/SFX/` contenente almeno 10 file audio `.ogg` o `.wav`.
+1. File `Assets/Game/Scripts/Audio/AudioManager.cs` presente e compilato con 0 errori in Unity Console (`read_console`).
+2. Cartella `Assets/Game/Audio/SFX/` contenente almeno 10 file audio `.ogg` o `.wav`.
 3. GameObject `AudioManager` presente nella gerarchia della scena con `AudioSource` attivi.

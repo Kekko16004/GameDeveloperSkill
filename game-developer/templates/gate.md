@@ -3,16 +3,16 @@ gate: NN
 title: <titolo breve, quello che il proprietario riconosce>
 date: YYYY-MM-DD
 status: PASS
-source: [launch/fg/waves/wNN-sintesi.md, docs/gates/plan-wNN.md]
+source: [launch/fg/waves/wNN-sintesi.md, .gds/gates/plan-wNN.md]
 wave: wNN
 closes: [<chiave-issue_status>]
 verify: [<chiave-da-confermare-con-persone-vere>]
 todo: ["<parole che trovano UNA riga aperta di launch/TODO.md>"]
 decisions: [D-NNN]
 files:
-  - Assets/_Game/Scripts/<file>.cs
+  - Assets/Game/Scripts/<file>.cs
 screenshots:
-  - docs/screens/NN/01-<cosa>-after.png
+  - .gds/screens/NN/01-<cosa>-after.png
 risks:
   - "<rischio di gameplay introdotto: cosa può peggiorare, per chi, come si vede>"
 owner_try:
@@ -22,10 +22,12 @@ design_changes:
 saves: backup + restore identical
 build: none
 tests: not run (il proprietario prova da sé, D-NNN)
+perf: "FPS <n> · frame ms mean <n> / p95 <n> / p99 <n> · GPU <n> ms / CPU <n> ms (main <n>, render <n>) · bound <gpu|cpu> · culprit \"<top cost>\" · <WxH> native, upscaler off, vsync off · budget p95 <n> PASS|FAIL · capture <path>"
+engine_issues: none
 ---
 # Gate NN: <titolo> (YYYY-MM-DD)
 
-<!-- Contratto: launch-link.md §7. Validare con: python <SKILL>/scripts/gate_link.py --project <PROJECT> check docs/gates/NN-<slug>.md
+<!-- Contratto: launch-link.md §7. Validare con: python <SKILL>/scripts/gate_link.py --project <PROJECT> check .gds/gates/NN-<slug>.md
      Regole dell'intestazione:
      - closes = chiavi chiuse da questo gate (solo con status PASS) -> issue_status "risolto"; verify -> "da_verificare".
        Mai chiavi che sono decisioni del proprietario (accettato / non_problema / pianificato / sospeso).

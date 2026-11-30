@@ -19,7 +19,7 @@ blender_search_polypizza_models(query, licence="CC0", limit=8)
 # pick lowest-tri CC0 match that is ONE object, not a diorama
 blender_download_polypizza_model(model_id, normalize_size=true, target_size=<Geometra metres>)
 blender_get_scene_info
-blender_get_viewport_screenshot  → screenshots/blender-$ID-2-import.png
+blender_get_viewport_screenshot  → .gds/screenshots/blender-$ID-2-import.png
 ```
 
 Prefer `licence=CC0`. CC-BY only if CC0 empty; write attribution in `ASSET-LEDGER.md`. Skip CC-BY-NC.

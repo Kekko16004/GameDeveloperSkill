@@ -87,7 +87,7 @@ Itch needs the Download button (browser). See [characters.md](characters.md) for
 | Unity **Particle Pack** — https://assetstore.unity.com/packages/essentials/tutorial-projects/particle-pack-127325 | fire, smoke, explosions |
 | ✗ Fantasy Kingdom in Unity 6 — **non-commercial EULA**: study its lighting, never ship its assets |
 
-Standard Asset Store EULA = you may ship them in your game. Do not redistribute the files (keep them out of git: `Assets/_Game/Art/AssetStore/` in `.gitignore`).
+Standard Asset Store EULA = you may ship them in your game. Do not redistribute the files (keep them out of git: `Assets/Game/Art/AssetStore/` in `.gitignore`).
 
 ## 3d. Free shader / rendering packages (GitHub, MIT-ish)
 

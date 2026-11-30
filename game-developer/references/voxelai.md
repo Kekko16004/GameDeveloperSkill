@@ -23,7 +23,7 @@ GDD `style: voxel` → primary for characters and props. Other styles → CC0/Bl
 - `voxel_generate` only if AI is authenticated; on auth fail, fall back to ops + CC0 — do not block the slice
 - `multi_part=true` so Unity gets separate meshes
 - Humanoids: T-pose, `humanoid=true`, then `voxel_rig_auto`
-- Export GLB → `art/exports/<id>.glb` (copy; workdir is `art/voxel`)
+- Export GLB → `.gds/art/exports/<id>.glb` (copy; workdir is `art/voxel`)
 - `voxel_preview` ASCII + screenshot file
 
 Y is up. Model sits on y=0.

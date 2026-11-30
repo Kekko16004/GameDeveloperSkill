@@ -2,7 +2,11 @@
 
 ## 8. Look
 
+- **Render profile first** (`property` scope `render_profile`, CLI `NucleonEditor -set <project> render_profile: realistic`): `stylized | balanced | realistic | realisticUltra` sets the bottom layer of every look key; the project, then the level, then Post Process Volumes override it. Pick it from the GDD style, then tune.
 - Project lighting `graphics.lighting = "modern"` (Lumen-like GI, reflections, volumetric fog) for stylized/realistic; `classic` for very low-end targets.
+- Live edits with the editor open: `lighting_get` / `lighting_set` (the level's `lighting` table, `null` removes a key), `property` scope `lighting` with a layer (`project`, `level`, `*_gameplay`), `weather set` (preset, time of day, wind). World settings belong to the PERSISTENT level (take its lock, core.md §11).
+- **Render layers** (MCP `render_layers`, docs/editor/RENDER_LAYERS.md; written, not run when checked): 32 named layers, one per object, a culling mask per camera / reflection capture; use them for editor-only markers, a minimap camera, a cutscene camera that hides the HUD props. Light layers are the lighting channels (spec `renderFlags.lightingChannels`).
+- Record `feature_toggles list differs:true` next to every look shot and number: a switch someone left on changes both.
 - Post process and sky: the Post Process panel / `lighting` table of the level or `project.ncproject`; sun = the Directional Light flagged `atmosphere_sun`.
 - Lookdev preset = a `lighting`+`environment` table written by the lookdev worker into the level (`call entity_modify` on the sun + Project Settings) and a `shot` per preset view; art review as for Unity ([art-direction.md](art-direction.md)).
 - Software rendering (CI, Xvfb/llvmpipe) washes colours out: art review only on screenshots from the owner's GPU.
@@ -15,12 +19,12 @@ Hair, Cloth, Eye, Single Layer Water, Thin Translucent, Glass/Acrylic, Car Paint
 of `.ncmatfunc` layer functions), World Position Offset / material wind, parallax, triplanar, detail normals, material domains
 (post process, sky, fog, decal, light function, volume, UI) and parameter collections (`.ncmpc`). A kit left on its glTF material is
 Default Lit everywhere: the lookdev worker gives every surface its model.
-- `nc_mat.py auto --project P --catalog art/kit-catalog.json --style <GDD style> --name <kit>`: every glTF/GLB slot gets a role
+- `nc_mat.py auto --project P --catalog .gds/art/kit-catalog.json --style <GDD style> --name <kit>`: every glTF/GLB slot gets a role
   (material and texture names; on an **atlas** texture only the catalog role, never water/glass/emissive guessed from an asset
   name), shared `.ncmat` in `Content/Materials/Auto/<kit>/` (one per role and texture set: the renderer batches **per material**,
   so few materials = few draws), separate PBR maps packed into ORM (`realistic`), GLB images extracted, and the vegetation wind of
   the plants (`wind = {type = "tree"|"bush"|"grass"}`: weighted by height, the trunk base stays; never on hills, buildings, stumps).
-- `nc_mat.py assign --project P --map art/materials/<kit>.map.json` (editor CLOSED, `session-stop` first): `materials` and `wind` on the
+- `nc_mat.py assign --project P --map .gds/art/materials/<kit>.map.json` (editor CLOSED, `session-stop` first): `materials` and `wind` on the
   level's model entities. Run it after every `build --save` that placed kit pieces (the MCP `entity_add` has no materials field).
 - `nc_mat.py make <role> OUT.ncmat [--texture T] [--set k=v]` for one surface: `glass`, `frosted`, `ice`, `crystal`, `stained`,
   `water`/`ocean`/`pool`/`swamp` (Single Layer Water, the engine's Ocean/Lake/Pool/Swamp numbers), `carPaint`, `lacquer`, `painted`,

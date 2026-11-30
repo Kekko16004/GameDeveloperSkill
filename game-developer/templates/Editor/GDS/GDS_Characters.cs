@@ -1,9 +1,9 @@
 // GDS Characters — rig + Animator setup from code for CC0 packs (KayKit, Kenney Animated Characters, Quaternius UAL/UBC, Mixamo FBX).
 // Usage (execute_code):
-//   return GDS.Characters.SetHumanoid("Assets/_Game/Art/Characters/knight.fbx");              // Humanoid rig so any UAL/Mixamo clip retargets
-//   return GDS.Characters.SetHumanoidFolder("Assets/_Game/Art/Characters/UAL");                 // every FBX/GLB in the folder
-//   return GDS.Characters.BuildController("Player", "Idle", "Walk", "Run", "Jump", "Attack"); // finds clips by name anywhere under Assets/_Game/Art
-//   return GDS.Characters.MakePrefab("knight.fbx", "Assets/_Game/Animation/Player.controller", "char_player");
+//   return GDS.Characters.SetHumanoid("Assets/Game/Art/Characters/knight.fbx");              // Humanoid rig so any UAL/Mixamo clip retargets
+//   return GDS.Characters.SetHumanoidFolder("Assets/Game/Art/Characters/UAL");                 // every FBX/GLB in the folder
+//   return GDS.Characters.BuildController("Player", "Idle", "Walk", "Run", "Jump", "Attack"); // finds clips by name anywhere under <content root>/Art
+//   return GDS.Characters.MakePrefab("knight.fbx", "Assets/Game/Animation/Player.controller", "char_player");
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,8 +16,8 @@ namespace GDS
 {
     public static class Characters
     {
-        public const string AnimRoot = "Assets/_Game/Animation";
-        public const string CharRoot = "Assets/_Game/Art/Characters";
+        public static readonly string AnimRoot = Common.GameRoot + "/Animation";
+        public static readonly string CharRoot = Common.GameRoot + "/Art/Characters";
 
         public static string SetHumanoid(string modelPath, bool loopAllClips = true)
         {
@@ -42,8 +42,9 @@ namespace GDS
         }
 
         /// <summary>Animator Controller: Speed float drives Idle/Walk/Run blend tree; Jump/Attack/Hit/Death as triggers (only if a clip is found).</summary>
-        public static string BuildController(string name, string idle, string walk, string run = null, string jump = null, string attack = null, string hit = null, string death = null, string searchRoot = Common.ArtRoot)
+        public static string BuildController(string name, string idle, string walk, string run = null, string jump = null, string attack = null, string hit = null, string death = null, string searchRoot = null)
         {
+            searchRoot = searchRoot ?? Common.ArtRoot;
             Common.EnsureFolder(AnimRoot);
             var path = $"{AnimRoot}/{name}.controller";
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -117,8 +118,9 @@ namespace GDS
             tree.AddChild(c, threshold);
         }
 
-        public static string ListClips(string root = Common.ArtRoot)
+        public static string ListClips(string root = null)
         {
+            root = root ?? Common.ArtRoot;
             var names = new SortedSet<string>();
             foreach (var g in AssetDatabase.FindAssets("t:AnimationClip", new[] { root }))
                 foreach (var a in AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GUIDToAssetPath(g)).OfType<AnimationClip>()) if (!a.name.StartsWith("__preview")) names.Add(a.name);

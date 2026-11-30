@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """telemetry_report: playtest CSVs (gds_telemetry.lua, any engine writing the same columns) -> what players did.
 
-  python telemetry_report.py <folder or csv...> [--cell 8] [--out docs/playtest/telemetry.md] [--json out.json]
+  python telemetry_report.py <folder or csv...> [--cell 8] [--out .gds/telemetry/telemetry.md] [--json out.json]
 
 Columns: t,event,level,x,y,z,value,extra (t = seconds of play; x,y,z Z up). Standard library only.
 Answers the questions a focus-group wave and the design review need, with numbers instead of impressions:

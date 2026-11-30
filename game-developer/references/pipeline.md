@@ -11,7 +11,7 @@ Art routing: [art-pipeline.md](art-pipeline.md). Layer deterministico: [gds-edit
 4  project attach|create + layer deterministico dell'engine (GDS / ncli + templates/nucleon / gds_ue)   worker project
 5  task-decomposition               worker task-decomposition (GAME_TASKS + GAME_CONTEXT + ASSET-LEDGER + lista blueprint)
 6  greybox + movement test          worker greybox  (GDS.PB.Room / primitives blueprint; ground top = Y 0)
-7a kit-fetch + kit-catalog          worker kit-fetch (fetch-cc0-kits.ps1 + gds_catalog → art/kit-catalog.json)
+7a kit-fetch + kit-catalog          worker kit-fetch (fetch-cc0-kits.ps1 + gds_catalog → .gds/art/kit-catalog.json)
 7w world-gen (se mondo procedurale) worker world-gen (gds_world: terrain / island / dungeon / cave / voxel → spawn, scatter, layout)
 7b building-gen (Blender procedurale, batch max 5 spec)  worker building-gen  ← case/locande/torri-casa VERE: gds-building.ps1 → FBX + preview
 7c level-build (1 blueprint = 1 worker) worker level-build  ← kit L/T/U + interni + attach + recinzioni, o shell ProBuilder per interni/dungeon
@@ -22,7 +22,7 @@ Art routing: [art-pipeline.md](art-pipeline.md). Layer deterministico: [gds-edit
 8r art-review                       worker art-review (gds_sheet + rubric R1-R7, media ≥ 4, fix list → rilancio fasi)
 9  characters (+ navmesh se nemici) worker characters (GDS.Characters + skill initialize-ai-navigation)
 10 systems + test per verbo         worker systems
-10f feel-baseline                   worker feel-baseline (sim del verbo core nella scena VERA → docs/tests/feel-baseline.json)
+10f feel-baseline                   worker feel-baseline (sim del verbo core nella scena VERA → .gds/tests/feel-baseline.json)
 11a Main Menu UI Toolkit            worker ui-main-menu   <-- obbligatorio (Variant Studio: 3-4 varianti → scelta utente → UXML)
 11b HUD / 11c Pause / 11d GameOver   worker ui-hud / ui-pause / ui-gameover (Variant Studio: 3-4 varianti coerenti col menu → scelta utente ciascuna)
 11e baseline-* (a11y, ui-quality, onboarding, loc, playtest-kit, store-capture)   worker baseline-<item> (quality-baseline.md)
@@ -33,7 +33,7 @@ Art routing: [art-pipeline.md](art-pipeline.md). Layer deterministico: [gds-edit
 
 --- dopo la slice: iterazione (ondate del focus group o note del proprietario) ---
 15 design-review                    worker design-review (mappa del gioco + mappa schermate + run a tempi, sola lettura)
-16 piano dei gate                   parent: docs/gates/plan-wNN.md solo con le proposte approvate (launch-link.md §5)
+16 piano dei gate                   parent: .gds/gates/plan-wNN.md solo con le proposte approvate (launch-link.md §5)
 17 iterate-gate (uno per gate)      worker iterate-gate → gate con header → gate_link.py check / apply-status / todo
 18 design-review "dopo"             run toccate con --before; controllo orfani dopo un redesign; poi il prossimo gate
 ```
@@ -50,33 +50,33 @@ Ogni fase legge/scrive solo file piccoli e strutturati, mai la chat:
 | `GDD.md` (risposte lockate, engine Q0 compreso) | gdd | tutti |
 | `GAME_CONTEXT.md` / `GAME_TASKS.md` | task-decomposition, poi ogni worker | tutti, `/resumegame` |
 | `ASSET-LEDGER.md` | task-decomposition, hero-asset | level-build, slice |
-| `art/kit-catalog.json` | kit-fetch | level-build |
-| `art/specs/*.json` | building-gen (uno per edificio Blender) | building-gen (rebuild), village |
-| `art/world/*.json` (+ `*.layout.json`) | task-decomposition, world-gen | world-gen (rebuild), systems (spawn), playtest |
-| `art/reference/BOARD.md` | task-decomposition | art-review |
-| `art/blueprints/*.json` | level-build (uno per edificio/area), village (`village_*.json`) | level-build / village (rebuild), playtest |
-| `docs/lint/scene-lint.json`, `docs/lint/build-*.json` | GDS scripts | parent (gate) |
-| `docs/gates/NN-*.md` | ogni worker | parent, slice |
+| `.gds/art/kit-catalog.json` | kit-fetch | level-build |
+| `.gds/art/specs/*.json` | building-gen (uno per edificio Blender) | building-gen (rebuild), village |
+| `.gds/art/world/*.json` (+ `*.layout.json`) | task-decomposition, world-gen | world-gen (rebuild), systems (spawn), playtest |
+| `.gds/art/reference/BOARD.md` | task-decomposition | art-review |
+| `.gds/art/blueprints/*.json` | level-build (uno per edificio/area), village (`village_*.json`) | level-build / village (rebuild), playtest |
+| `.gds/lint/scene-lint.json`, `.gds/lint/build-*.json` | GDS scripts | parent (gate) |
+| `.gds/gates/NN-*.md` | ogni worker | parent, slice |
 | `DECISIONI.md` | parent (ogni decisione del proprietario, con data) | **tutti, per primo** |
-| `docs/progress/<PHASE>-<TASK>.md` | il worker, dopo ogni passo | lo stesso worker quando riparte |
-| `docs/tests/feel-baseline.json` | feel-baseline | ogni gate che tocca il verbo core, playtest |
+| `.gds/progress/<PHASE>-<TASK>.md` | il worker, dopo ogni passo | lo stesso worker quando riparte |
+| `.gds/tests/feel-baseline.json` | feel-baseline | ogni gate che tocca il verbo core, playtest |
 | `launch/**` (ondate, sintesi, proposte, `TODO.md`, `00-intenzioni.md`) | game-launch-strategist | parent (piano dei gate, [launch-link.md](launch-link.md) §5) |
 | `launch/issue_status.json` | game-launch-strategist; dal parent **solo** con `gate_link.py apply-status` | parent, worker iterate-gate (sola lettura) |
-| `docs/design-review/*.md` (mappa, schermate, run, `changes-since-wNN.md`) | design-review; `gate_link.py since` | parent, iterate-gate, game-launch-strategist (stato attuale) |
-| `docs/gates/plan-wNN.md` | parent | iterate-gate, game-launch-strategist |
+| `.gds/design-review/*.md` (mappa, schermate, run, `changes-since-wNN.md`) | design-review; `gate_link.py since` | parent, iterate-gate, game-launch-strategist (stato attuale) |
+| `.gds/gates/plan-wNN.md` | parent | iterate-gate, game-launch-strategist |
 
 ## File gate
 
-Ogni worker scrive `docs/gates/NN-name.md`:
+Ogni worker scrive `.gds/gates/NN-name.md`:
 
 ```
 phase: level-build
 status: PASS|FAIL
-blueprint: art/blueprints/house_a.json
+blueprint: .gds/art/blueprints/house_a.json
 build: {"status":"PASS","pieces":38,"props":6,"scattered":25,"missingRoles":[],"warnings":[]}
 lint: {"issues":0,"buried":0,"floating":0,"noCollider":0,"pinkMaterial":0}
 evidence:
-  - screenshots/020-build-house_a.png
+  - .gds/screenshots/020-build-house_a.png
 notes: ...
 ```
 
@@ -110,7 +110,7 @@ Senza questo file la fase non e fatta. Chat "fatto" non conta. Senza riga `lint:
 | Gate senza `risks` | FAIL: la prossima ondata non sa cosa ricontrollare |
 | Sim di feel verde in scena vuota | non vale: suite nella scena vera contro la baseline |
 | Cattura con stato finto (timer fermo, punti aggiunti) | rifai con seed/sistemi veri, etichetta `produced:` |
-| Deliverable in `Temp/` o `Library/` | sposta in `captures/` / `docs/` prima di chiudere il gate |
+| Deliverable in `Temp/` o `Library/` | sposta in `.gds/captures/` / `docs/` prima di chiudere il gate |
 | Contesto parent enorme | non implementare tu. Lancia il prossimo worker |
 
 ## Greybox vs art

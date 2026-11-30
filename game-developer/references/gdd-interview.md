@@ -9,9 +9,10 @@
 - Write answers to `GDD.md` as you go (`status: draft`). No engine, Blender, Voxel or UI work until `status: locked`.
 - **Ask in one turn per block** (the whole block at once, defaults shown): the user answers 5-10 questions per message, the interview is 4-6 turns, not 30.
 
-## Q0 — Engine (always the very first question, the user decides)
+## Q0 — Engine and content folder (always the very first questions, the user decides)
 
-0. **Engine**: `unity` | `nucleon` | `unreal` | `godot` ([engines.md](engines.md)). Offer `config.json` `engines.preferred[0]` as the default and say in one line each what it means for *this* pitch (facts, not a pick). The answer is final: style, genre and hardware never change it; a known limit (e.g. 2D pixel on Nucleon) is said once and the user decides. Write `engine:` to `GDD.md` and `DECISIONI.md` at once.
+0. **Engine**: `nucleon` (proposed FIRST: the skill's default engine, owner decision 2026-11-30) | `unity` | `unreal` | `godot` ([engines.md](engines.md)). Say in one line each what it means for *this* pitch (facts, not a pick); `config.json` `engines.preferred` only orders the other three. The answer is final: style, genre and hardware never change it; a known limit is said once and the user decides. Write `engine:` to `GDD.md` and `DECISIONI.md` at once.
+0b. **Content folder** (MANDATORY, every engine, same turn as Q0): "(a) I work directly in your project's existing folders (no `Game` folder: I adapt to the folders you already have, or lay out the standard ones there if it is empty), or (b) I create my own `Game` folder (Nucleon `Content/Game`, Unity `Assets/Game`, Unreal `Content/Game`, Godot `res://Game`) for everything I make?" An old project with a `_Game` folder gets (b) proposed with **(c) keep `_Game`** as an extra option. Record it at once: `python SKILL/scripts/gds_paths.py content PROJECT --set project|game|legacy --engine <Q0>` (writes `.gds/project.json` `contentRoot` + `layout`; [project-attach.md](project-attach.md) "content root") and a line in `DECISIONI.md`. Asked at every `/game`; at `/resumegame` only when `gds_paths.py content PROJECT` answers `"ask": true`. Before the project folder exists, ask it anyway and record it in the project phase.
 
 ## Block A — The game
 

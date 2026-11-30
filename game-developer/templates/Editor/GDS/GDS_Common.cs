@@ -22,11 +22,29 @@ namespace GDS
 
     public static class Common
     {
-        public const string ArtRoot = "Assets/_Game/Art";
-        public const string KitsRoot = "Assets/_Game/Art/Kits";
-        public const string PrefabsRoot = "Assets/_Game/Prefabs";
-        public const string SettingsRoot = "Assets/_Game/Settings";
-        public const string MaterialsRoot = "Assets/_Game/Art/Materials";
+        /// <summary>The game's content root, chosen by the owner at Q0 and stored in .gds/project.json "contentRoot"
+        /// (gds_paths.py): Assets/Game (default), an old Assets/_Game kept as it is, or Assets itself (no wrapper folder).</summary>
+        public static readonly string GameRoot = ResolveGameRoot();
+        public static readonly string ArtRoot = GameRoot + "/Art";
+        public static readonly string KitsRoot = GameRoot + "/Art/Kits";
+        public static readonly string PrefabsRoot = GameRoot + "/Prefabs";
+        public static readonly string SettingsRoot = GameRoot + "/Settings";
+        public static readonly string MaterialsRoot = GameRoot + "/Art/Materials";
+
+        static string ResolveGameRoot()
+        {
+            try
+            {
+                var json = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), ".gds", "project.json");
+                if (System.IO.File.Exists(json))
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(json), "\"contentRoot\"\\s*:\\s*\"([^\"]*)\"");
+                    if (m.Success && m.Groups[1].Value.StartsWith("Assets")) return m.Groups[1].Value.TrimEnd('/');
+                }
+            }
+            catch (System.Exception) { }
+            return System.IO.Directory.Exists("Assets/_Game") ? "Assets/_Game" : "Assets/Game";
+        }
 
         /// <summary>Combined world bounds of MeshRenderer + SkinnedMeshRenderer under go. False if none.</summary>
         public static bool TryGetBounds(GameObject go, out Bounds b)
@@ -103,8 +121,9 @@ namespace GDS
         }
 
         /// <summary>Load a model/prefab asset by path; if only a file name is given, search under root.</summary>
-        public static GameObject LoadModel(string pathOrName, string searchRoot = KitsRoot)
+        public static GameObject LoadModel(string pathOrName, string searchRoot = null)
         {
+            searchRoot = searchRoot ?? KitsRoot;
             if (string.IsNullOrEmpty(pathOrName)) return null;
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(pathOrName);
             if (go != null) return go;
@@ -205,7 +224,7 @@ namespace GDS
         /// <summary>Grey URP/Lit (or Standard when no SRP) material for shells built without an explicit material. Never pink.</summary>
         public static Material DefaultShellMaterial()
         {
-            const string path = MaterialsRoot + "/Mat_Shell_Default.mat";
+            string path = MaterialsRoot + "/Mat_Shell_Default.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool srp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
             if (m != null && m.shader != null && !m.shader.name.Contains("InternalErrorShader") && (!srp || m.shader.name.StartsWith("Universal Render Pipeline/"))) return m;

@@ -10,7 +10,7 @@ Headless (no MCP, no GUI — the robust path):
 ```
 powershell -File SKILL/scripts/gds-building.ps1 -Spec PROJECT/art/specs/inn.json -ProjectPath PROJECT
 ```
-→ `GDS_RESULT {"name","tris","materials","dims","glb","fbx","bytes","preview"}`; FBX/GLB copied to `Assets/_Game/Art/Exports/`, preview PNG in `screenshots/`.
+→ `GDS_RESULT {"name","tris","materials","dims","glb","fbx","bytes","preview"}`; FBX/GLB copied to `Assets/Game/Art/Exports/`, preview PNG in `.gds/screenshots/`.
 
 Via Blender MCP (when the scene is already open, e.g. to add Poly Haven PBR materials first):
 ```
@@ -42,8 +42,8 @@ This is the **only** allowed `execute_blender_code` beyond wipe/sanitize: a fixe
   },
   "materials": { "wall": "plaster_rough" },          // optional: existing Blender material names (Poly Haven via MCP)
   "textures":  { "roof": "C:/.../roof_tiles_diff_1k.jpg" },   // optional: image paths
-  "export": "art/exports/building_inn_hero.glb",     // relative → PROJECT (gds-building.ps1) ; FBX exported next to it
-  "preview": "screenshots/blender-building_inn_hero.png",
+  "export": ".gds/art/exports/building_inn_hero.glb",     // relative → PROJECT (gds-building.ps1) ; FBX exported next to it
+  "preview": ".gds/screenshots/blender-building_inn_hero.png",
   "bevel": 0.012, "uvScale": 2.0
 }
 ```
@@ -58,11 +58,11 @@ This is the **only** allowed `execute_blender_code` beyond wipe/sanitize: a fixe
 
 The exported FBX is a normal model: `props` row in a blueprint (`"collider": "mesh"`) or a `buildings[]` entry in a village spec (`"file": "building_inn_hero"`). Materials import as URP/Lit with the style colors (SceneLint auto-converts if the pipeline changed after import). Lint with `GDS.SceneLint.RunJson()` as always.
 
-## Gate (`docs/gates/07-building-<name>.md`)
+## Gate (`.gds/gates/07-building-<name>.md`)
 
 - `GDS_RESULT` JSON line (tris between 2 k and 40 k, `bytes` > 50 k)
-- `screenshots/blender-building-<name>.png` (the Workbench preview) — parent reads it only for style coherence with the kit family
-- `Assets/_Game/Art/Exports/building_<name>.fbx` present, then the blueprint/village rebuild + lint 0
+- `.gds/screenshots/blender-building-<name>.png` (the Workbench preview) — parent reads it only for style coherence with the kit family
+- `Assets/Game/Art/Exports/building_<name>.fbx` present, then the blueprint/village rebuild + lint 0
 
 ## Limits (say them, do not hide them)
 

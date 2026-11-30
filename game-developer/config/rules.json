@@ -27,7 +27,7 @@
   },
   {
    "file": "references/gates.md",
-   "phrase": "For world-gen: docs/lint/world-<name>.json status: PASS, warnings: [],"
+   "phrase": "For world-gen: .gds/lint/world-<name>.json status: PASS, warnings: [],"
   },
   {
    "file": "references/gates.md",
@@ -59,7 +59,7 @@
   },
   {
    "file": "references/gates.md",
-   "phrase": "Header: python SKILL/scripts/gatelink.py --project PROJECT check docs/gates/NN-.md"
+   "phrase": "Header: python SKILL/scripts/gatelink.py --project PROJECT check .gds/gates/NN-.md"
   },
   {
    "file": "references/gates.md",

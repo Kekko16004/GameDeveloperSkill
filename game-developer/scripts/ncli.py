@@ -18,7 +18,15 @@ Coordinates: everything here is the editor's display space, Z up, meters, rotati
 
 Commands (python ncli.py <command> -h for the options):
   ping | state            editor_state, compact
-  call TOOL [JSON|@file]  one MCP tool, prints its structuredContent
+  tool NAME --args JSON|@file   ANY MCP tool of the running editor, arguments checked against its live schema first (nc_tools.py); `tool NAME --example`
+                          prints a minimal valid call. A tool that landed in the last engine build works today, with no ncli release.
+  tools [NAME] [--grep RX] [--refresh|--offline]   the editor's tools/list, cached per build: names, purpose, required arguments; `tools NAME` = the whole tool
+  sync [--live|--check]   regenerate references/nucleon/tools.generated.md from the engine's MCP.md / CLI.md / registrations (nc_sync.py), or from the
+                          running editor; --check lists tools / commands without a friendly path and fails when the file is older than the engine's MCP.md
+  perf-gate [--seconds N --target-fps F --p95-ms M]   Play N seconds at native resolution, .ncprof recorded + read back, stats_get, perf_check: fps mean, frame ms
+                          mean / p95 / p99, CPU / GPU split, top zones, a JSON for the gate (exit 1 when a target is missed)
+  engine-issue --title T --severity S0-S3 --repro TEXT|@file [--area A --log F --shot F]   one markdown bug report in D:/NucleonTests/engine-inbox/ (engine_inbox.py)
+  call TOOL [JSON|@file]  one MCP tool, prints its structuredContent (arguments validated; --no-validate to skip)
                           (entity_modify renames with new_name; name / id only select the entity)
   batch FILE|-            [{"tool": name, "args": {...}}, ...] as ONE JSON-RPC batch (one round trip)
   build SPEC.json         GDS blueprint for Nucleon (box or kit rooms with door/window openings, pieces by asset or kit role,
@@ -31,11 +39,13 @@ Commands (python ncli.py <command> -h for the options):
   capture PLAN.json       store / trailer shots and GIF frames in real Play (camera, keys, hidden HUD; rules untouched)
   log                     read_log (errors by default)
   save [PATH]             save_scene
-  lock acquire|release    one editor driver at a time (PROJECT/Saved/gds-nucleon.lock, stale after 10 min)
+  lock acquire|release|renew|status   one driver at a time: the machine GPU lock + the project lock (Saved/gds-nucleon.lock, stale after 10 min), or with
+                          --level FILE [--entity ID] the lock of ONE level (Saved/ncli-locks, stale by dead pid / hold time / unreadable record), so parallel
+                          editors on other levels of the project do not queue; --max-parallel N|auto: at most N editors open on this machine (`lock slots`,
+                          `lock max-parallel`: N from this PC's CPU, RAM and VRAM; estimates, see nc_lock.py)
   serve / session-stop    one editor kept open (stdio) and shared by every later ncli call of the project
   affected                the tests to run for what changed since the last checkpoint commit
   tools-check             the editor's MCP tools vs the verified snapshot (warns when the engine changed them)
-  tools [NAME]            tools/list of the running editor: fields per tool, or the whole schema of one
   lua-check               game Lua vs the engine API: unknown calls (typos), native argument counts, syntax
   api-refresh             rebuild that API snapshot from an engine checkout (--from-editor: the built editor's own registry), with the diff
   The rest of the editor's MCP tools, one compact line each:
@@ -49,7 +59,14 @@ Commands (python ncli.py <command> -h for the options):
   docs list|switch|open|close   the editor's document tabs (actor, mesh, preferences, project settings)
   play start|stop|pause|resume|step   play_control
   lua CODE|@file          run_lua (ENGINE coordinates, Y up; not undoable)
-  profile start|stop|save profile_capture (.ncprof + CPU/GPU means), only when the owner authorizes profiling
+  profile start|stop|save profile_capture (.ncprof + CPU/GPU means), only when the owner authorizes profiling (--frames N: the Profiler ring, 0 = until stopped)
+  profile list|summary|frames|series|events|path|worst|compare   profile_read: a .ncprof as data (fps and its tail, CPU / GPU, passes, RAM / VRAM per second,
+                          events, the camera track, the slowest frames with their place); --path FILE (default the newest), --other FILE (compare)
+  perf [--seconds N]      perf_sample: Play for N seconds, then fps mean / p95 / p99 / 1 % low and the hitches (--no-play: the viewport as it is)
+  toggles list|groups|get|set|reset   feature_toggles, the live switches of every wave: `toggles list --group Shadows --differs`, `toggles get KEY`,
+                          `toggles set NC_X=1 NC_Y=0` (a measurement condition: report what you changed)
+  worldgen presets|status|preview|generate|clear|cancel   Procedural World: `worldgen generate --entity World --seed random` (the component is added with
+                          `entity add` + `call component`); preview is a dry run in memory
   weather get|set|clear|strike   the weather tool: presets, time of day, wind, lightning; scope level (World Settings) | project | live
   destruction ACTION      fracture / info / make-actor / make-cloth-actor; in Play: state, damage, break, set-health, ray, explode, cloth-wind
   memory [memory|load|text]   memory_stats: CPU/GPU memory by tag, video memory budget, load timeline
@@ -79,6 +96,10 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nc_gds  # noqa: E402  (offline half: specs, kit catalog, worlds)
 import nc_proc  # noqa: E402  (bounded child processes, locks, watchdog)
+import gds_paths  # noqa: E402  (the skill's working folder .gds/; old root folders are still read)
+import nc_tools  # noqa: E402  (live tool discovery, schema cache, argument validation)
+import nc_lock  # noqa: E402  (per-level locks, editor slots, --max-parallel)
+import nc_gate  # noqa: E402  (perf-gate, engine-issue)
 
 PROTOCOL = "2025-06-18"
 
@@ -242,6 +263,24 @@ class Editor:
         self.client = client
         self.transport = transport   # http (the owner's editor) | session (ncli serve) | stdio (one command)
         self.next_id = 1
+        self.advise = os.environ.get("NCLI_VALIDATE", "1") != "0"   # friendly commands: a cached schema warns on stderr (never refuses)
+        self._advice = None
+
+    def endpoint(self):
+        return getattr(self.client, "url", None) or "stdio"
+
+    def _advise(self, tool, args):
+        """The cached tool listing (never fetched here) checks the arguments a friendly command built; a mismatch is a warning on stderr,
+        because the editor itself validates and answers invalid_argument. It tells you the engine moved under a friendly command."""
+        if self._advice is None:
+            self._advice = nc_tools.load_cached() or False
+        if not self._advice:
+            return
+        problems, warnings, t = nc_tools.check_call(self._advice, tool, args or {})
+        if t is None:
+            return
+        for p in problems + warnings:
+            sys.stderr.write("ncli: warning: %s: %s (the schema of the last listing; `ncli tools %s`)\n" % (tool, p, tool))
 
     def _msg(self, tool, args):
         self.next_id += 1
@@ -272,6 +311,8 @@ class Editor:
         return reply["result"]
 
     def call(self, tool, args=None, raw=False):
+        if self.advise:
+            self._advise(tool, args)
         return self._unwrap(self.client.post(self._msg(tool, args)), raw)
 
     def batch(self, calls, chunk=200):
@@ -295,11 +336,11 @@ def worker_name(a):
 
 
 READ_ONLY_CMDS = {"ping", "state", "entities", "log", "tools", "resources", "tools-check", "assets", "commands", "memory"}
-READ_ONLY_ACTIONS = {"get", "list", "status"}
+READ_ONLY_ACTIONS = {"get", "list", "status", "groups", "summary", "frames", "series", "events", "path", "worst", "compare", "presets", "preview"}   # [w49-mcp-cli] the new read actions
 
 
 def is_read_only(a):
-    return a.cmd in READ_ONLY_CMDS or (a.cmd in ("entity", "docs", "camera", "post", "input", "weather") and
+    return a.cmd in READ_ONLY_CMDS or (a.cmd in ("entity", "docs", "camera", "post", "input", "weather", "toggles", "profile", "worldgen") and
                                        getattr(a, "action", None) in READ_ONLY_ACTIONS)
 
 
@@ -321,8 +362,8 @@ def connect(a):
             raise McpError("--stdio needs --project")
         return Editor(StdioClient(a.stdio, a.project, a.timeout, a.no_lua), "stdio")
     if not a.port:
-        sess = read_session(a.project)
-        if sess:   # a persistent `ncli serve` editor for this project wins over the owner's settings
+        sess = read_session(a.project, worker_name(a))
+        if sess:   # the worker's own `ncli serve` editor (or the only one of the project) wins over the owner's settings
             check_session_access(a, sess)
             return Editor(HttpClient(sess["port"], sess["token"], a.timeout), "session")
     s = read_settings()
@@ -331,20 +372,63 @@ def connect(a):
     return Editor(HttpClient(int(port), token, a.timeout))
 
 
-def session_path(project):
-    return os.path.join(os.path.abspath(project or os.getcwd()), "Saved", "ncli-session.json")
+def worker_slug(name):
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(name)) or "worker"
 
 
-def read_session(project):
+def session_path(project, worker=None):
+    """One session file PER WORKER (Saved/ncli-sessions/<worker>.json): every level worker of a project keeps its own editor open. Without a
+    worker: the old single file of the project (Saved/ncli-session.json), still read."""
+    saved = os.path.join(os.path.abspath(project or os.getcwd()), "Saved")
+    return os.path.join(saved, "ncli-sessions", worker_slug(worker) + ".json") if worker else os.path.join(saved, "ncli-session.json")
+
+
+def serve_log_path(project, worker=None):
+    return os.path.join(os.path.abspath(project or os.getcwd()), "Saved", "ncli-serve-%s.log" % worker_slug(worker) if worker else "ncli-serve.log")
+
+
+def _live_session(path):
     try:
-        sess = json.load(open(session_path(project), encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    try:
+        with open(path, encoding="utf-8") as f:
+            sess = json.load(f)
         urllib.request.urlopen("http://127.0.0.1:%d/alive" % sess["port"], timeout=2).read()
         return sess
-    except (urllib.error.URLError, OSError, KeyError):
+    except (urllib.error.URLError, OSError, KeyError, ValueError):
         return None
+
+
+def list_sessions(project):
+    """The live sessions of a project: the per-worker files and the old single one."""
+    out, d = [], os.path.join(os.path.abspath(project or os.getcwd()), "Saved", "ncli-sessions")
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        names = []
+    for n in names:
+        if n.endswith(".json"):
+            sess = _live_session(os.path.join(d, n))
+            if sess:
+                out.append(sess)
+    legacy = _live_session(session_path(project))
+    if legacy:
+        out.append(legacy)
+    return out
+
+
+def read_session(project, worker=None):
+    """The session a command uses. With a worker (--as / NCLI_WORKER): that worker's own, never somebody else's (None when it has none).
+    Without a name: the only session of the project; with several, refused with the list (name yourself: --as NAME)."""
+    if worker:
+        sess = _live_session(session_path(project, worker))
+        if sess:
+            return sess
+        legacy = _live_session(session_path(project))
+        return legacy if legacy and legacy.get("owner") == worker else None
+    live = list_sessions(project)
+    if len(live) > 1:
+        raise McpError("several serve sessions are open in this project (%s): say which one you are with --as NAME (or NCLI_WORKER)" % (
+            ", ".join("%s on port %s" % (x.get("owner", "?"), x.get("port")) for x in live)))
+    return live[0] if live else None
 
 
 def emit(obj):
@@ -393,14 +477,79 @@ def cmd_state(a, ed):
     emit(ed.call("editor_state"))
 
 
+def checked_tool_call(ed, a, tool, args, validate=True, raw=False):
+    """One MCP tool call with its arguments checked against the editor's own schema first (nc_tools.py): a wrong or missing argument is
+    refused here with the list of problems instead of costing a round trip. The listing is cached per editor build; when the cached one
+    does not know the tool or refuses the arguments it is read again before anything is refused (the editor may have been rebuilt).
+    The tool's own timeout (tools/list _meta) and an argument `timeout_seconds` raise the client timeout."""
+    ed.advise = False   # this function does the checking (and refuses); the advisory of Editor.call would repeat it
+    t = None
+    if validate:
+        try:
+            cat, src = load_catalog(ed, a)
+        except nc_tools.ToolError as e:
+            sys.stderr.write("ncli: no schema to check %s against (%s); sending it as it is\n" % (tool, e))
+            cat, src = None, None
+        if cat:
+            problems, warnings, t = nc_tools.check_call(cat, tool, args)
+            if (t is None or problems) and src != "live":
+                try:
+                    cat, src = load_catalog(ed, a, refresh=True)
+                    problems, warnings, t = nc_tools.check_call(cat, tool, args)
+                except (nc_tools.ToolError, McpError):
+                    pass
+            if t is None:
+                close = nc_tools.suggest(cat, tool)
+                sys.stderr.write("ncli: %s is not in the editor's tools/list (a list filtered with NC_MCP_TOOLS still lets it be called)%s; sending it\n" % (
+                    tool, "; did you mean: " + ", ".join(close) if close else ""))
+            elif problems:
+                raise McpError("invalid arguments for %s: %s. `ncli tools %s` shows the schema and an example call; --no-validate sends them anyway" % (
+                    tool, "; ".join(problems), tool))
+            for w in warnings:
+                sys.stderr.write("ncli: warning: %s\n" % w)
+    secs = ((t or {}).get("_meta") or {}).get("nucleon/timeoutSeconds") or 0
+    own = (args or {}).get("timeout_seconds") or (args or {}).get("timeout")
+    need = max(secs, (own + 60) if isinstance(own, (int, float)) and not isinstance(own, bool) else 0)
+    if need:
+        ed.client.timeout = max(ed.client.timeout, need + 15)
+    return ed.call(tool, args, raw=raw)
+
+
 def cmd_call(a, ed):
-    res = ed.call(a.tool, load_json_arg(a.args), raw=a.raw)
+    res = checked_tool_call(ed, a, a.tool, load_json_arg(a.args), validate=not a.no_validate, raw=a.raw)
     if a.raw:
         for c in res.get("content", []):
             if c.get("type") == "image":
                 c["data"] = "<%d bytes base64, use ncli shot>" % len(c["data"])
     emit(res)
 
+
+def cmd_tool(a, ed):
+    """tool NAME [--args JSON|@file|-]: ANY MCP tool of the running editor, checked against its live schema first. A tool that landed in the
+    last build works today, with no ncli release (`ncli tools --grep X` finds it, `ncli tools NAME` shows its schema, `--example` a call)."""
+    args = load_json_arg(a.args)
+    if a.example or a.dry_run:
+        cat, src = load_catalog(ed, a, refresh=a.refresh, offline=a.offline)
+        t = nc_tools.find_tool(cat, a.name)
+        if not t:
+            raise McpError("no such tool: %s%s" % (a.name, " (did you mean: %s)" % ", ".join(nc_tools.suggest(cat, a.name)) if nc_tools.suggest(cat, a.name) else ""))
+        if a.example:
+            emit({"tool": a.name, "args": nc_tools.example_args(t.get("inputSchema")), "required": (t.get("inputSchema") or {}).get("required", []),
+                  "coordinates": nc_tools.coordinate_note(t), "source": src})
+            return
+        problems, warnings, _ = nc_tools.check_call(cat, a.name, args)
+        emit({"ok": not problems, "tool": a.name, "problems": problems, "warnings": warnings, "source": src})
+        if problems:
+            sys.exit(2)
+        return
+    if a.refresh:
+        load_catalog(ed, a, refresh=True)
+    res = checked_tool_call(ed, a, a.name, args, validate=not a.no_validate, raw=a.raw)
+    if a.raw:
+        for c in res.get("content", []):
+            if c.get("type") == "image":
+                c["data"] = "<%d bytes base64, use ncli shot>" % len(c["data"])
+    emit(res)
 
 def cmd_batch(a, ed):
     calls = load_json_arg(a.file if a.file in ("-",) or a.file.startswith("@") else "@" + a.file)
@@ -445,7 +594,8 @@ def flat_under(flats, x, y):
 def ground_origin(proj, x, y):
     """origin z "ground": the z of the flat spot of art/world/*.layout.json under (x, y), and that flat's id."""
     flats = []
-    for lay in sorted(glob.glob(os.path.join(proj, "art", "world", "*.layout.json"))):
+    for lay in sorted(set(glob.glob(os.path.join(gds_paths.write_path(proj, "art/world", make_dirs=False), "*.layout.json"))
+                          + glob.glob(os.path.join(proj, "art", "world", "*.layout.json")))):
         with open(lay, encoding="utf-8") as f:
             flats += json.load(f).get("flats", [])
     f, how = flat_under(flats, x, y)
@@ -454,9 +604,53 @@ def ground_origin(proj, x, y):
     return f["z"], {"id": f.get("id"), "z": f["z"], "how": how}
 
 
+def sublevel_ref(name):
+    return int(name) if str(name).isdigit() else name
+
+
+def enter_sublevel(ed, a):
+    """--sublevel NAME: the worker's editor works on ONE sublevel of the persistent level: `levels load_mode none` (the others stay unloaded),
+    `levels load`, `levels make_current`; saving is then `levels save` of that one level. A worker's own editor only (--stdio / serve): the owner's
+    editor is not re-pointed unless --port was given on purpose. Returns the name, or None."""
+    name = getattr(a, "sublevel", None)
+    if not name:
+        return None
+    if ed.transport == "http" and not getattr(a, "port", None):
+        raise McpError("--sublevel changes which levels the editor has loaded: use it on your own editor (--stdio, or `serve`), not on the open editor of the owner")
+    ref = sublevel_ref(name)
+    ed.call("levels", {"action": "load_mode", "mode": "none"})
+    try:
+        ed.call("levels", {"action": "load", "level": ref})
+    except McpError as e:
+        if "already" not in str(e).lower():
+            raise
+    ed.call("levels", {"action": "make_current", "level": ref})
+    try:   # the session remembers it: session-stop --save and `save` without --sublevel refuse save_scene while it is current
+        who = worker_name(a)
+        path = session_path(a.project, who)
+        if who and os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                sess = json.load(f)
+            sess["sublevel"] = str(name)
+            write_json(path, sess)
+    except (OSError, ValueError):
+        pass
+    return name
+
+
+def save_current(ed, a, path=None):
+    """The save of a build / cycle / save: `levels save` of the --sublevel when there is one, else save_scene (a level path, or the current one)."""
+    sub = getattr(a, "sublevel", None)
+    if sub:
+        return ed.call("levels", {"action": "save", "level": sublevel_ref(sub)})
+    return ed.call("save_scene", {"path": path} if path and path != "current" else {})
+
+
 def refuse_main_level_save(ed, a):
     """`--save current` from a session / stdio editor writes whatever level that editor opened: the project's main level, with a
     worker's test content in it. Name the level, or say it is meant (--save-main-level)."""
+    if getattr(a, "sublevel", None):
+        return   # --save means the sublevel
     if getattr(a, "save", None) == "current" and ed.transport in ("stdio", "session") and not getattr(a, "save_main_level", False):
         raise McpError("refused: `--save current` through --stdio / serve writes the project's main level. Give the level path "
                        "(--save Content/Levels/<name>.nclevel) or add --save-main-level if the main level is the target")
@@ -474,9 +668,9 @@ def build(ed, a, spec_path):
     if len(origin) == 3 and origin[2] == "ground":   # the height of the flat spot of a generated world under the origin
         z, ground_flat = ground_origin(proj, origin[0], origin[1])
         spec["origin"] = [origin[0], origin[1], z]
-    catalog_path = a.catalog or os.path.join(proj, "art", "kit-catalog.json")
+    catalog_path = a.catalog or gds_paths.read_path(proj, "art/kit-catalog.json")
     calls, warnings = nc_gds.build_calls(spec, nc_gds.load_catalog(catalog_path))
-    out = a.out or os.path.join(proj, "docs", "lint", "build-%s.json" % name)
+    out = a.out or gds_paths.write_path(proj, "lint/build-%s.json" % name)
     key = nc_gds.spec_hash(spec_path, catalog_path)
     old = ed.call("scene_list", {"type": "folder", "name_contains": folder_name}).get("entities", [])
     old_ids = [e["id"] for e in old if e["name"] == folder_name]
@@ -507,8 +701,9 @@ def build(ed, a, spec_path):
     if ground_flat:
         report["groundFlat"] = ground_flat
     if a.save:
-        report["saved"] = ed.call("save_scene", {"path": a.save} if a.save != "current" else {}).get("saved")
-    if old_ids and glob.glob(os.path.join(proj, "art", "materials", "*.map.json")):
+        res = save_current(ed, a, a.save)
+        report["saved"] = res.get("saved") or (str(a.sublevel) if getattr(a, "sublevel", None) else None)
+    if old_ids and (glob.glob(os.path.join(proj, "art", "materials", "*.map.json")) or glob.glob(os.path.join(proj, ".gds", "art", "materials", "*.map.json"))):
         report["warnings"].append("rebuilt in place: the materials / wind that `nc_mat.py assign` put on this folder's models are gone; "
                                   "run `nc_mat.py assign` again (editor closed), or put them in the spec")
     write_json(out, report)
@@ -522,6 +717,7 @@ def cmd_build(a, ed):
         calls, warnings = nc_gds.build_calls(spec, nc_gds.load_catalog(a.catalog or os.path.join(project_dir(a), "art", "kit-catalog.json")))
         emit({"calls": len(calls), "warnings": warnings, "entity_add": calls[:a.show]})
         return
+    enter_sublevel(ed, a)
     report = build(ed, a, a.spec)
     emit(report)
     if report["status"] != "PASS":
@@ -545,12 +741,13 @@ def cmd_cycle(a, ed):
         sys.exit(1)
     reentrant = bool(lk.get("reentrant"))   # a `locked` wrapper (same owner) holds it: it releases, not this call
     out = {"owner": owner}
+    enter_sublevel(ed, a)
     if getattr(a, "since", None) is None:   # the lint counts the log errors of THIS cycle, not of earlier work in the session
         a.since = ed.call("read_log", {"limit": 1}).get("next_index")
     try:
         rep = build(ed, a, a.spec)
         out["build"] = {k: rep.get(k) for k in ("status", "name", "entities", "byType", "cached", "warnings", "failed", "report")}
-        lint_args = argparse.Namespace(**{**vars(a), "write": os.path.join(project_dir(a, ed), "docs", "lint", "scene-lint.json")})
+        lint_args = argparse.Namespace(**{**vars(a), "write": gds_paths.write_path(project_dir(a, ed), "lint/scene-lint.json")})
         out["lint"] = run_lint(ed, lint_args)
         if rep.get("bounds"):
             pos, tgt = auto_camera(rep["bounds"])
@@ -644,7 +841,7 @@ def room_parts_index(proj, ents):
     roles = {}   # (blueprint, entity name) -> (room, role)
     for bp in set(folders.values()):
         try:
-            with open(os.path.join(proj, "art", "blueprints", bp + ".json"), encoding="utf-8") as f:
+            with open(gds_paths.read_path(proj, "art/blueprints/%s.json" % bp), encoding="utf-8") as f:
                 spec = json.load(f)
         except (OSError, ValueError):
             continue
@@ -955,6 +1152,7 @@ def run_lint(ed, a):
 
 
 def cmd_lint(a, ed):
+    enter_sublevel(ed, a)
     report = run_lint(ed, a)
     emit(report)
     if report["issues"] and a.strict:
@@ -1003,7 +1201,7 @@ def restart_session(a):
     """--fresh: a second Play in one `serve` session can start with input state left by the first (a key held when a test timed
     out). A new editor costs 5-10 s, so it is for the run that is gate evidence. Skipped (with a warning) when the level has
     unsaved changes: they would be lost."""
-    sess = read_session(a.project)
+    sess = read_session(a.project, worker_name(a))
     if not sess or not sess.get("stdio"):
         return None
     check_session_access(a, sess)
@@ -1013,9 +1211,9 @@ def restart_session(a):
         return None
     if st.get("unsaved_changes"):
         return "fresh skipped: the level has unsaved changes (save first)"
-    cmd_session_stop(argparse.Namespace(project=a.project, save=False, timeout=a.timeout))
+    cmd_session_stop(argparse.Namespace(project=a.project, save=False, timeout=a.timeout, worker=sess.get("owner"), break_owner=None, save_main_level=False))
     for _ in range(40):
-        if not read_session(a.project):
+        if not read_session(a.project, sess.get("owner")):
             break
         time.sleep(0.5)
     serve_detached(argparse.Namespace(project=a.project, stdio=sess["stdio"], timeout=a.timeout, no_lua=a.no_lua), sess.get("owner") or worker_name(a))
@@ -1023,6 +1221,7 @@ def restart_session(a):
 
 
 def cmd_play_test(a, ed):
+    enter_sublevel(ed, a)
     before = ed.call("read_log", {"limit": 1}).get("next_index")
     ed.call("play_control", {"action": "start"})
     t0 = time.time()
@@ -1104,7 +1303,7 @@ def cmd_capture(a, ed):
     if not a.write_only and not os.path.exists(os.path.join(proj, "Content", "Scripts", "gds_capture.lua")):
         raise McpError("capture needs Content/Scripts/gds_capture.lua: run ncli setup PROJECT")
     plan = json.load(open(a.plan, encoding="utf-8"))
-    out = plan.setdefault("out", "captures/%s" % time.strftime("%Y%m%d-%H%M%S"))
+    out = plan.setdefault("out", ".gds/captures/%s" % time.strftime("%Y%m%d-%H%M%S"))
     os.makedirs(os.path.join(proj, out), exist_ok=True)
     path = os.path.join(proj, "Saved", "gds-capture.lua")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1197,6 +1396,16 @@ def cmd_log(a, ed):
 
 
 def cmd_save(a, ed):
+    """save [PATH] [--sublevel NAME]: save_scene, or `levels save` of the sublevel. save_scene while a sublevel is current (this session entered one)
+    also writes the persistent level and every other dirty sublevel: refused unless --save-main-level."""
+    if enter_sublevel(ed, a):
+        emit(save_current(ed, a))
+        return
+    if ed.transport == "session" and not getattr(a, "save_main_level", False):
+        sess = read_session(a.project, worker_name(a))
+        if sess and sess.get("sublevel"):
+            raise McpError("refused: the sublevel '%s' is current in this session and save_scene would also write the persistent level and every other dirty "
+                           "sublevel. `save --sublevel %s` saves that one level; --save-main-level means it" % (sess["sublevel"], sess["sublevel"]))
     emit(ed.call("save_scene", {"path": a.path} if a.path else {}))
 
 
@@ -1516,12 +1725,86 @@ def cmd_lua(a, ed):
         sys.exit(1)
 
 
+PROFILE_READ = ("list", "summary", "frames", "series", "events", "path", "worst", "compare")
+
+
 def cmd_profile(a, ed):
-    """profile_capture: start / stop / save the in-level profiler (a .ncprof under Saved/Profiling + CPU/GPU means, GPU passes)."""
+    """profile_capture: start / stop / save the in-level profiler (a .ncprof under Saved/Profiling + CPU/GPU means, GPU passes; --frames N sets how many
+    frames it keeps). list / summary / frames / series / events / path / worst / compare: profile_read, a capture as data (docs/performance/PROFILER.md)."""
+    if a.action in PROFILE_READ:
+        args = {"action": a.action}
+        if a.path:
+            args["path"] = a.path
+        if a.other:
+            args["other"] = a.other
+        for k, v in (("from", a.from_), ("count", a.count), ("step_s", a.step_s), ("kind", a.kind), ("limit", a.limit), ("max_points", a.max_points),
+                     ("n", a.n), ("skip_frames", a.skip_frames), ("counter_prefix", a.counter_prefix)):
+            if v is not None:
+                args[k] = v
+        ed.client.timeout = max(ed.client.timeout, 180)   # a capture of thousands of frames is read whole
+        emit(ed.call("profile_read", args))
+        return
     args = {"action": a.action}
     if a.path:
         args["path"] = a.path
+    if a.frames is not None:
+        args["frames"] = a.frames
     emit(ed.call("profile_capture", args))
+
+
+def cmd_perf(a, ed):
+    """perf_sample: the frame rate a player gets over --seconds (mean, p50, p95, p99, p99.9, 1 % low, hitches); starts Play unless --no-play and stops it at
+    the end. Say the quality, the resolution, vsync and the toggles that differ (`toggles list --differs`) next to the numbers."""
+    args = {"seconds": a.seconds, "start_play": a.play, "stop_after": a.stop_after}
+    if a.warmup is not None:
+        args["warmup_seconds"] = a.warmup
+    ed.client.timeout = max(ed.client.timeout, a.seconds + (a.warmup or 3) + 60)
+    emit(ed.call("perf_sample", args))
+
+
+def cmd_toggles(a, ed):
+    """feature_toggles: list (pages: --limit --offset; filters --group --filter --state --apply --differs --verbose) | groups | get KEY... | set KEY=0|1 ... | reset."""
+    args = {"action": a.action}
+    if a.action == "get":
+        if not a.keys:
+            raise McpError("toggles get needs one or more keys")
+        args["keys"] = a.keys
+    elif a.action == "set":
+        changes = {}
+        for item in a.keys:
+            key, _, value = item.partition("=")
+            if value.lower() not in ("0", "1", "on", "off", "true", "false"):
+                raise McpError("toggles set takes KEY=0|1 (or on|off) pairs, got %r" % item)
+            changes[key] = value.lower() in ("1", "on", "true")
+        if not changes:
+            raise McpError("toggles set needs KEY=0|1 pairs")
+        args["set"] = changes
+    for k, v in (("group", a.group), ("filter", a.filter), ("state", a.state), ("apply", a.apply), ("limit", a.limit), ("offset", a.offset)):
+        if v is not None:
+            args[k] = v
+    if a.differs:
+        args["differs"] = True
+    if a.verbose:
+        args["verbose"] = True
+    emit(ed.call("feature_toggles", args))
+
+
+def cmd_worldgen(a, ed):
+    """worldgen (docs/editor/WORLDGEN.md): presets | status | preview | generate | clear | cancel. generate waits for the world and its props (use --no-wait to poll
+    `worldgen status`); the level is changed, not saved (`save` keeps it)."""
+    args = {"action": a.action}
+    if a.entity is not None:
+        args["entity"] = int(a.entity) if str(a.entity).isdigit() else a.entity
+    if a.seed is not None:
+        args["seed"] = a.seed if a.seed == "random" else int(a.seed)
+    if a.grid is not None:
+        args["grid"] = a.grid
+    if not a.wait:
+        args["wait"] = False
+    if a.timeout_s is not None:
+        args["timeout_seconds"] = a.timeout_s
+    ed.client.timeout = max(ed.client.timeout, (a.timeout_s or 120) + 60)
+    emit(ed.call("worldgen", args))
 
 
 def cmd_resources(a, ed):
@@ -1540,18 +1823,139 @@ def cmd_resources(a, ed):
             emit({"uri": a.uri, "text": text[:a.limit * 100]})
 
 
+def load_catalog(ed, a, refresh=False, offline=False):
+    """(catalog, source) of the editor's tools/list: cached per build in ~/.game-developer/nucleon-tools (nc_tools.py), read again when older
+    than NCLI_TOOLS_TTL seconds (600), with --refresh, or when a call finds the cache out of date."""
+    return nc_tools.get_catalog(ed.rpc, endpoint=ed.endpoint(), refresh=refresh or getattr(a, "refresh", False), offline=offline or getattr(a, "offline", False))
+
+
 def cmd_tools(a, ed):
-    """tools/list of the running editor: name, required and optional fields (the long descriptions stay in the editor)."""
-    tools = ed.rpc("tools/list").get("tools", [])
+    """tools [NAME] [--grep REGEX] [--category C] [--names] [--refresh] [--offline]: the editor's tools/list, live (cached per build): name, category,
+    required arguments and a one-line purpose; `tools NAME` = the whole tool (description, schema) plus an example call."""
+    try:
+        cat, src = load_catalog(ed, a)
+    except nc_tools.ToolError as e:
+        raise McpError(str(e))
+    meta = {"source": src, "fingerprint": cat.get("fingerprint"), "fetched": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(cat.get("fetchedAt", 0))),
+            "count": len(cat["tools"])}
     if a.name:
-        t = next((t for t in tools if t["name"] == a.name), None)
+        t = nc_tools.find_tool(cat, a.name)
         if not t:
-            raise McpError("no such tool; ncli tools lists them")
-        emit(t)
+            close = nc_tools.suggest(cat, a.name)
+            raise McpError("no such tool: %s%s; ncli tools lists them (--grep to search)" % (a.name, " (did you mean: %s)" % ", ".join(close) if close else ""))
+        schema = t.get("inputSchema")
+        emit({**t, "example": {"args": nc_tools.example_args(schema), "cmd": "ncli tool %s --args '%s'" % (a.name, json.dumps(nc_tools.example_args(schema), separators=(",", ":")))},
+              "coordinates": nc_tools.coordinate_note(t), "source": src})
         return
-    emit({"count": len(tools), "tools": {t["name"]: {"required": (t.get("inputSchema") or {}).get("required", []),
-                                                     "fields": sorted((t.get("inputSchema") or {}).get("properties", {}))}
-                                         for t in tools}})
+    rows = nc_tools.grep_tools(cat, a.grep, a.full) if a.grep else [nc_tools.tool_row(cat["tools"][n], a.full) for n in sorted(cat["tools"])]
+    if a.category:
+        rows = [r for r in rows if r.get("category") == a.category]
+    if a.names:
+        emit({**meta, "matched": len(rows), "names": [r["name"] for r in rows]})
+        return
+    emit({**meta, "matched": len(rows), "tools": {r["name"]: {k: v for k, v in r.items() if k != "name" and v not in (None, [], "")} for r in rows}})
+
+
+def cmd_sync(a):
+    """sync [--live] [--check [--strict]] [--root DIR]: write references/nucleon/tools.generated.md from the engine's MCP.md / CLI.md / registrations
+    (scripts/nc_sync.py, offline), or from the running editor's tools/list (--live). --check says what is stale or without a friendly path."""
+    import nc_sync
+    if a.live:
+        ed = connect(a)
+        try:
+            cat, src = load_catalog(ed, argparse.Namespace(refresh=True, offline=False))
+        finally:
+            ed.client.close()
+        emit({"ok": True, **nc_sync.generate_live(cat, a.out or nc_sync.OUT_MD)})
+        return
+    argv = []
+    for flag, val in (("--root", a.root), ("--out", a.out)):
+        if val:
+            argv += [flag, val]
+    for flag, on in (("--check", a.check), ("--strict", a.strict), ("--text", a.text)):
+        if on:
+            argv.append(flag)
+    code = nc_sync.main(argv)
+    if code:
+        sys.exit(code)
+
+
+def editor_build(a, ed=None):
+    """The editor build for a report: `NucleonEditor -version --json` (the commit) when the executable is known, plus the fingerprint of the
+    cached tools/list (the same fingerprint = the same tools and schemas), else 'unknown'."""
+    parts = []
+    try:
+        exe = find_exe(a)
+        res = nc_proc.run_bounded([exe, "-version", "--json"], 30, env=launch_env(), log_path=os.path.join(os.path.expanduser("~"), ".game-developer", "version.log"), tail=8)
+        m = re.search(r"\{.*\}", res.get("text", ""), re.S)
+        info = json.loads(m.group(0)) if m else {}
+        if info.get("version") or info.get("commit"):
+            parts.append("%s%s" % (info.get("version") or "", " (%s%s)" % (str(info.get("commit"))[:9], ", dirty" if info.get("dirty") else "") if info.get("commit") else ""))
+    except (McpError, OSError, ValueError, KeyError):
+        pass
+    cached = nc_tools.load_cached()
+    if cached:
+        parts.append("mcp-tools %s (%d tools, listed %s)" % (cached.get("fingerprint"), len(cached.get("tools", {})), time.strftime("%Y-%m-%d", time.localtime(cached.get("fetchedAt", 0)))))
+    return "; ".join(parts) or "unknown (pass --build)"
+
+
+def cmd_perf_gate(a, ed):
+    """perf-gate [--seconds N] [--target-fps F] [--p95-ms M] [--out FILE] [--keep-settings]: the profiler gate. Play for N seconds at NATIVE
+    resolution (graphics.upscaling is set to native for the run and put back), an .ncprof recorded over it and read back (profile_read), stats_get
+    for the threads, perf_check (the performance advisor) after Play stops; prints FPS mean, frame ms mean / p95 / p99, the CPU / GPU split and the
+    top zones, writes the whole JSON (default Saved/ncli-logs/perf-gate-<time>.json). Exit 1 when a --target-fps / --p95-ms check fails.
+    Measure with the editor free (no other engine run: the run lock is taken) and say the quality, resolution and switches next to the numbers."""
+    proj = project_dir(a, ed)
+    out = a.out or os.path.join(proj, "Saved", "ncli-logs", "perf-gate-%s.json" % time.strftime("%Y%m%d-%H%M%S"))
+    ed.client.timeout = max(ed.client.timeout, 180)
+    ed.advise = False
+    result = nc_gate.perf_gate(ed, seconds=a.seconds, warmup=a.warmup, native=not a.keep_settings, target_fps=a.target_fps, p95_ms=a.p95_ms,
+                               frames=a.frames, out=out, project=proj, say=lambda m: sys.stderr.write("perf-gate: %s\n" % m))
+    result["file"] = out
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+    emit(nc_gate.gate_line(result))
+    if not (result.get("verdict") or {}).get("pass", True):
+        sys.exit(1)
+
+
+SEVERITY_ALIASES = {"crash": "S0", "blocker": "S1", "major": "S2", "minor": "S3", "cosmetic": "S3"}
+
+
+def cmd_engine_issue(a):
+    """engine-issue --title T --severity S0|S1|S2|S3 --repro TEXT|@file [--area A --log F --shot F --expected T --what T]: file an ENGINE bug in the engine
+    inbox (D:/NucleonTests/engine-inbox, NC_ENGINE_INBOX, --inbox): one markdown file with game, date, editor build, repro steps, the log, the
+    screenshot path and the severity (S0 crash / data loss, S1 blocks a feature, S2 wrong with a workaround, S3 cosmetic; crash, blocker, major, minor and
+    cosmetic are accepted too). The format and the duplicate rule (one file per bug, an "Also seen" line for a repeat) are scripts/engine_inbox.py's
+    (references/nucleon/core.md section 12), this command only fills it from what ncli knows: the game is the project folder, the build the editor's
+    -version plus the fingerprint of the tool listing. One bug per file, with the smallest repro, instead of working around an engine bug silently."""
+    import engine_inbox
+    sev = SEVERITY_ALIASES.get(a.severity.lower(), a.severity.upper())
+    if sev not in engine_inbox.SEVERITIES:
+        raise McpError("--severity: one of %s (or crash, blocker, major, minor, cosmetic)" % ", ".join(engine_inbox.SEVERITIES))
+    argv = ["new", "--game", a.game or os.path.basename(os.path.abspath(a.project or os.getcwd())), "--title", a.title, "--severity", sev,
+            "--area", a.area or "other", "--build", a.build or os.environ.get("NC_EDITOR_BUILD") or editor_build(a)]
+    if a.project:
+        argv += ["--project", a.project]
+    repro = a.repro or ""
+    if repro.startswith("@"):
+        argv += ["--steps-file", repro[1:]]
+    else:
+        for line in [ln.strip() for ln in repro.splitlines() if ln.strip()]:
+            argv += ["--step", re.sub(r"^\d+[.)]\s*", "", line)]
+    for flag, val in (("--log", a.log), ("--shot", a.shot), ("--expected", a.expected), ("--what", a.what), ("--inbox", a.inbox), ("--found-by", a.found_by),
+                      ("--gate", a.gate), ("--signature", a.signature), ("--workaround", a.workaround), ("--notes", a.notes)):
+        if val:
+            argv += [flag, val]
+    try:
+        argv += ["--engine-exe", find_exe(a)]
+    except McpError:
+        pass
+    if a.dry_run:
+        argv.append("--dry-run")
+    code = engine_inbox.main(argv)   # prints its one JSON line
+    if code:
+        sys.exit(code)
 
 
 # --- bench: one repeatable measurement of one level (nc_bench.py, tools/nucleon-bench) -------------------------------------
@@ -1566,7 +1970,7 @@ def cmd_bench(a):
     a.name = a.name or "level"
     summary = nc_bench.run(a, engine)
     proj = os.path.abspath(a.project)
-    out_dir = os.path.join(proj, "docs", "bench")
+    out_dir = gds_paths.write_path(proj, "bench")
     base_path = a.baseline or os.path.join(out_dir, "%s.baseline.json" % a.name)
     res = {"name": a.name, "wall_ms": summary["wall_ms"], "cpu_ms": summary["cpu_ms"], "gpu_ms": summary["gpu_ms"],
            "present_ms": summary["present_ms"], "drawCalls": summary["drawCalls"], "bound": summary["bound"], "frames": summary["frames"]}
@@ -1602,17 +2006,17 @@ def cmd_bench(a):
 def cmd_playthrough(a, ed):
     """playthrough [--plan extra.json] [--seconds 240]: Play with real input events (templates/nucleon gds_playthrough.lua): every
     bound input of every action, a look, and the extra steps of the plan (the verbs of this game, with a watched value). Writes
-    docs/gates/playthrough-NN.md: step / input / result / what changed / frame ms / shot, and the steps it could NOT drive, listed for
+    .gds/gates/playthrough-NN.md: step / input / result / what changed / frame ms / shot, and the steps it could NOT drive, listed for
     the parent as engine_gap (never skipped). The parent still reads the shots."""
     proj = project_dir(a, ed)
     if not os.path.exists(os.path.join(proj, "Content", "Scripts", "gds_playthrough.lua")):
         raise McpError("run `ncli setup PROJECT --force` first (Content/Scripts/gds_playthrough.lua)")
     extra = json.load(open(a.plan, encoding="utf-8")) if a.plan else {}
     n = 1
-    gates = os.path.join(proj, "docs", "gates")
-    while os.path.exists(os.path.join(gates, "playthrough-%02d.md" % n)):
+    gates = gds_paths.write_path(proj, "gates")
+    while os.path.exists(os.path.join(gates, "playthrough-%02d.md" % n)) or os.path.exists(os.path.join(proj, "docs", "gates", "playthrough-%02d.md" % n)):
         n += 1
-    shots_dir = "screenshots/playthrough-%02d" % n
+    shots_dir = ".gds/screenshots/playthrough-%02d" % n
     plan = {"out": shots_dir, "viaEditor": True, "hold": a.hold, "settle": a.settle, "extra": extra.get("steps", extra if isinstance(extra, list) else [])}
     plan_path = os.path.join(proj, "Saved", "gds-playthrough.lua")
     os.makedirs(os.path.dirname(plan_path), exist_ok=True)
@@ -1723,42 +2127,170 @@ def lock_release(proj, owner, force=False):
     return nc_proc.lock_release(lock_path(proj), owner, "file", force)
 
 
+def lock_level_of(a):
+    """The level (project relative file) a lock is for: `lock --level`, the global --lock-level, NCLI_LOCK_LEVEL; None = the whole project."""
+    return getattr(a, "level", None) if a.cmd == "lock" and getattr(a, "level", None) else (getattr(a, "lock_level", None) or os.environ.get("NCLI_LOCK_LEVEL") or None)
+
+
 def lock_targets(a):
-    """[(name, kind, path)] in the one fixed order everything takes them in: the machine (GPU) lock, then the project's."""
+    """[(name, kind, path)] in the one fixed order everything takes them in: the machine (GPU) lock, then the project's. With a level
+    (`--level` / `--lock-level`, optional `--entity`) the second one is the lock of THAT level (nc_lock.py) instead of the whole project, so two
+    workers on two levels of one project do not queue behind each other; a whole-level lock still conflicts with its entity parts."""
     proj = a.project or os.getcwd()
     t = [] if getattr(a, "no_gpu", False) else [("gpu", "dir", gpu_lock_path(a))]
+    level = lock_level_of(a)
+    if level:
+        return t + [("level", "level", (os.path.abspath(proj), level, getattr(a, "entity", None) if a.cmd == "lock" else None))]
     return t + [("project", "file", lock_path(proj))]
 
 
+def target_take(target, owner, wait, hold, pid=None, cmd=None, say=None):
+    """Take one lock target; {locked, ...} in the shape of nc_proc.lock_acquire (the holder's fields flat) for either kind."""
+    name, kind, path = target
+    if kind == "level":
+        r = nc_lock.acquire(path[0], path[1], path[2], owner, wait, hold, pid, cmd, say=say)
+        if not r.get("locked"):
+            b = (r.get("busy") or [{}])[0]
+            return {"locked": False, "heldBy": b.get("owner"), "since": None, "ageS": b.get("ageS"), "pid": b.get("pid"), "cmd": b.get("cmd"), "level": path[1]}
+        return r
+    return nc_proc.lock_acquire(path, owner, wait, kind, hold, pid=pid, cmd=cmd, say=say)
+
+
+def target_drop(target, owner, force=False):
+    name, kind, path = target
+    if kind == "level":
+        return nc_lock.release(path[0], path[1], path[2], owner, force)
+    return nc_proc.lock_release(path, owner, kind, force)
+
+
+def target_info(target):
+    name, kind, path = target
+    if kind == "level":
+        rows = nc_lock.status(path[0], path[1], path[2])
+        return rows[0] if rows else None
+    info = nc_proc.read_lock(path, kind)
+    return info
+
+
+def editor_lock_who(owner):
+    return "gds:%s" % owner
+
+
+def editor_lock(a, level, entity, action):
+    """`lock ... --editor`: the ENGINE lock (docs/editor/LOCKS.md) taken through the worker's OWN editor (its session / --stdio), so the holder is
+    that editor and its saves are allowed; never through a separate NucleonEditor process (another holder: the editor's write guard would refuse
+    the worker's own save). Returns a small dict: held / released, or why not. With --verify-save the first use proves the save works: a
+    `levels save` / save_scene after the lock; refused -> the lock is released again and the worker goes on without it."""
+    ed = connect(a)
+    ed.advise = False
+    who = editor_lock_who(a.owner)
+    try:
+        if action == "release":
+            try:
+                return {"released": bool(ed.call("lock_release", {"path": level, "who": who, **({"sub": str(entity)} if entity else {})}))}
+            except McpError as e:
+                return {"released": False, "why": str(e)[:160]}
+        args = {"path": level, "who": who, "lease": getattr(a, "lease", None) or 900, "note": a.holder_cmd or "ncli lock acquire"}
+        if entity:
+            args["sub"] = str(entity)
+        try:
+            res = ed.call("lock_acquire", args)
+        except McpError as e:
+            text = str(e)
+            if "unknown tool" in text.lower() or "not_found" in text.lower() or "no such tool" in text.lower():
+                return {"held": False, "why": "this editor has no lock_acquire tool"}
+            return {"held": False, "why": text[:200]}
+        out = {"held": True, "who": who, "path": level}
+        if isinstance(res, dict) and res.get("granted") is False:
+            return {"held": False, "why": "busy", "answer": res}
+        if getattr(a, "verify_save", False):
+            try:
+                sub = getattr(a, "sublevel", None)
+                if sub:
+                    ed.call("levels", {"action": "save", "level": sublevel_ref(sub)})
+                else:
+                    ed.call("save_scene", {})
+                out["saveVerified"] = True
+            except McpError as e:
+                ed.call("lock_release", {"path": level, "who": who})
+                return {"held": False, "why": "the editor's save was refused with the lock held (%s): released it, go on without" % str(e)[:160]}
+        return out
+    finally:
+        ed.client.close()
+
+
 def cmd_lock(a):
-    """lock acquire|release|status: ONE lock for an engine run = the machine (GPU) lock and the project lock together (--no-gpu for
-    a job that does not run the engine). `acquire` from the shell has no holder process left to check (this command ends at once):
-    only --max-hold ends it. For the life of a command use `locked`; the run commands (play-test, capture, cycle, bench, run-game,
-    lint --play, playthrough) take and release it themselves."""
+    """lock acquire|release|status|renew|slots|max-parallel. ONE lock for an engine run = the machine (GPU) lock + the project lock, or with
+    --level FILE [--entity ID] the lock of that level (nc_lock.py: per level, whole level vs entity parts, stale recovery by dead pid / hold time /
+    unreadable record) instead of the project's; --no-gpu for a job that does not run the engine. --max-parallel N|auto first takes one of N
+    machine-wide EDITOR slots (auto: from this PC's CPU, RAM and VRAM, `lock max-parallel` shows the arithmetic). `acquire` from the shell has
+    no holder process left to check (this command ends at once): only --max-hold ends it, or --pid N ties it to a process. `renew` extends it.
+    For the life of a command use `locked`; the run commands (play-test, capture, cycle, bench, run-game, lint --play, playthrough) take and
+    release it themselves."""
+    proj = os.path.abspath(a.project or os.getcwd())
+    slot_n = nc_lock.resolve_max_parallel(getattr(a, "max_parallel", None))
+    if a.action == "max-parallel":
+        emit(nc_lock.max_parallel())
+        return
+    if a.action == "slots":
+        n = slot_n or nc_lock.max_parallel()["maxParallel"]
+        emit({"maxParallel": n, "slots": nc_lock.slots_status(n)})
+        return
     targets = lock_targets(a)
+    level = lock_level_of(a)
     if a.action == "status":
         out = {}
         for name, kind, path in targets:
+            if kind == "level":
+                continue
             info = nc_proc.read_lock(path, kind)
             out[name] = {"locked": bool(info), **(nc_proc.describe(info) if info else {}), "stale": nc_proc.stale_reason(info) if info else None}
+        out["levels"] = nc_lock.status(proj, level, getattr(a, "entity", None))
+        if slot_n:
+            out["slots"] = nc_lock.slots_status(slot_n)
         emit(out)
         return
+    if a.action == "renew":
+        if not level:
+            raise McpError("lock renew needs --level (the project and GPU locks end by --max-hold)")
+        r = nc_lock.renew(proj, level, getattr(a, "entity", None), a.owner)
+        emit(r)
+        if not r.get("renewed"):
+            sys.exit(1)
+        return
     if a.action == "release":
-        res = {name: nc_proc.lock_release(path, a.owner, kind, a.force) for name, kind, path in reversed(targets)}
+        res = {name: target_drop((name, kind, path), a.owner, a.force) for name, kind, path in reversed(targets)}
+        if getattr(a, "editor", False) and level:
+            res["editorLock"] = editor_lock(a, level, getattr(a, "entity", None), "release")
+        slot_res = nc_lock.release_slot(a.owner)
+        if slot_n:
+            res["slot"] = slot_res
         emit(res)
         if not all(r.get("released") for r in res.values()):
             sys.exit(1)
         return
-    got = []
-    for name, kind, path in targets:
-        r = nc_proc.lock_acquire(path, a.owner, a.wait, kind, a.max_hold, pid=0, cmd=a.holder_cmd or "ncli lock acquire")
-        if not r.get("locked"):
-            for n2, k2, p2 in reversed(got):
-                nc_proc.lock_release(p2, a.owner, k2)
-            emit({"locked": False, "busy": name, **r})
+    got, slot = [], None
+    if getattr(a, "editor", False) and not level:
+        raise McpError("lock --editor needs --level FILE: the engine lock is per file")
+    if slot_n:
+        slot = nc_lock.acquire_slot(a.owner, slot_n, a.wait, a.max_hold, pid=0, cmd=a.holder_cmd or "ncli lock acquire")
+        if not slot.get("locked"):
+            emit({"locked": False, "busy": "slot", "maxParallel": slot_n, "holders": slot.get("busy")})
             sys.exit(1)
-        got.append((name, kind, path))
-    emit({"locked": True, "owner": a.owner, "locks": [g[0] for g in got]})
+    for t in targets:
+        r = target_take(t, a.owner, a.wait, a.max_hold, pid=getattr(a, "pid", None) or 0, cmd=a.holder_cmd or "ncli lock acquire")
+        if not r.get("locked"):
+            for t2 in reversed(got):
+                target_drop(t2, a.owner)
+            if slot:
+                nc_lock.release_slot(a.owner, slot_n)
+            emit({"locked": False, "busy": t[0], **r})
+            sys.exit(1)
+        got.append(t)
+    extra = {}
+    if getattr(a, "editor", False):
+        extra["editorLock"] = editor_lock(a, level, getattr(a, "entity", None), "acquire")
+    emit({"locked": True, "owner": a.owner, "locks": [g[0] for g in got], **({"level": level} if level else {}), **({"slot": slot["slot"], "of": slot_n} if slot else {}), **extra})
 
 
 import contextlib  # noqa: E402
@@ -1766,27 +2298,38 @@ import contextlib  # noqa: E402
 
 @contextlib.contextmanager
 def run_lock(a, label):
-    """Around ONE run of the engine: queue for the machine and project locks (saying who holds them), run, release. A caller that
-    already holds them under the same name (`locked`, `lock acquire --owner`) is left in charge: nothing is taken or released."""
+    """Around ONE run of the engine: queue for the machine and project (or level) locks, saying who holds them, run, release. With --max-parallel
+    the machine's editor slot first. A caller that already holds them under the same name (`locked`, `lock acquire --owner`) is left in charge:
+    nothing is taken or released."""
     owner = worker_name(a) or "ncli-%d" % os.getpid()
     hold = max(a.max_seconds, 1860) + 60
-    taken = []
+    taken, slot_n = [], nc_lock.resolve_max_parallel(getattr(a, "max_parallel", None))
     try:
-        for name, kind, path in lock_targets(argparse.Namespace(project=a.project, gpu_lock=getattr(a, "gpu_lock", None))):
-            r = nc_proc.lock_acquire(path, owner, a.wait_lock, kind, hold, cmd="ncli " + label)
+        if slot_n:
+            r = nc_lock.acquire_slot(owner, slot_n, a.wait_lock, hold, cmd="ncli " + label)
+            if not r.get("locked"):
+                raise McpError("all %d editor slots are taken (%s); queued %ds, gave up. `ncli lock slots` shows them; --max-parallel raises the limit" % (
+                    slot_n, ", ".join(str(h.get("owner")) for h in r.get("busy", [])), a.wait_lock))
+            if not r.get("reentrant"):
+                taken.append(("slot", None))
+        for t in lock_targets(argparse.Namespace(project=a.project, gpu_lock=getattr(a, "gpu_lock", None), cmd=a.cmd, lock_level=getattr(a, "lock_level", None))):
+            r = target_take(t, owner, a.wait_lock, hold, cmd="ncli " + label)
             if not r.get("locked"):
                 raise McpError("%s lock busy: held by %s since %s (%ss ago, pid %s, %s); queued %ds, gave up. `ncli lock status` shows both; if the lock is yours (lock acquire --owner X) pass --as X" % (
-                    name, r.get("heldBy"), r.get("since"), r.get("ageS"), r.get("pid"), r.get("cmd"), a.wait_lock))
+                    t[0], r.get("heldBy"), r.get("since"), r.get("ageS"), r.get("pid"), r.get("cmd"), a.wait_lock))
             if not r.get("reentrant"):
-                taken.append((kind, path))
+                taken.append(("lock", t))
         yield owner
     finally:
-        for kind, path in reversed(taken):
-            nc_proc.lock_release(path, owner, kind)
+        for kind, t in reversed(taken):
+            if kind == "slot":
+                nc_lock.release_slot(owner, slot_n)
+            else:
+                target_drop(t, owner)
 
 
 def needs_run_lock(a):
-    if a.cmd in ("play-test", "cycle", "playthrough", "bench", "run-game"):
+    if a.cmd in ("play-test", "cycle", "playthrough", "bench", "run-game", "perf-gate"):
         return True
     if a.cmd == "capture":
         return not a.write_only
@@ -1796,9 +2339,9 @@ def needs_run_lock(a):
 
 
 def cmd_locked(a):
-    """locked --owner O [--gpu] -- CMD ...: take the machine lock (--gpu) and the project lock, run CMD with a time limit (default
-    the maximum hold), release both on ANY exit, break the process tree on timeout. The output goes to a log file (a pipe kept open
-    by a grandchild cannot hang this command), the answer is one short JSON line with the tail."""
+    """locked --owner O [--gpu] -- CMD ...: take the machine lock (--gpu) and the project lock (or the lock of --lock-level), run CMD with a time
+    limit (default the maximum hold), release both on ANY exit, break the process tree on timeout. With --max-parallel an editor slot first. The
+    output goes to a log file (a pipe kept open by a grandchild cannot hang this command), the answer is one short JSON line with the tail."""
     cmd = list(a.cmdline)
     if cmd and cmd[0] == "--":
         cmd = cmd[1:]
@@ -1806,39 +2349,50 @@ def cmd_locked(a):
         raise McpError("locked needs a command after --")
     if cmd[0] in ("ncli", "ncli.py"):
         cmd = [sys.executable, os.path.abspath(__file__)] + cmd[1:]
-    taken = []
+    taken, names = [], []
     text = " ".join(cmd)[:160]
     t0 = time.time()
+    slot_n = nc_lock.resolve_max_parallel(getattr(a, "max_parallel", None))
     try:
+        if slot_n:
+            r = nc_lock.acquire_slot(a.owner, slot_n, a.wait, a.max_hold, cmd=text)
+            if not r.get("locked"):
+                emit({"ok": False, "error": "no editor slot free (%d)" % slot_n, **r})
+                sys.exit(1)
+            taken.append(("slot", None))
+            names.append("slot")
         if not a.no_gpu:
             r = nc_proc.lock_acquire(gpu_lock_path(a), a.owner, a.wait, "dir", a.max_hold, cmd=text)
             if not r.get("locked"):
                 emit({"ok": False, "error": "machine (GPU) lock busy", **r})
                 sys.exit(1)
-            taken.append("gpu")
+            taken.append(("lock", ("gpu", "dir", gpu_lock_path(a))))
+            names.append("gpu")
         if a.project and not a.no_project_lock:
-            r = nc_proc.lock_acquire(lock_path(a.project), a.owner, max(0, a.wait - (time.time() - t0)), "file", a.max_hold, cmd=text)
+            level = lock_level_of(a)
+            t = ("level", "level", (os.path.abspath(a.project), level, None)) if level else ("project", "file", lock_path(a.project))
+            r = target_take(t, a.owner, max(0, a.wait - (time.time() - t0)), a.max_hold, cmd=text)
             if not r.get("locked"):
-                emit({"ok": False, "error": "project lock busy", **r})
+                emit({"ok": False, "error": "%s lock busy" % t[0], **r})
                 sys.exit(1)
-            taken.append("project")
+            taken.append(("lock", t))
+            names.append(t[0])
         waited = round(time.time() - t0, 1)
         log = a.log or os.path.join(os.path.abspath(a.project or os.getcwd()), "Saved", "ncli-logs", "locked-%s-%d.log" % (
             re.sub(r"\W+", "_", a.owner), time.time()))
         res = nc_proc.run_bounded(cmd, a.cmd_timeout or a.max_hold, env=launch_env(), log_path=log, tail=a.tail)
     finally:
-        for k in reversed(taken):
-            if k == "gpu":
-                nc_proc.lock_release(gpu_lock_path(a), a.owner, "dir")
+        for kind, t in reversed(taken):
+            if kind == "slot":
+                nc_lock.release_slot(a.owner, slot_n)
             else:
-                nc_proc.lock_release(lock_path(a.project), a.owner, "file")
+                target_drop(t, a.owner)
     out = {"ok": res["code"] == 0, "exit": res["code"], "timedOut": res["timedOut"], "waitedS": waited, "ranS": res["seconds"],
-           "locks": taken, "log": res["log"], "tail": res["tail"]}
+           "locks": names, "log": res["log"], "tail": res["tail"]}
     if res["timedOut"]:
         out["error"] = "killed after %ds (tree killed, locks released)" % (a.cmd_timeout or a.max_hold)
     emit(out)
     sys.exit(0 if out["ok"] else (124 if res["timedOut"] else (res["code"] or 1)))
-
 
 # --- persistent session (one editor kept open for many commands) -----------------------------------------------------
 def serve_argv(project, stdio, owner, no_lua=False, timeout=120):
@@ -1860,7 +2414,7 @@ def serve_argv(project, stdio, owner, no_lua=False, timeout=120):
 def serve_detached(a, owner):
     """`serve` returns at once: the server runs as a detached process whose output goes to a log file, so a pipe
     (`ncli serve | tail`) or a caller that waits for EOF can never be held open by it (a worker once hung 23 minutes that way)."""
-    log = os.path.join(os.path.abspath(a.project), "Saved", "ncli-serve.log")
+    log = serve_log_path(a.project, owner)
     os.makedirs(os.path.dirname(log), exist_ok=True)
     argv = serve_argv(a.project, a.stdio, owner, a.no_lua, a.timeout)
     kw = {"creationflags": 0x00000008 | 0x00000200} if sys.platform.startswith("win") else {"start_new_session": True}
@@ -1868,7 +2422,7 @@ def serve_detached(a, owner):
         proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=lf, stderr=subprocess.STDOUT, close_fds=True, **kw)
     deadline = time.time() + max(a.timeout, 240)
     while time.time() < deadline:
-        sess = read_session(a.project)
+        sess = read_session(a.project, owner)
         if sess:
             emit({"serving": True, "owner": owner, "port": sess["port"], "pid": sess.get("pid"), "log": log})
             return
@@ -1881,21 +2435,21 @@ def serve_detached(a, owner):
 
 
 def cmd_serve(a):
-    """--stdio EXE --project P serve: starts the editor once and serves its MCP on 127.0.0.1 for every later ncli call
-    of this project (they find Saved/ncli-session.json). Saves 5-10 s of editor start per command. Stop: ncli session-stop.
+    """--as X --stdio EXE --project P serve: starts X's editor once and serves its MCP on 127.0.0.1 for every later ncli call
+    of X in this project (they find Saved/ncli-sessions/X.json; log Saved/ncli-serve-X.log; preferences default to Saved/gds-prefs/X). Saves 5-10 s of editor start per command. Stop: ncli session-stop.
     Runs detached (returns when ready); --foreground keeps it in this process."""
     import secrets
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     if not a.stdio or not a.project:
         raise McpError("serve needs --stdio <NucleonEditor> and --project")
-    other = read_session(a.project)
-    if other:
-        raise McpError("a session is already running for this project, owned by '%s' (it stops it with `session-stop`; "
-                       "you do not share it)" % other.get("owner", "?"))
     owner = worker_name(a)
     if not owner:
         raise McpError("serve needs a name: --as NAME (or NCLI_WORKER). The session belongs to the worker that starts it and no other "
                        "worker may play-test on it or stop it")
+    other = read_session(a.project, owner)
+    if other:
+        raise McpError("you already have a session in this project (port %s): `session-stop` it first. Other workers have their own; "
+                       "yours is not shared" % other.get("port"))
     if not a.foreground:
         return serve_detached(a, owner)
     client = StdioClient(a.stdio, a.project, a.timeout, a.no_lua)
@@ -1933,7 +2487,7 @@ def cmd_serve(a):
 
     server = ThreadingHTTPServer(("127.0.0.1", a.serve_port), H)
     port = server.server_address[1]
-    write_json(session_path(a.project), {"port": port, "token": token, "pid": os.getpid(), "since": time.time(),
+    write_json(session_path(a.project, owner), {"port": port, "token": token, "pid": os.getpid(), "since": time.time(),
                                          "owner": owner, "stdio": a.stdio, "prefDir": LAUNCH["pref_dir"], "env": LAUNCH["env"]})
     emit({"serving": True, "port": port, "project": os.path.abspath(a.project)})
     sys.stdout.flush()
@@ -1941,14 +2495,17 @@ def cmd_serve(a):
         server.serve_forever()
     finally:
         try:
-            os.remove(session_path(a.project))
+            os.remove(session_path(a.project, owner))
         except OSError:
             pass
         client.close()
 
 
 def cmd_session_stop(a):
-    sess = read_session(a.project)
+    """Stops the session of the worker that runs it (--as / NCLI_WORKER); `--break OWNER` (the parent) stops that owner's. The engine locks
+    this worker took through its editor (`lock acquire --editor`) are released first."""
+    who = getattr(a, "break_owner", None) or worker_name(a)
+    sess = read_session(a.project, who)
     if not sess:
         emit({"stopped": False, "why": "no session"})
         return
@@ -1956,12 +2513,22 @@ def cmd_session_stop(a):
     if owner and worker_name(a) != owner and getattr(a, "break_owner", None) != owner:
         raise McpError("refused: this session belongs to '%s'. Only its owner stops it. If that worker is gone, the parent can pass "
                        "--break %s (the exact owner name, so it is deliberate)" % (owner, owner))
+    ed = Editor(HttpClient(sess["port"], sess["token"], a.timeout), "session")
+    ed.advise = False
+    released = None
+    try:
+        released = ed.call("lock_release", {"all": True, "who": editor_lock_who(owner)})
+    except McpError:
+        pass   # no lock tool in this build, or nothing held
     if a.save:
-        Editor(HttpClient(sess["port"], sess["token"], a.timeout)).call("save_scene", {})
+        if sess.get("sublevel") and not getattr(a, "save_main_level", False):
+            raise McpError("refused: session-stop --save would save_scene with the sublevel '%s' current, which also writes the persistent level and "
+                           "every other dirty sublevel. Save with `save --sublevel %s`, or add --save-main-level" % (sess["sublevel"], sess["sublevel"]))
+        ed.call("save_scene", {})
     req = urllib.request.Request("http://127.0.0.1:%d/shutdown" % sess["port"], data=b"{}", method="POST")
     req.add_header("Authorization", "Bearer " + sess["token"])
     urllib.request.urlopen(req, timeout=10).read()
-    emit({"stopped": True, "saved": bool(a.save)})
+    emit({"stopped": True, "saved": bool(a.save), "owner": owner, **({"engineLocksReleased": True} if released is not None else {})})
 
 
 # --- what changed -> which tests (incremental checkpoints) -------------------------------------------------------------
@@ -2297,7 +2864,7 @@ def cmd_run_game(a):
     if a.gds_test:
         env["NC_GDS_TEST"] = a.gds_test if a.gds_test != "all" else "1"
         env["NC_GDS_TEST_EXIT"] = "1"
-        env.setdefault("NC_GDS_TEST_OUT", os.path.join(folder, "captures", "test"))
+        env.setdefault("NC_GDS_TEST_OUT", os.path.join(folder, ".gds", "captures", "test"))
         os.makedirs(env["NC_GDS_TEST_OUT"], exist_ok=True)
     log_path = os.path.join(folder, "Saved", "Logs", "game.log")
     if os.path.exists(log_path):
@@ -2351,7 +2918,7 @@ def cmd_setup(a):
                              ("Content/Scripts/gds_telemetry.lua", "Content/Scripts/gds_telemetry.lua"),
                              ("Content/Scripts/gds_playthrough.lua", "Content/Scripts/gds_playthrough.lua"),
                              ("Content/Scripts/test_bug_template.lua", "Tools/gds/test_bug_template.lua"),
-                             ("specs/house_example.json", "art/blueprints/_example.json")):
+                             ("specs/house_example.json", ".gds/art/blueprints/_example.json")):
         dst = os.path.join(proj, dst_rel)
         if os.path.exists(dst) and not a.force:
             continue
@@ -2360,12 +2927,13 @@ def cmd_setup(a):
             continue
         shutil.copyfile(os.path.join(tpl, src_rel), dst)
         copied.append(dst_rel)
-    for d in ("art/blueprints", "art/world", "art/exports", "art/cc0", "ui", "screenshots", "captures", "docs/gates",
-              "docs/lint", "docs/progress", "docs/tests", "docs/screens"):
-        os.makedirs(os.path.join(proj, d), exist_ok=True)
+    for d in ("art/blueprints", "art/world", "art/exports", "art/cc0", "ui", "screenshots", "captures", "gates",
+              "lint", "progress", "tests", "screens", "perf"):
+        os.makedirs(os.path.join(proj, ".gds", *d.split("/")), exist_ok=True)   # the skill's working folder (gds_paths.py)
+    gds_paths.init(proj)
     gi = os.path.join(proj, ".gitignore")
     lines = open(gi, encoding="utf-8").read().splitlines() if os.path.exists(gi) else []
-    added = [l for l in ("Saved/", "Intermediate/", "Packaged/", "Binaries/", "art/cc0/**/*.zip") if l not in lines]
+    added = [l for l in ("Saved/", "Intermediate/", "Packaged/", "Binaries/", ".gds/art/cc0/**/*.zip") if l not in lines]
     if added:
         with open(gi, "a", encoding="utf-8") as f:
             f.write(("\n" if lines and lines[-1] else "") + "\n".join(added) + "\n")
@@ -2400,6 +2968,7 @@ def lint_args(c):
     c.add_argument("--ignore", nargs="*", default=[])
     c.add_argument("--since", type=int, help="log errors only from this index")
     c.add_argument("--strict", action="store_true", help="exit 1 when issues > 0")
+    c.add_argument("--sublevel", help="work on this sublevel only (levels load_mode none, load, make_current) in your own editor; --save then saves that one level")
 
 
 def build_args(c):
@@ -2430,6 +2999,10 @@ def main():
     p.add_argument("--as", dest="worker", metavar="NAME", help="who you are (default NCLI_WORKER): owns the serve sessions you start and the locks you take")
     p.add_argument("--wait-lock", type=float, default=900, help="seconds a run command queues for the locks (the message says who holds them)")
     p.add_argument("--gpu-lock", help="the machine-wide GPU lock folder (default NCLI_GPU_LOCK, config.json paths.gpuLock, ~/.game-developer/gpu.lock)")
+    p.add_argument("--lock-level", metavar="FILE", help="the run commands lock THIS level (project relative file, NCLI_LOCK_LEVEL) instead of the whole project, so workers on "
+                                                       "other levels of the project are not blocked (nc_lock.py)")
+    p.add_argument("--max-parallel", metavar="N|auto", help="at most N editors of this machine open at once (machine-wide slots); auto = from this PC's CPU, RAM and VRAM "
+                                                            "(`lock max-parallel` shows the arithmetic); NCLI_MAX_PARALLEL is the default; 0 = no limit")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("ping")
     sub.add_parser("state")
@@ -2443,11 +3016,29 @@ def main():
     c.add_argument("tool", help="MCP tool name (editor_state, scene_list, entity_get, entity_modify, entity_add, ...)")
     c.add_argument("args", nargs="?", help="JSON arguments or @file.json (entity_modify: new_name renames, name/id select)")
     c.add_argument("--raw", action="store_true")
+    c.add_argument("--no-validate", action="store_true", help="send the arguments without checking them against the editor's schema")
+    c = sub.add_parser("tool", help="ANY MCP tool of the running editor, arguments checked against its live schema: tool NAME --args JSON|@file "
+                                    "(a tool that landed today works today; `tools --grep` finds it, `tools NAME` shows it)",
+                       formatter_class=argparse.RawDescriptionHelpFormatter,
+                       epilog="ncli tool perf_sample --args '{\"seconds\": 10}'\n"
+                              "ncli tool feature_toggles --args '{\"action\":\"list\",\"group\":\"Shadows\",\"differs\":true}'\n"
+                              "ncli tool property --args @get-quality.json\n"
+                              "ncli tool NAME --example       a minimal valid call, from the schema\n"
+                              "ncli tool NAME --args ... --dry-run   check the arguments, send nothing")
+    c.add_argument("name", help="MCP tool name")
+    c.add_argument("--args", help="JSON arguments, @file.json or - (stdin)")
+    c.add_argument("--example", action="store_true", help="print a minimal valid call from the schema and stop")
+    c.add_argument("--dry-run", action="store_true", help="validate the arguments only")
+    c.add_argument("--no-validate", action="store_true", help="send without checking")
+    c.add_argument("--refresh", action="store_true", help="read tools/list again first")
+    c.add_argument("--offline", action="store_true", help="with --example / --dry-run: the cached listing only")
+    c.add_argument("--raw", action="store_true")
     c = sub.add_parser("batch")
     c.add_argument("file")
     c.add_argument("--full", action="store_true")
     c = sub.add_parser("build")
     build_args(c)
+    c.add_argument("--sublevel", help="build into this sublevel only (levels load_mode none, load, make_current); --save then saves that one level")
     c.add_argument("--dry-run", action="store_true")
     c.add_argument("--show", type=int, default=5)
     c = sub.add_parser("cycle", help="lock, build (cached), lint, framed shot, save, unlock: one call per level task")
@@ -2468,6 +3059,7 @@ def main():
     c.add_argument("--width", type=int, default=1280)
     c.add_argument("--window", dest="target_kind", action="store_const", const="window", default="viewport")
     c = sub.add_parser("play-test")
+    c.add_argument("--sublevel", help="make this sublevel current first (your own editor)")
     c.add_argument("--seconds", type=float, default=5, help="maximum seconds of Play")
     c.add_argument("--shot")
     c.add_argument("--width", type=int, default=1280)
@@ -2492,16 +3084,28 @@ def main():
     c.add_argument("--cut", type=int, default=0, help="cut every line to N characters (default: the full text)")
     c = sub.add_parser("save")
     c.add_argument("path", nargs="?")
-    c = sub.add_parser("lock", help="acquire | release | status of the engine-run lock (machine GPU lock + project lock, taken together)")
-    c.add_argument("action", choices=["acquire", "release", "status"])
+    c.add_argument("--sublevel", help="save only this sublevel (`levels save`), after loading it and making it current")
+    c.add_argument("--save-main-level", action="store_true", help="allow save_scene while a sublevel is current in this session")
+    c = sub.add_parser("lock", help="acquire | release | renew | status of the engine-run lock (machine GPU lock + the project lock, or --level: the lock of one level); slots | max-parallel: editors at once")
+    c.add_argument("action", choices=["acquire", "release", "status", "renew", "slots", "max-parallel"])
+    c.add_argument("--level", help="lock THIS file (a level or sublevel, project relative) instead of the whole project: workers on other levels are not blocked")
+    c.add_argument("--entity", help="with --level: only this entity id of the level (a whole-level lock conflicts with it, two other entities do not)")
+    c.add_argument("--editor", action="store_true", help="also take (release) the ENGINE lock through YOUR editor (your serve session / --stdio): holder gds:<owner>, so your editor may save")
+    c.add_argument("--lease", type=float, help="--editor: seconds the engine lock lives without a call from you (default 900)")
+    c.add_argument("--verify-save", action="store_true", help="--editor: prove the first save works with the lock held (levels save with --sublevel, else save_scene); refused: the lock is released and you go on without it")
+    c.add_argument("--sublevel", help="--editor --verify-save: save this sublevel")
+    c.add_argument("--pid", type=int, help="tie the lock to this process: it counts as abandoned when that process is gone (default: only --max-hold ends it)")
+    c.add_argument("--max-parallel", default=argparse.SUPPRESS, metavar="N|auto", help="take one of N machine-wide editor slots first (auto: from this PC's CPU, RAM, VRAM)")
     c.add_argument("--owner", default="status")
     c.add_argument("--wait", type=float, default=600)
     c.add_argument("--force", action="store_true")
     c.add_argument("--no-gpu", action="store_true", help="the project lock only (a job that does not run the engine)")
     c.add_argument("--max-hold", type=float, default=DEFAULT_HOLD, help="seconds after which the lock counts as abandoned")
     c.add_argument("--cmd", dest="holder_cmd", help="what the holder is doing (shown to those who wait)")
-    c = sub.add_parser("locked", help="locked --owner O -- CMD: run CMD under the locks (GPU + project), with a time limit, released on any exit")
+    c = sub.add_parser("locked", help="locked --owner O -- CMD: run CMD under the locks (GPU + project, or --lock-level), with a time limit, released on any exit")
     c.add_argument("--owner", required=True)
+    c.add_argument("--lock-level", default=argparse.SUPPRESS, metavar="FILE", help="lock this level instead of the whole project")
+    c.add_argument("--max-parallel", default=argparse.SUPPRESS, metavar="N|auto", help="take one of N machine-wide editor slots first")
     c.add_argument("--no-gpu", action="store_true", help="skip the machine-wide GPU lock (a job that does not run the engine)")
     c.add_argument("--no-project-lock", action="store_true")
     c.add_argument("--wait", type=float, default=600, help="seconds to queue for the locks")
@@ -2513,8 +3117,9 @@ def main():
     c = sub.add_parser("serve", help="keep one editor open (--stdio EXE --project P) for every later ncli call")
     c.add_argument("--serve-port", type=int, default=0)
     c.add_argument("--foreground", action="store_true", help="stay in this process (default: detach and return when the editor is ready)")
-    c = sub.add_parser("session-stop")
+    c = sub.add_parser("session-stop", help="stop YOUR serve session (--as NAME); the engine locks you took through your editor are released")
     c.add_argument("--save", action="store_true")
+    c.add_argument("--save-main-level", action="store_true", help="--save while a --sublevel is current: allow save_scene (writes the persistent level and every dirty sublevel)")
     c.add_argument("--break", dest="break_owner", metavar="OWNER", help="stop a session whose owner is gone: the owner's exact name")
     c = sub.add_parser("affected", help="tests to run for what changed since the last checkpoint commit")
     c.add_argument("--since", help="git ref (default: last commit whose message starts with 'checkpoint')")
@@ -2611,16 +3216,90 @@ def main():
     c.add_argument("action", choices=["start", "stop", "pause", "resume", "step"])
     c = sub.add_parser("lua", help="run_lua (ENGINE coordinates, not undoable): ncli lua 'print(1+2)' | @file.lua")
     c.add_argument("code")
-    c = sub.add_parser("profile", help="profile_capture: start | stop | save [--path Saved/Profiling/x.ncprof] (only when the owner authorizes profiling)")
-    c.add_argument("action", choices=["start", "stop", "save"])
-    c.add_argument("--path")
+    c = sub.add_parser("profile", help="profile_capture: start | stop | save [--path ...] [--frames N] (only when the owner authorizes profiling); "
+                                       "list | summary | frames | series | events | path | worst | compare: profile_read, a .ncprof as data")
+    c.add_argument("action", choices=["start", "stop", "save"] + list(PROFILE_READ))
+    c.add_argument("--path", help="save: where; the read actions: the capture (default the newest of .nucleon/logs/profiling)")
+    c.add_argument("--frames", type=int, help="start / stop / save: frames the Profiler keeps (0 = until stopped, else 60..10000)")
+    c.add_argument("--other", help="compare: the second capture")
+    c.add_argument("--from", dest="from_", type=int, help="frames: first frame")
+    c.add_argument("--count", type=int, help="frames: how many")
+    c.add_argument("--step-s", dest="step_s", type=float, help="series: seconds between rows")
+    c.add_argument("--kind", help="events: only this kind (play, level, weather, toggle, ...)")
+    c.add_argument("--limit", type=int, help="list / series / events: rows")
+    c.add_argument("--max-points", dest="max_points", type=int, help="path: points of the camera track")
+    c.add_argument("-n", "--n", dest="n", type=int, help="worst: how many frames")
+    c.add_argument("--skip-frames", dest="skip_frames", type=int, help="worst: ignore the first frames")
+    c.add_argument("--counter-prefix", dest="counter_prefix", help="summary: per frame means of the counters starting with this (rhi/, gi/, ...)")
+    c = sub.add_parser("perf", help="perf_sample: Play for --seconds, then fps mean / p95 / p99 / 1 %% low (the frame rate a player gets)")
+    c.add_argument("--seconds", type=float, default=10)
+    c.add_argument("--warmup", type=float, help="seconds not counted (default 3 when it starts Play)")
+    c.add_argument("--play", action=argparse.BooleanOptionalAction, default=True, help="start Play first (default); --no-play measures the viewport as it is")
+    c.add_argument("--stop-after", dest="stop_after", action=argparse.BooleanOptionalAction, default=True, help="stop the Play this call started")
+    c = sub.add_parser("toggles", help="feature_toggles: list | groups | get KEY... | set KEY=0|1 ... | reset (the live switches of every wave)")
+    c.add_argument("action", choices=["list", "groups", "get", "set", "reset"])
+    c.add_argument("keys", nargs="*", help="get: keys; set: KEY=0|1 pairs")
+    c.add_argument("--group")
+    c.add_argument("--filter", help="a part of the key or of the text")
+    c.add_argument("--state", choices=["on", "off"])
+    c.add_argument("--apply", choices=["frame", "live", "restart"])
+    c.add_argument("--differs", action="store_true", help="only what is not at its default")
+    c.add_argument("--verbose", action="store_true", help="the whole text of each row")
+    c.add_argument("--limit", type=int)
+    c.add_argument("--offset", type=int)
+    c = sub.add_parser("worldgen", help="Procedural World: presets | status | preview | generate | clear | cancel [--entity ID|NAME] [--seed N|random]")
+    c.add_argument("action", choices=["presets", "status", "preview", "generate", "clear", "cancel"])
+    c.add_argument("--entity", help="the entity with the environment.worldgen component (id or name)")
+    c.add_argument("--seed", help="generate: an integer or random")
+    c.add_argument("--grid", type=int, help="preview: vertices on the longest side (17..129)")
+    c.add_argument("--wait", action=argparse.BooleanOptionalAction, default=True, help="generate / clear: answer when done (default)")
+    c.add_argument("--timeout-s", dest="timeout_s", type=float, help="generate / clear: cancel after this many seconds (default 120)")
     c = sub.add_parser("resources", help="MCP resources: list | read URI (nucleon://docs/editor-guide, nucleon://lua-api/<module>.lua, nucleon://project/<path>)")
     c.add_argument("action", choices=["list", "read"])
     c.add_argument("uri", nargs="?")
     c.add_argument("--out")
     c.add_argument("--limit", type=int, default=60)
-    c = sub.add_parser("tools", help="tools/list of the running editor (fields per tool); `tools NAME` = the whole schema")
+    c = sub.add_parser("tools", help="tools/list of the running editor, live and cached per build: `tools [--grep REGEX]` names + purpose + required, `tools NAME` the whole tool + an example call")
     c.add_argument("name", nargs="?")
+    c.add_argument("--grep", help="regular expression over names, descriptions and argument names / descriptions")
+    c.add_argument("--category", help="core, level, entity, asset, authoring, gameplay, world, build, play, docs, locks")
+    c.add_argument("--names", action="store_true", help="only the names")
+    c.add_argument("--full", action="store_true", help="the whole description of each tool")
+    c.add_argument("--refresh", action="store_true", help="read tools/list again (default: the cache of this build, 10 minutes)")
+    c.add_argument("--offline", action="store_true", help="the cached listing only, no editor needed")
+    c = sub.add_parser("sync", help="regenerate references/nucleon/tools.generated.md from the engine's MCP.md / CLI.md / registrations (nc_sync.py); --live: from the running editor; --check: coverage")
+    c.add_argument("--live", action="store_true", help="build it from the running editor's tools/list instead of the engine checkout")
+    c.add_argument("--check", action="store_true", help="the coverage check: exit 1 when the file is older than the engine's MCP.md or lacks a tool")
+    c.add_argument("--strict", action="store_true", help="with --check: a tool or CLI command without a friendly ncli path also fails")
+    c.add_argument("--text", action="store_true", help="with --check: a readable summary")
+    c.add_argument("--root", help="the Nucleon checkout (default NUCLEON_ROOT, config.json paths.nucleonSource, D:/Nucleon)")
+    c.add_argument("--out", help="the generated markdown (default references/nucleon/tools.generated.md)")
+    c = sub.add_parser("perf-gate", help="the profiler gate: Play N seconds at native resolution, .ncprof recorded and read back, stats_get, perf_check; FPS mean, frame ms mean / p95 / p99, CPU / GPU split, top zones; writes a JSON")
+    c.add_argument("--seconds", type=float, default=30, help="seconds recorded in Play (after the warm-up)")
+    c.add_argument("--warmup", type=float, default=3, help="seconds of Play before the recording starts")
+    c.add_argument("--target-fps", type=float, help="the gate fails (exit 1) when the mean fps is below this")
+    c.add_argument("--p95-ms", type=float, help="the gate fails when the p95 frame time is above this")
+    c.add_argument("--frames", type=int, help="the Profiler ring (60..10000; a PERSISTENT editor preference): raise it when the capture holds fewer seconds than asked")
+    c.add_argument("--keep-settings", action="store_true", help="do not force graphics.upscaling = native (the numbers are then NOT native resolution)")
+    c.add_argument("--out", help="the gate JSON (default Saved/ncli-logs/perf-gate-<time>.json)")
+    c = sub.add_parser("engine-issue", help="file an ENGINE bug in the engine inbox (D:/NucleonTests/engine-inbox): game, date, editor build, repro steps, log, screenshot, severity (scripts/engine_inbox.py's format)")
+    c.add_argument("--title", required=True)
+    c.add_argument("--severity", required=True, help="S0 crash / data loss, S1 blocks a feature, S2 wrong with a workaround, S3 cosmetic (or crash, blocker, major, minor, cosmetic)")
+    c.add_argument("--repro", required=True, help="the repro steps: text (one step per line) or @file")
+    c.add_argument("--area", help="rendering, physics, animation, audio, ui, lua-api, mcp, cli, editor, streaming, world, packaging, input, networking, ai, profiler, other (default other)")
+    c.add_argument("--log", help="a log file: its error lines and tail are quoted, the file is copied next to the report")
+    c.add_argument("--shot", help="the screenshot (copied next to the report)")
+    c.add_argument("--what", help="what happens")
+    c.add_argument("--expected", help="what should happen")
+    c.add_argument("--game", help="default: the project folder name")
+    c.add_argument("--build", help="editor build (default: NucleonEditor -version + the tool listing fingerprint)")
+    c.add_argument("--inbox", help="default NC_ENGINE_INBOX, config.json engines.nucleon.engineInbox, then D:/NucleonTests/engine-inbox")
+    c.add_argument("--found-by", dest="found_by", help="who found it (a worker and its task)")
+    c.add_argument("--gate", help="the gate file that hit it")
+    c.add_argument("--signature", help="one line that identifies the bug (a repeat adds an 'Also seen' line instead of a new file)")
+    c.add_argument("--workaround")
+    c.add_argument("--notes", help="for the engine session: suspected file:line, what was ruled out")
+    c.add_argument("--dry-run", action="store_true", help="print the report, write nothing")
     c = sub.add_parser("camera", help="Camera entities: list | add NAME --pos --target --fov/--focal | pilot [NAME] | stop | shot NAME out.png",
                        formatter_class=argparse.RawDescriptionHelpFormatter,
                        epilog="camera add Hero --pos 0,-20,6 --target 0,0,2 --focal 35 --dof --fstop 2.8 --focus 20\n"
@@ -2725,7 +3404,7 @@ def main():
     c.add_argument("--min-frames", type=int, default=600)
     c.add_argument("--gpu-every", type=int, default=5, help="NC_GPU_PROFILE period in frames")
     c.add_argument("--quality", default=None, help="leave None: the bench never lowers the quality the project is set to")
-    c = sub.add_parser("playthrough", help="Play with real input events: every bound input of every action + a look + the plan's steps; writes docs/gates/playthrough-NN.md")
+    c = sub.add_parser("playthrough", help="Play with real input events: every bound input of every action + a look + the plan's steps; writes .gds/gates/playthrough-NN.md")
     c.add_argument("--plan", help="JSON {steps: [{name, input: 'Key.R', seconds, watch: 'GetAmmo()', expect: 'after < before'}]}: the verbs of this game")
     c.add_argument("--seconds", type=float, default=240)
     c.add_argument("--hold", type=float, default=0.7, help="seconds each input is held")
@@ -2749,12 +3428,14 @@ def main():
             argv[i:i + 2] = [argv[i] + "=" + argv[i + 1]]
         i += 1
     a = p.parse_args(argv)
+    if a.cmd == "serve" and not a.pref_dir and a.project and (a.worker or os.environ.get("NCLI_WORKER")):
+        a.pref_dir = os.path.join(os.path.abspath(a.project), "Saved", "gds-prefs", worker_slug(a.worker or os.environ["NCLI_WORKER"]))   # one editor, one preferences folder
     LAUNCH.update(visible=a.visible, launcher=a.launcher, pref_dir=a.pref_dir, env=a.env)
     if a.pref_dir:
         os.environ["NC_EDITOR_PREF_DIR"] = os.path.abspath(a.pref_dir)   # HTTP mode reads the settings from there too
     offline = {"lock": cmd_lock, "locked": cmd_locked, "setup": cmd_setup, "mcp-config": cmd_mcp_config, "serve": cmd_serve,
                "session-stop": cmd_session_stop, "affected": cmd_affected, "lua-check": cmd_lua_check,
-               "api-refresh": cmd_api_refresh, "run-game": cmd_run_game, "bench": cmd_bench}
+               "api-refresh": cmd_api_refresh, "run-game": cmd_run_game, "bench": cmd_bench, "sync": cmd_sync, "engine-issue": cmd_engine_issue}
     def watchdog(seconds):
         emit({"ok": False, "error": "watchdog: %s ran over %ds, killed (children killed, locks released). Raise --max-seconds only for a "
                                     "job that is meant to take longer" % (a.cmd, seconds)})

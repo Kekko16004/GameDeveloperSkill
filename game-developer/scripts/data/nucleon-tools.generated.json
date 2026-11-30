@@ -1,0 +1,2235 @@
+{
+ "version": 1,
+ "meta": {
+  "generated": "2026-11-30 15:42:24",
+  "mcp_md_sha256": "ad2bd9a2cb10c6d73af25eb2019223546954777b4498544832747c92a50d1f16",
+  "cli_md_sha256": "96cc3471c636927ea78f9c9869514199aa665d4287d69d8f25b9acadccabc73e",
+  "src_sha256": "3b57e3f4221e41e4a3e1a8982cc512936461f3d32f6714a77bdb5aba3c7af7d1",
+  "commit": "adad1a6e338e8303e22b8f5026ee501efbe0c257",
+  "short": "adad1a6e3",
+  "mcp_md_commit": "b77554979",
+  "subject": "Engine: texture need guarantee v6 on, GPU geometry stable rows and clusters, clouds v5, captures wit",
+  "tools": 109
+ },
+ "tools": {
+  "anim_graph": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "action",
+    "asset",
+    "ops",
+    "overwrite",
+    "preview_model"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "animation_state": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "action",
+    "bone",
+    "bone2",
+    "id",
+    "map",
+    "name",
+    "parameter",
+    "pelvis",
+    "position",
+    "seconds",
+    "section",
+    "slot",
+    "source",
+    "value"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "asset_import": {
+   "category": "asset",
+   "required": [
+    "sources"
+   ],
+   "fields": [
+    "folder",
+    "overwrite",
+    "place",
+    "sources"
+   ],
+   "friendly": [
+    "import"
+   ],
+   "registered": true
+  },
+  "asset_read": {
+   "category": "asset",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "path"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "asset_references": {
+   "category": "other",
+   "required": [],
+   "fields": [
+    "action",
+    "direction",
+    "exclude",
+    "folder",
+    "guid",
+    "kind",
+    "max",
+    "path"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "asset_search": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "limit",
+    "query",
+    "type"
+   ],
+   "friendly": [
+    "assets"
+   ],
+   "registered": true
+  },
+  "asset_virtualization": {
+   "category": "asset",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "analyze",
+    "path",
+    "virtualized"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "asset_write": {
+   "category": "asset",
+   "required": [
+    "path",
+    "text"
+   ],
+   "fields": [
+    "overwrite",
+    "path",
+    "text"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "audio": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "amount",
+    "attack",
+    "bus",
+    "fade",
+    "intensity",
+    "limit",
+    "mode",
+    "name",
+    "parent",
+    "path",
+    "preset",
+    "release",
+    "seconds",
+    "settings",
+    "target",
+    "threshold",
+    "trigger",
+    "value",
+    "voice",
+    "voices"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "blueprint_graph": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "action",
+    "asset",
+    "category",
+    "code",
+    "graph",
+    "layout",
+    "limit",
+    "ops",
+    "overwrite",
+    "query",
+    "write",
+    "write_generated"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "build": {
+   "category": "build",
+   "required": [],
+   "fields": [
+    "action",
+    "job",
+    "kind",
+    "limit",
+    "params",
+    "since_index",
+    "tail"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "camera": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [
+    "action",
+    "add",
+    "aspect",
+    "blend_out",
+    "camera",
+    "component",
+    "falloff",
+    "group",
+    "magnitude",
+    "on",
+    "options",
+    "path",
+    "pitch",
+    "position",
+    "preset",
+    "radius",
+    "remove",
+    "resolved",
+    "roll",
+    "scale",
+    "seconds",
+    "state",
+    "target",
+    "trauma",
+    "values",
+    "weight",
+    "yaw"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "camera_pilot": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "id",
+    "name",
+    "stop"
+   ],
+   "friendly": [
+    "camera"
+   ],
+   "registered": true
+  },
+  "canvas_ui": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "action",
+    "canvas",
+    "element",
+    "height",
+    "index",
+    "name",
+    "parent",
+    "property",
+    "type",
+    "value",
+    "width"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "capture_viewport": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "max_width",
+    "target"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "close_document": {
+   "category": "core",
+   "required": [
+    "index"
+   ],
+   "fields": [
+    "discard",
+    "index"
+   ],
+   "friendly": [
+    "docs"
+   ],
+   "registered": true
+  },
+  "component": {
+   "category": "authoring",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "asset",
+    "component",
+    "entity",
+    "name",
+    "parent",
+    "properties",
+    "type",
+    "unset"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "data_layers": {
+   "category": "world",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "description",
+    "displayName",
+    "entities",
+    "entity",
+    "initialState",
+    "layer",
+    "maxQuality",
+    "minQuality",
+    "overwrite",
+    "path",
+    "platforms",
+    "replicated",
+    "rule",
+    "saved",
+    "values"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "destruction": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [
+    "action",
+    "amount",
+    "cloth",
+    "clusters",
+    "color",
+    "destructible",
+    "direction",
+    "drag",
+    "dynamic",
+    "entity",
+    "fade",
+    "file",
+    "force",
+    "from",
+    "health",
+    "height",
+    "impact_threshold",
+    "impulse",
+    "irregularity",
+    "lifetime",
+    "model",
+    "output",
+    "path",
+    "pieces",
+    "pin",
+    "position",
+    "pressure",
+    "radius",
+    "radius_m",
+    "seed",
+    "shape",
+    "staged",
+    "to",
+    "width",
+    "wind"
+   ],
+   "friendly": [
+    "destruction"
+   ],
+   "registered": true
+  },
+  "dialogs": {
+   "category": "core",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "answer",
+    "id"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "docs_search": {
+   "category": "docs",
+   "required": [
+    "query"
+   ],
+   "fields": [
+    "limit",
+    "query",
+    "scope"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "editor_state": {
+   "category": "core",
+   "required": [],
+   "fields": [],
+   "friendly": [
+    "perf-gate",
+    "ping",
+    "play-test",
+    "state"
+   ],
+   "registered": true
+  },
+  "entity_add": {
+   "category": "entity",
+   "required": [
+    "type"
+   ],
+   "fields": [
+    "asset",
+    "audio_emitter",
+    "audio_volume",
+    "camera",
+    "cast_shadows",
+    "collision",
+    "cull_distance",
+    "decal",
+    "fx",
+    "layer",
+    "light",
+    "locked",
+    "name",
+    "parent",
+    "player_start",
+    "position",
+    "post_volume",
+    "preset",
+    "properties",
+    "reflection",
+    "render_flags",
+    "render_layer",
+    "rotation",
+    "scale",
+    "shape",
+    "transforms",
+    "type",
+    "ui_surface",
+    "visible",
+    "wind"
+   ],
+   "friendly": [
+    "camera",
+    "entity",
+    "post"
+   ],
+   "registered": true
+  },
+  "entity_get": {
+   "category": "entity",
+   "required": [],
+   "fields": [
+    "id",
+    "name"
+   ],
+   "friendly": [
+    "camera",
+    "entity",
+    "post"
+   ],
+   "registered": true
+  },
+  "entity_modify": {
+   "category": "entity",
+   "required": [],
+   "fields": [
+    "audio_emitter",
+    "audio_volume",
+    "camera",
+    "cast_shadows",
+    "collision",
+    "cull_distance",
+    "decal",
+    "fx",
+    "id",
+    "layer",
+    "light",
+    "locked",
+    "model",
+    "name",
+    "new_name",
+    "parent",
+    "player_start",
+    "position",
+    "post_volume",
+    "properties",
+    "reflection",
+    "render_flags",
+    "render_layer",
+    "rotation",
+    "scale",
+    "shape",
+    "transforms",
+    "ui_surface",
+    "visible",
+    "wind"
+   ],
+   "friendly": [
+    "entity",
+    "post"
+   ],
+   "registered": true
+  },
+  "entity_remove": {
+   "category": "entity",
+   "required": [],
+   "fields": [
+    "id",
+    "ids",
+    "name",
+    "names"
+   ],
+   "friendly": [
+    "entity"
+   ],
+   "registered": true
+  },
+  "feature_toggles": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "apply",
+    "differs",
+    "filter",
+    "group",
+    "key",
+    "keys",
+    "limit",
+    "offset",
+    "on",
+    "set",
+    "state",
+    "verbose"
+   ],
+   "friendly": [
+    "perf-gate",
+    "toggles"
+   ],
+   "registered": true
+  },
+  "foliage": {
+   "category": "world",
+   "required": [],
+   "fields": [
+    "action",
+    "area",
+    "asset",
+    "density",
+    "id",
+    "name",
+    "radius",
+    "seed",
+    "strokes",
+    "type",
+    "x",
+    "y"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "fx_asset": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "action",
+    "asset",
+    "ops",
+    "overwrite",
+    "template"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "game_data": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [
+    "action",
+    "commands",
+    "condition",
+    "file",
+    "force",
+    "formula",
+    "luck",
+    "name",
+    "path",
+    "rolls",
+    "samples",
+    "seed",
+    "separator",
+    "source",
+    "t",
+    "text",
+    "type",
+    "variables",
+    "what"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "game_thread": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [
+    "action",
+    "add_prerequisite",
+    "allow_reduced_work",
+    "always_tick",
+    "budget",
+    "budget_ms",
+    "component",
+    "enabled",
+    "entity",
+    "group",
+    "interval",
+    "limit",
+    "max_distance",
+    "op",
+    "options",
+    "path",
+    "remove_prerequisite",
+    "tag",
+    "tick_enabled",
+    "tick_group",
+    "tick_interval",
+    "tick_when_not_rendered",
+    "uro",
+    "visibility"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "gameplay_assets": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [
+    "action",
+    "definition",
+    "kind",
+    "name",
+    "path",
+    "prefix",
+    "source"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "gameplay_state": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "all",
+    "attribute",
+    "count",
+    "entity",
+    "input",
+    "keep_body",
+    "label",
+    "level",
+    "name",
+    "op",
+    "player",
+    "position",
+    "profile",
+    "score",
+    "source",
+    "tag",
+    "target",
+    "team",
+    "value",
+    "what"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "get_input_mapping": {
+   "category": "gameplay",
+   "required": [],
+   "fields": [],
+   "friendly": [
+    "input"
+   ],
+   "registered": true
+  },
+  "impostors": {
+   "category": "other",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "entry",
+    "folder"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "input_bindings": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "active",
+    "binding_action",
+    "clamp",
+    "consume",
+    "context",
+    "deadzone",
+    "index",
+    "input",
+    "name",
+    "negate",
+    "pad",
+    "priority",
+    "scale",
+    "swizzle",
+    "threshold",
+    "type"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "interiors": {
+   "category": "level",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "active_sets",
+    "capped",
+    "corners",
+    "disabled",
+    "entities",
+    "entity",
+    "fields",
+    "from",
+    "group",
+    "instance",
+    "keep_loaded_hidden",
+    "level",
+    "load_distance",
+    "max",
+    "min",
+    "name",
+    "op",
+    "path",
+    "pinned",
+    "place",
+    "portal",
+    "position",
+    "prefetch_distance",
+    "priority",
+    "room",
+    "rotation",
+    "set",
+    "source",
+    "streaming",
+    "to",
+    "unload_distance",
+    "volumes"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "landscape": {
+   "category": "world",
+   "required": [],
+   "fields": [
+    "action",
+    "cap_end",
+    "cap_start",
+    "cast_shadows",
+    "ceiling",
+    "cell_size",
+    "channel",
+    "collision",
+    "color",
+    "curve",
+    "depth_offset",
+    "detect",
+    "end",
+    "end_mesh",
+    "example",
+    "feature",
+    "feature_name",
+    "flip",
+    "floor",
+    "height",
+    "heightmap",
+    "id",
+    "image",
+    "index",
+    "inset",
+    "intensity",
+    "kind",
+    "kit",
+    "kit_collision",
+    "kit_defaults",
+    "kit_ends",
+    "kit_seed",
+    "layer",
+    "lead",
+    "material",
+    "max_height",
+    "mesh",
+    "min_height",
+    "name",
+    "offset_x",
+    "offset_y",
+    "op",
+    "points",
+    "position",
+    "profile",
+    "radius",
+    "remove",
+    "resolution",
+    "scale",
+    "set",
+    "smooth",
+    "spacing",
+    "spline",
+    "start_mesh",
+    "strokes",
+    "surface",
+    "voxel",
+    "wait",
+    "wall",
+    "width"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "level": {
+   "category": "level",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "discard",
+    "overwrite",
+    "path"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "level_preload": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "action",
+    "depth",
+    "handle",
+    "keep_alive",
+    "level",
+    "memory_mb",
+    "priority",
+    "transition",
+    "wait_for_preload"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "levels": {
+   "category": "level",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "block_on_load",
+    "discard",
+    "entities",
+    "folder",
+    "initially_loaded",
+    "initially_visible",
+    "level",
+    "locked",
+    "mode",
+    "name",
+    "path",
+    "position",
+    "rotation",
+    "scale",
+    "streaming",
+    "unload_delay",
+    "visible_in_editor",
+    "volumes"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "light2d": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "action",
+    "ambient",
+    "ambient_intensity",
+    "enabled",
+    "mode",
+    "name",
+    "position",
+    "preset",
+    "quality",
+    "size"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lighting_get": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "key"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lighting_set": {
+   "category": "level",
+   "required": [
+    "values"
+   ],
+   "fields": [
+    "values"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "list_commands": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "enabled_only",
+    "query"
+   ],
+   "friendly": [
+    "commands"
+   ],
+   "registered": true
+  },
+  "list_documents": {
+   "category": "core",
+   "required": [],
+   "fields": [],
+   "friendly": [
+    "docs"
+   ],
+   "registered": true
+  },
+  "living_world": {
+   "category": "world",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "advance",
+    "archetype",
+    "budget",
+    "component",
+    "day",
+    "default",
+    "defaultPlace",
+    "duration",
+    "enabled",
+    "entities",
+    "entity",
+    "entries",
+    "file",
+    "handle",
+    "hour",
+    "id",
+    "limit",
+    "loudness",
+    "name",
+    "needs",
+    "on",
+    "overwrite",
+    "path",
+    "preset",
+    "radius",
+    "values",
+    "what",
+    "x",
+    "y",
+    "z"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "localization": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "add_missing",
+    "csv",
+    "culture",
+    "cultures",
+    "default",
+    "fallback",
+    "key",
+    "limit",
+    "missing_only",
+    "new_key",
+    "path",
+    "save",
+    "table",
+    "text",
+    "texts",
+    "use_system_language"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lock_acquire": {
+   "category": "locks",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "lease",
+    "note",
+    "path",
+    "sub",
+    "wait",
+    "who"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lock_list": {
+   "category": "locks",
+   "required": [],
+   "fields": [
+    "path"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lock_release": {
+   "category": "locks",
+   "required": [],
+   "fields": [
+    "all",
+    "path",
+    "sub",
+    "who"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "lock_wait": {
+   "category": "locks",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "path",
+    "sub",
+    "wait",
+    "who"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "map_check": {
+   "category": "other",
+   "required": [],
+   "fields": [
+    "action",
+    "check",
+    "entities",
+    "max_findings",
+    "min_severity",
+    "world"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "material_domain": {
+   "category": "asset",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "decal_blend",
+    "domain",
+    "path",
+    "post_location",
+    "sky_blend"
+   ],
+   "friendly": [
+    "material"
+   ],
+   "registered": true
+  },
+  "material_graph": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "action",
+    "asset",
+    "category",
+    "code",
+    "layout",
+    "limit",
+    "ops",
+    "overwrite",
+    "query"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "material_inputs": {
+   "category": "asset",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "inputs",
+    "path",
+    "shading_model",
+    "toon_preset"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "measure": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "a",
+    "b",
+    "c",
+    "entity",
+    "entity_a",
+    "entity_b",
+    "face",
+    "faces",
+    "kind",
+    "name",
+    "name_a",
+    "name_b",
+    "wall"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "memory_stats": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "kind"
+   ],
+   "friendly": [
+    "memory"
+   ],
+   "registered": true
+  },
+  "migrate_project": {
+   "category": "asset",
+   "required": [],
+   "fields": [
+    "dry_run"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "movie_render": {
+   "category": "build",
+   "required": [],
+   "fields": [
+    "action",
+    "cut_warm_up",
+    "end_frame",
+    "exr_compression",
+    "filter",
+    "format",
+    "fps",
+    "frame_warm_up",
+    "height",
+    "hold_frames",
+    "job",
+    "level",
+    "limit",
+    "out",
+    "path_trace",
+    "path_trace_samples",
+    "prefix",
+    "quality",
+    "scripts",
+    "sequence",
+    "settle_frames",
+    "shutter",
+    "shutter_timing",
+    "since_index",
+    "spatial_samples",
+    "start_frame",
+    "tail",
+    "temporal_samples",
+    "warm_up",
+    "width"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "natives_search": {
+   "category": "docs",
+   "required": [],
+   "fields": [
+    "category",
+    "limit",
+    "query"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "nested_prefab": {
+   "category": "authoring",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "asset",
+    "base",
+    "child",
+    "name",
+    "overrides",
+    "overwrite",
+    "parent",
+    "position",
+    "rotation"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "object_stats": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "cell",
+    "detail",
+    "entity",
+    "limit",
+    "name",
+    "open",
+    "sort",
+    "type"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "occlusion": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "action",
+    "all",
+    "components",
+    "entity",
+    "kind",
+    "name",
+    "on",
+    "position",
+    "separate",
+    "snap",
+    "values"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "open_document": {
+   "category": "core",
+   "required": [
+    "type"
+   ],
+   "fields": [
+    "path",
+    "type"
+   ],
+   "friendly": [
+    "docs"
+   ],
+   "registered": true
+  },
+  "open_level": {
+   "category": "level",
+   "required": [
+    "path"
+   ],
+   "fields": [
+    "discard",
+    "path"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "perf_check": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "action",
+    "confirm",
+    "entities",
+    "far_plane",
+    "id",
+    "max_findings",
+    "min_severity",
+    "rule",
+    "script_costs",
+    "script_total_budget_ms",
+    "tier"
+   ],
+   "friendly": [
+    "perf-gate"
+   ],
+   "registered": true
+  },
+  "perf_sample": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "seconds",
+    "start_play",
+    "stop_after",
+    "warmup_seconds"
+   ],
+   "friendly": [
+    "perf"
+   ],
+   "registered": true
+  },
+  "physics2d": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "a",
+    "action",
+    "angle",
+    "b",
+    "center",
+    "collide",
+    "collisions",
+    "entity",
+    "from",
+    "gravity",
+    "layers",
+    "max",
+    "min",
+    "point",
+    "size",
+    "step",
+    "sub_steps",
+    "to",
+    "triggers"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "physics_layers": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "collide",
+    "layer_a",
+    "layer_b",
+    "name"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "play_control": {
+   "category": "play",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action"
+   ],
+   "friendly": [
+    "capture",
+    "perf-gate",
+    "play",
+    "play-test",
+    "playthrough"
+   ],
+   "registered": true
+  },
+  "play_test": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "action",
+    "filter",
+    "fixed_step",
+    "screenshot_width",
+    "script",
+    "settle_frames",
+    "start_play",
+    "steps",
+    "stop_after",
+    "stop_on_failure",
+    "test_timeout_seconds",
+    "timeout_seconds"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "play_world": {
+   "category": "play",
+   "required": [],
+   "fields": [
+    "action",
+    "component",
+    "count",
+    "dir",
+    "filter",
+    "from",
+    "key",
+    "name",
+    "origin",
+    "path",
+    "position",
+    "rotation",
+    "scale",
+    "value"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "prefab": {
+   "category": "authoring",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "class",
+    "components",
+    "from_entity",
+    "overwrite",
+    "path",
+    "place",
+    "position",
+    "replace_entity",
+    "script"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "prefab_instance": {
+   "category": "authoring",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "all",
+    "base",
+    "completely",
+    "component",
+    "entity",
+    "key",
+    "variable"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "profile_capture": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "frames",
+    "path"
+   ],
+   "friendly": [
+    "perf-gate",
+    "profile"
+   ],
+   "registered": true
+  },
+  "profile_read": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "count",
+    "counter_prefix",
+    "from",
+    "kind",
+    "limit",
+    "max_points",
+    "n",
+    "other",
+    "path",
+    "skip_frames",
+    "step_s"
+   ],
+   "friendly": [
+    "perf-gate",
+    "profile"
+   ],
+   "registered": true
+  },
+  "project": {
+   "category": "authoring",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "api",
+    "dimension",
+    "folder",
+    "open",
+    "render_profile",
+    "starter_content",
+    "template"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "project_validate": {
+   "category": "other",
+   "required": [],
+   "fields": [
+    "check",
+    "levels",
+    "max_findings",
+    "min_severity",
+    "tier"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "property": {
+   "category": "core",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "asset",
+    "component",
+    "entity",
+    "layer",
+    "path",
+    "scope",
+    "target",
+    "unset",
+    "value",
+    "values"
+   ],
+   "friendly": [
+    "perf-gate"
+   ],
+   "registered": true
+  },
+  "read_log": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "category",
+    "contains",
+    "level",
+    "limit",
+    "since_index"
+   ],
+   "friendly": [
+    "capture",
+    "cycle",
+    "log",
+    "play-test",
+    "playthrough"
+   ],
+   "registered": true
+  },
+  "render_layers": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "action",
+    "all",
+    "entities",
+    "entity",
+    "hidden_in_game",
+    "layer",
+    "layers",
+    "mask",
+    "name",
+    "none",
+    "shadow_when_hidden",
+    "solo",
+    "viewport"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "room": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "action",
+    "entity",
+    "face",
+    "faces",
+    "keepRoom",
+    "kind",
+    "mode",
+    "name",
+    "offset",
+    "on",
+    "path",
+    "position",
+    "rotation",
+    "scale",
+    "size",
+    "slot",
+    "wall",
+    "where"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "room_create": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "height",
+    "name",
+    "points",
+    "position",
+    "size"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "room_cut_opening": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "at",
+    "bottom",
+    "center",
+    "entity",
+    "face",
+    "frame",
+    "frameDepth",
+    "frameSlot",
+    "frameWidth",
+    "height",
+    "kind",
+    "name",
+    "portal",
+    "wall",
+    "width"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "room_extrude": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "distance",
+    "entity",
+    "face",
+    "faces",
+    "inset",
+    "kind",
+    "name",
+    "wall"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "run_command": {
+   "category": "core",
+   "required": [
+    "id"
+   ],
+   "fields": [
+    "id"
+   ],
+   "friendly": [
+    "command"
+   ],
+   "registered": true
+  },
+  "run_lua": {
+   "category": "play",
+   "required": [
+    "code"
+   ],
+   "fields": [
+    "code"
+   ],
+   "friendly": [
+    "lua",
+    "lua-check"
+   ],
+   "registered": true
+  },
+  "save_games": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "data_file",
+    "full",
+    "slot"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "save_scene": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "path"
+   ],
+   "friendly": [
+    "save",
+    "session-stop"
+   ],
+   "registered": true
+  },
+  "scene2d": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "action",
+    "angle",
+    "cell",
+    "cell_pixels",
+    "clear_color",
+    "entity",
+    "grid",
+    "grid_snap",
+    "layers",
+    "name",
+    "order",
+    "pane",
+    "pixel_perfect",
+    "pixels_per_unit",
+    "position",
+    "position_units",
+    "rotation_snap",
+    "rotation_step",
+    "scale_snap",
+    "scale_step",
+    "scale_x",
+    "scale_y",
+    "screen_layer",
+    "scroll",
+    "sheet",
+    "show_3d",
+    "show_grid",
+    "sprite",
+    "unit",
+    "x",
+    "y",
+    "y_sorted",
+    "zoom"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "scene_list": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "cursor",
+    "limit",
+    "name_contains",
+    "parent",
+    "type"
+   ],
+   "friendly": [
+    "camera",
+    "entities",
+    "post"
+   ],
+   "registered": true
+  },
+  "scene_optimizer": {
+   "category": "level",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "cull_distance_scale",
+    "fix",
+    "hlod",
+    "instances",
+    "lod_bias",
+    "lods"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "scene_select": {
+   "category": "entity",
+   "required": [],
+   "fields": [
+    "ids"
+   ],
+   "friendly": [
+    "entity"
+   ],
+   "registered": true
+  },
+  "sequence": {
+   "category": "gameplay",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "actor",
+    "anim",
+    "bus",
+    "cell",
+    "channels",
+    "clip",
+    "curve",
+    "entity",
+    "event",
+    "fade_in",
+    "fade_out",
+    "fov",
+    "fps",
+    "in_tangent",
+    "interp",
+    "kind",
+    "length",
+    "loop",
+    "lua",
+    "muted",
+    "name",
+    "offset",
+    "out_tangent",
+    "overwrite",
+    "path",
+    "position",
+    "property",
+    "rate",
+    "rotation",
+    "save",
+    "scale",
+    "source",
+    "start",
+    "style",
+    "text",
+    "time",
+    "track",
+    "type",
+    "value",
+    "visible",
+    "volume"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "set_input_mapping": {
+   "category": "gameplay",
+   "required": [
+    "lua"
+   ],
+   "fields": [
+    "lua"
+   ],
+   "friendly": [
+    "input"
+   ],
+   "registered": true
+  },
+  "settings_apply": {
+   "category": "core",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "file",
+    "key",
+    "scope",
+    "value"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "spline": {
+   "category": "world",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "apply",
+    "closed",
+    "component",
+    "count",
+    "entity",
+    "falloff",
+    "height_offset",
+    "index",
+    "mesh",
+    "mode",
+    "name",
+    "offset",
+    "points",
+    "position",
+    "preset",
+    "roll",
+    "space",
+    "step",
+    "values",
+    "width"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "sprite_sheet": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "action",
+    "alpha",
+    "atlas",
+    "base",
+    "border",
+    "category",
+    "cell",
+    "clip",
+    "clip_prefix",
+    "columns",
+    "diamond",
+    "events",
+    "filter",
+    "folder",
+    "fps",
+    "frames",
+    "grow",
+    "image",
+    "include_hidden",
+    "keep_edits",
+    "keep_empty",
+    "label",
+    "layers",
+    "library",
+    "loop",
+    "make_prefab",
+    "max_points",
+    "max_size",
+    "merge_groups",
+    "mesh",
+    "min_area",
+    "min_size",
+    "mode",
+    "name",
+    "new_name",
+    "normal_texture",
+    "offset",
+    "outline",
+    "padding",
+    "pivot",
+    "pixels_per_unit",
+    "pow2",
+    "prefix",
+    "preset",
+    "rect",
+    "refresh_source",
+    "rows",
+    "shapes",
+    "sheet",
+    "source",
+    "spacing",
+    "sprite",
+    "sprite_prefix",
+    "staggered",
+    "tolerance",
+    "trim"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "stats_get": {
+   "category": "core",
+   "required": [],
+   "fields": [
+    "action",
+    "close",
+    "compact",
+    "filter",
+    "group",
+    "id",
+    "on",
+    "open",
+    "pin",
+    "show",
+    "unpin"
+   ],
+   "friendly": [
+    "perf-gate"
+   ],
+   "registered": true
+  },
+  "switch_document": {
+   "category": "core",
+   "required": [
+    "document"
+   ],
+   "fields": [
+    "document"
+   ],
+   "friendly": [
+    "docs"
+   ],
+   "registered": true
+  },
+  "tilemap": {
+   "category": "2d",
+   "required": [],
+   "fields": [
+    "action",
+    "animation",
+    "at",
+    "cell",
+    "cell_size",
+    "cells",
+    "collision",
+    "data",
+    "density",
+    "erase",
+    "flip_x",
+    "flip_y",
+    "folder",
+    "from",
+    "from_tile",
+    "height",
+    "id",
+    "keep_edits",
+    "layer",
+    "layout",
+    "map",
+    "nav_cost",
+    "new_name",
+    "offset",
+    "one_way",
+    "opacity",
+    "order",
+    "physics_layer",
+    "pixels_per_unit",
+    "prefab",
+    "probability",
+    "rect",
+    "refresh_source",
+    "rotate",
+    "rows",
+    "rule",
+    "seed",
+    "sheet",
+    "skip_empty",
+    "sort_offset",
+    "sorting_layer",
+    "source",
+    "stagger",
+    "terrain",
+    "tile",
+    "tile_size",
+    "tiles",
+    "tileset",
+    "to",
+    "to_tile",
+    "turns",
+    "value",
+    "visible",
+    "y_sort"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "tool_help": {
+   "category": "docs",
+   "required": [],
+   "fields": [
+    "category",
+    "name"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "viewport_camera": {
+   "category": "level",
+   "required": [],
+   "fields": [
+    "position",
+    "target",
+    "view_mode"
+   ],
+   "friendly": [
+    "cycle",
+    "shot"
+   ],
+   "registered": true
+  },
+  "weather": {
+   "category": "world",
+   "required": [],
+   "fields": [
+    "action",
+    "blend",
+    "day_length",
+    "gustiness",
+    "intensity",
+    "latitude",
+    "lens_drops",
+    "params",
+    "precipitation",
+    "preset",
+    "scope",
+    "surfaces",
+    "thunder",
+    "time_of_day",
+    "wind_heading",
+    "wind_speed"
+   ],
+   "friendly": [
+    "weather"
+   ],
+   "registered": true
+  },
+  "web_ui": {
+   "category": "play",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "cursor",
+    "focus",
+    "keep_input",
+    "message",
+    "page",
+    "script"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "world_cell_stats": {
+   "category": "world",
+   "required": [],
+   "fields": [
+    "limit",
+    "sort"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "world_edit": {
+   "category": "other",
+   "required": [],
+   "fields": [
+    "action",
+    "center",
+    "enabled",
+    "mode",
+    "radius",
+    "radius_m",
+    "reset",
+    "steps",
+    "tab",
+    "wait",
+    "world",
+    "x0",
+    "x1",
+    "z0",
+    "z1"
+   ],
+   "friendly": [],
+   "registered": true
+  },
+  "worldgen": {
+   "category": "world",
+   "required": [
+    "action"
+   ],
+   "fields": [
+    "action",
+    "entity",
+    "grid",
+    "seed",
+    "timeout_seconds",
+    "wait"
+   ],
+   "friendly": [
+    "worldgen"
+   ],
+   "registered": true
+  }
+ }
+}

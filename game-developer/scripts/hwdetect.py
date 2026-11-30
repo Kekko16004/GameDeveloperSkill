@@ -8,8 +8,10 @@ defaults (styles.md "Hardware gate"). Measuring the frame time of a game is a se
   python hwdetect.py --refresh    detect again and rewrite the cache
   python hwdetect.py --text       one human line (doctor.ps1 prints this)
   python hwdetect.py --gdd GDD.md an old GDD with `gpu:` / `vram:` keeps working: they override the detection
+  python hwdetect.py --editors    how many headless Nucleon editors may run at once on this machine (references/nucleon/core.md §11):
+                                  min of the CPU, free RAM and VRAM shares, config.json parallel.nucleon (maxEditors, costs, reserves)
 
-Cache: ~/.game-developer/hardware.json (outside the skill folder, so an update never touches it).
+Cache: ~/.game-developer/hardware.json (outside the skill folder, so an update never touches it). The free RAM is read live, never cached.
 Standard library only. Exit code is always 0: an unknown machine reports tier "unknown", it is not an error.
 """
 import argparse
@@ -105,6 +107,108 @@ def linux_vram_gb():
     return best
 
 
+def cpu_counts():
+    """(physical cores or None, logical processors)."""
+    logical = os.cpu_count() or 1
+    phys = None
+    if platform.system() == "Windows":
+        ps = shutil.which("powershell") or shutil.which("pwsh")
+        if ps:
+            out = _run([ps, "-NoProfile", "-NonInteractive", "-Command",
+                        "(Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum"], timeout=30)
+            if out.strip().isdigit():
+                phys = int(out.strip())
+    elif platform.system() == "Linux":
+        try:
+            pairs = set()
+            phys_id = core_id = None
+            for line in open("/proc/cpuinfo"):
+                if line.startswith("physical id"):
+                    phys_id = line.split(":")[1].strip()
+                elif line.startswith("core id"):
+                    core_id = line.split(":")[1].strip()
+                    pairs.add((phys_id, core_id))
+            phys = len(pairs) or None
+        except OSError:
+            pass
+    return phys, logical
+
+
+def ram_gb():
+    """(total GB, free GB) now; (None, None) when the platform does not say."""
+    if platform.system() == "Windows":
+        try:
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = MEMORYSTATUSEX()
+            m.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+                return round(m.ullTotalPhys / 2**30, 1), round(m.ullAvailPhys / 2**30, 1)
+        except (OSError, AttributeError, ImportError):
+            pass
+        return None, None
+    try:
+        info = {}
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            info[k] = int(v.split()[0]) / 2**20
+        return round(info["MemTotal"], 1), round(info.get("MemAvailable", info.get("MemFree", 0)), 1)
+    except (OSError, KeyError, ValueError):
+        return None, None
+
+
+# The cost of one open headless editor with a level loaded. ESTIMATES, the same numbers as nc_lock.PER_EDITOR (ncli's editor slots), so
+# `hwdetect.py --editors` and `ncli lock slots` agree; measure one editor on the game's level and put the real ones in config.json.
+EDITOR_DEFAULTS = {
+    "maxEditors": "auto",      # a number caps it; "auto" = the machine decides (never above cap)
+    "cap": 6,
+    "threads": 4,              # logical processors per editor (shader compile, jobs)
+    "ramGb": 6.0,              # RAM per editor
+    "vramGb": 3.0,             # VRAM per editor
+    "reserveRamGb": 4.0,       # FREE RAM always left to the PC (the engine's own rule: never take the last 4 GB)
+    "reserveVramGb": 1.0,      # the owner's display
+}
+ALIASES = {"hardCap": "cap", "coresPerEditor": "threads", "ramPerEditorGb": "ramGb", "vramPerEditorGb": "vramGb"}
+
+
+def editors_cap(logical, free_ram, vram, cfg=None):
+    """How many headless editors fit now: min of the CPU, FREE RAM and VRAM shares, at least 1, at most `cap` / `maxEditors`.
+    Unknown free RAM or VRAM: never more than 2 (an unmeasured machine gets the careful answer). Returns (n, why dict)."""
+    c = dict(EDITOR_DEFAULTS)
+    c.update({ALIASES.get(k, k): v for k, v in (cfg or {}).items() if v is not None})
+    why = {}
+    why["cpu"] = max(1, int((logical or 1) // max(1, c["threads"])))
+    if free_ram is not None:
+        why["ram"] = max(1, int((free_ram - c["reserveRamGb"]) // max(0.5, c["ramGb"])))
+    if vram is not None:
+        why["vram"] = max(1, int((vram - c["reserveVramGb"]) // max(0.25, c["vramGb"])))
+    if free_ram is None or vram is None:
+        why["unknown"] = 2
+    cap = c["cap"] if str(c["maxEditors"]).lower() == "auto" else min(int(c["maxEditors"]), c["cap"])
+    why["cap"] = max(1, int(cap))
+    n = min(why.values())
+    return n, why
+
+
+def skill_parallel_config():
+    """config.json parallel.nucleon (the skill's key), else nucleon.perEditor (ncli's key); config/defaults.json last."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("config.json", os.path.join("config", "defaults.json")):
+        try:
+            cfg = json.load(open(os.path.join(here, name), encoding="utf-8"))
+            p = (cfg.get("parallel") or {}).get("nucleon") or (cfg.get("nucleon") or {}).get("perEditor")
+            if isinstance(p, dict):
+                return p
+        except (OSError, ValueError, AttributeError):
+            pass
+    return {}
+
+
 def detect():
     system = platform.system()
     gpus = []
@@ -125,7 +229,11 @@ def detect():
     gpus = real or gpus
     gpus.sort(key=lambda g: g[1] or 0, reverse=True)
     name, vram = (gpus[0] if gpus else ("", None))
-    return build(name, vram, system)
+    info = build(name, vram, system)
+    phys, logical = cpu_counts()
+    total, _ = ram_gb()
+    info.update(cpuCores=phys, cpuThreads=logical, ramGb=total)
+    return info
 
 
 def build(name, vram, system=""):
@@ -195,8 +303,17 @@ def main(argv=None):
     ap.add_argument("--refresh", action="store_true")
     ap.add_argument("--text", action="store_true")
     ap.add_argument("--gdd")
+    ap.add_argument("--editors", action="store_true", help="the number of headless Nucleon editors that may run at once, with the reason")
     a = ap.parse_args(argv)
     info = load(a.refresh, a.gdd)
+    if a.editors:
+        logical = info.get("cpuThreads") or os.cpu_count() or 1
+        total, free = ram_gb()
+        n, why = editors_cap(logical, free, info.get("vramGb"), skill_parallel_config())
+        out = {"maxEditors": n, "limits": why, "cpuThreads": logical, "ramFreeGb": free, "ramGb": total, "vramGb": info.get("vramGb"),
+               "note": "per-editor costs are estimates (config.json parallel.nucleon): tune them after the first parallel run"}
+        print("%d editors (%s)" % (n, ", ".join("%s %s" % kv for kv in why.items())) if a.text else json.dumps(out))
+        return 0
     print(text_line(info) if a.text else json.dumps(info))
     return 0
 

@@ -9,7 +9,7 @@ Recommended (free, unlimited, already wired):
 | Engine | the user's Q0 answer: Unity 6 URP · Nucleon · Unreal 5.8 · Godot 4 ([engines.md](engines.md)) | One engine per game, never re-picked by style |
 | Editor bridge | Unity CLI (`unity command gds_*`); Nucleon `scripts/ncli.py` (editor MCP via HTTP/stdio, batches, PNG to disk); Unreal MCP (5.8); Godot headless | Fast, JSON, few tokens ([unity-cli.md](unity-cli.md), [nucleon-loop.md](nucleon-loop.md), [unreal-loop.md](unreal-loop.md)) |
 | World | `GDS.World` spec (terrain / island / dungeon / cave / voxel) | Seeded, rebuildable ([world-gen.md](world-gen.md)) |
-| Deterministic layer | `Assets/_Game/Editor/GDS/*` ([gds-editor.md](gds-editor.md)) | Buildings from JSON, lint, lookdev, characters, VFX — no LLM eyeballing |
+| Deterministic layer | `Assets/Game/Editor/GDS/*` ([gds-editor.md](gds-editor.md)) | Buildings from JSON, lint, lookdev, characters, VFX — no LLM eyeballing |
 | Buildings / rooms | blueprint JSON → `GDS.LevelBuilder` (kit) / `GDS.PB` (ProBuilder shells) | One call per building; pivot-agnostic; door/window gaps without CSG |
 | Modular look | **One** family: Kenney zips **or** KayKit GitHub **or** Quaternius MegaKit Standard **or** Synty POLYGON Starter (Asset Store, Q21) | Same palette, snap |
 | Missing hero prop | `blender -b -P Tools/<asset>_build.py` with `scripts/blender/hero_kit.py` ([hero-procedural.md](hero-procedural.md)); organic only: Blender MCP Poly Pizza → Poly Haven → Sketchfab CC0 → gen3d tier (Q20) | Deterministic script, previews read against the reference, engine screenshot |

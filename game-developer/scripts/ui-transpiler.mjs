@@ -108,7 +108,7 @@ function main() {
 
   const htmlPath = path.resolve(args[0]);
   const cssPath = path.resolve(args[1]);
-  const outDir = path.resolve(args[2] || "./Assets/_Game/UI");
+  const outDir = path.resolve(args[2] || (fs.existsSync("./Assets/_Game") ? "./Assets/_Game/UI" : "./Assets/Game/UI"));   // pass the content root of .gds/project.json as the 3rd argument
   const screenName = args[3] || "HUD";
 
   if (!fs.existsSync(outDir)) {

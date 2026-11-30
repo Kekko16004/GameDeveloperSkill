@@ -93,6 +93,8 @@ def main():
     if a.reads:
         spec = m["phases"][a.reads]
         e = engines[0]
+        if spec.get("agent"):
+            print("AGENT: %s (subagent_type; references/specialists.md)" % spec["agent"])
         print("READ:")
         for f in spec.get("reads", []) + (spec["engineFiles"][e] if e in spec.get("engineFiles", {}) else (m["engine"].get(e, {}).get(spec.get("engineSections", "default"), m["engine"].get(e, {}).get("default", [])) if spec.get("engine", True) else [])):
             print(" -", f)

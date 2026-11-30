@@ -179,8 +179,8 @@ Se il modello viene prelevato pronto da Poly Pizza (`source: polypizza`), **è i
 |---|---|---|
 | 0. Wipe | (nessuno) | `execute_blender_code`: pulizia totale oggetti/mesh/materiali. |
 | 1. Fetch | (nessuno) | `search_polypizza_models` + `download_polypizza_model` (`normalize_size=true`, dimensioni Geometra). |
-| 2. Sanitize & Export | (nessuno) | Pivot a terra Y=0, rimozione luci/camere residue + `export_scene` in `art/exports/$ID.glb`. |
-| 3. Verifica | `screenshots/blender-$ID.png` | **1 singolo screenshot finale** del modello in viewport. |
+| 2. Sanitize & Export | (nessuno) | Pivot a terra Y=0, rimozione luci/camere residue + `export_scene` in `.gds/art/exports/$ID.glb`. |
+| 3. Verifica | `.gds/screenshots/blender-$ID.png` | **1 singolo screenshot finale** del modello in viewport. |
 
 Ripeti per max 3 asset del ledger nello stesso turno. Parent verifica unicamente lo screenshot finale `blender-$ID.png` per ciascun modello.
 

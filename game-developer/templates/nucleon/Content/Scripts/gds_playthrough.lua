@@ -18,7 +18,7 @@ if planFile then
   planFile:close()
   plan = chunk and chunk() or {}
 end
-local out = plan.out or "screenshots/playthrough"
+local out = plan.out or ".gds/screenshots/playthrough"
 local hold = plan.hold or 0.7
 local CX, CY = 640, 360
 

@@ -2,13 +2,13 @@
 
 Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP edits drift. The agent writes a **blueprint** (data), `GDS.LevelBuilder` assembles it (code). Pivot-agnostic: every piece is aligned by its measured bounds, so Kenney / KayKit / Quaternius / Synty all snap.
 
-## Flow (worker `level-build`)
+## Flow (worker `level-build`; Unity commands, Nucleon below)
 
-1. `GDS.KitCatalog.BuildJson(kitFolder)` → read `art/kit-catalog.json`. Pick files for roles `floor wall wallDoor wallWindow corner roof stair`. Check `suggestedModule` (Kenney castle/dungeon ≈ 1.0–4.0, KayKit ≈ 2–4). If `notes` says the kit is not metric → `SetImportScale` once.
-2. Write `art/blueprints/<name>.json` (schema below). One file per building / room / area.
-3. `return GDS.LevelBuilder.BuildFromFile("art/blueprints/<name>.json");` → read result: `pieces`, `missingRoles`, `warnings`.
+1. `GDS.KitCatalog.BuildJson(kitFolder)` → read `.gds/art/kit-catalog.json`. Pick files for roles `floor wall wallDoor wallWindow corner roof stair`. Check `suggestedModule` (Kenney castle/dungeon ≈ 1.0–4.0, KayKit ≈ 2–4). If `notes` says the kit is not metric → `SetImportScale` once.
+2. Write `.gds/art/blueprints/<name>.json` (schema below). One file per building / room / area.
+3. `return GDS.LevelBuilder.BuildFromFile(".gds/art/blueprints/<name>.json");` → read result: `pieces`, `missingRoles`, `warnings`.
 4. `GDS.SceneLint.RunJson(autoFix:true)` → then `RunJson()` must say `issues: 0` (includes `overlappingWalls: 0`, `overlappingFloors: 0`).
-5. Screenshot `screenshots/02x-build-<name>.png`. Gate quotes both JSONs.
+5. Screenshot `.gds/screenshots/02x-build-<name>.png`. Gate quotes both JSONs.
 
 ## Schema
 
@@ -19,7 +19,7 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
   "origin": { "x": 0, "y": 0, "z": 12 },
   "rotY": 0,
   "mode": "kit",
-  "kitRoot": "Assets/_Game/Art/Kits/kenney/kenney_castle-kit",
+  "kitRoot": "Assets/Game/Art/Kits/kenney/kenney_castle-kit",
   "module": 4.0,
   "wallHeight": 3.0,
   "wallThickness": 0.2,
@@ -39,8 +39,8 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
   ],
   "roof": "kit",
   "corners": true,
-  "material": "Assets/_Game/Art/Materials/Mat_Palette_2.mat",
-  "prefabOut": "Assets/_Game/Prefabs/Buildings/House_A.prefab",
+  "material": "Assets/Game/Art/Materials/Mat_Palette_2.mat",
+  "prefabOut": "Assets/Game/Prefabs/Buildings/House_A.prefab",
   "props": [
     { "file": "table.fbx", "name": "prop_table", "x": 6, "y": 0, "z": 4, "rotY": 90, "snap": true, "collider": "box" },
     { "file": "chair.fbx", "x": 5.2, "z": 4, "rotY": 90 },
@@ -63,7 +63,7 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
 - `origin` = building corner (min X, min Z). Cells grow +X / +Z. `rotY` rotates the finished building.
 - `openings.side`: `S` (z=origin), `N`, `W` (x=origin), `E`. `index` = cell along that side. `type`: `door | window | none` (gap).
 - `roof`: `kit` (roof role per cell; falls back to floor tiles) | `flat` | `none` | `gable` (probuilder mode).
-- `props.file`: file name or path; searched under `Assets/_Game/Art` (kits **and** `art/exports` imports). `snap` raycasts to the surface below (tables inside rooms land on the floor tile, not the slab). Coordinates are relative to `origin`.
+- `props.file`: file name or path; searched under `Assets/Game/Art` (kits **and** `.gds/art/exports` imports). `snap` raycasts to the surface below (tables inside rooms land on the floor tile, not the slab). Coordinates are relative to `origin`.
 - `scatter`: seeded, min distance, keeps `avoidRadius` around the origin free, raycasts each instance to the ground — nothing floats.
 - `prefabOut`: optional, saves the assembled building as a prefab.
 - `wallOwner`: `auto` (default) | `self` | `neighbour` | `off` — who builds a wall line / slab shared with another blueprint (see below). `off` = legacy, builds everything (lint will flag duplicates).
@@ -93,10 +93,21 @@ Result JSON: `{ status, pieces, props, scattered, boundsX/Y/Z, missingRoles[], w
 | Interiors, dungeons, corridors, collision shells | `mode: probuilder` (`GDS.PB.Room`) + kit props | exact gaps, palette materials, fast |
 | Whole settlement | `GDS.Village` ([village.md](village.md)) | roads, lots, facing, terrain, fences, scatter |
 
+## Nucleon (default engine): spec per sublevel, workers in parallel
+
+The blueprint is the Nucleon spec ([nucleon/spec.md](nucleon/spec.md) §4: rooms, kit roles, pieces, scatter, `instances`, lights in candela, cameras, post volumes, player start); `ncli cycle` builds, lints and shoots it in one call. Worker: `gd-level-designer` ([specialists.md](specialists.md)).
+
+1. **One area = one sublevel = one worker.** task-decomposition writes `lvl:Content/Levels/<Game>/<Area>.nclevel` and `agent:gd-level-designer` in the task's Note; the parent runs up to N of them at once (N = `hwdetect.py --editors`), never two on the same `lvl:`. Each worker: its own editor and `--pref-dir`, its sublevel made current, `levels save` of that sublevel only ([nucleon/core.md](nucleon/core.md) §11). Lint and evidence files carry the level name (`.gds/lint/scene-lint-<level>.json`).
+2. **world-assembly** (one task, after the first areas): the persistent level lists the sublevels (`levels add`, `levels set` streaming `volume` with Level Streaming Volumes, or `distance` for small areas, `always` for the hub), holds the sun, sky, post, weather and game mode, and gets an integration play-test that walks from one area into the next.
+3. **Interiors**: Room Shapes (`room_create` size or points, `room_cut_opening` door / window with `portal: true` = an Occlusion Portal across the hole, `room_extrude`, `room set_material`, `room export` to a static mesh when it is final) or kit rooms; `interiors` for big ones that stream.
+4. **Occlusion** (dense towns, interiors): `occlusion create_from_selection` (`kind` occluder inside big solid models, room inside the walls, portal across each door), `occlusion check`. They act only while the engine's software occlusion runs (off by default in the builds checked: the gate says so and the perf gate measures with and without); `build` job `visibility` bakes precomputed visibility for a finished level.
+5. **Render layers** for things that must exist in the editor and not in a camera (markers, blockers, a minimap layer): `render_layers set_entity`, cameras get a mask; `hiddenInGame` render flag for pure editor markers.
+6. Counts for the gate: `stats_get` / `object_stats {action: level, sort: draws}`; the Performance Advisor (`perf_check run`) lists the waste before the QA perf gate does.
+
 ## ProBuilder helpers (when the GDD wants rooms rather than kit walls)
 
 ```
-GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,E:0:window", "Assets/_Game/Art/Materials/Mat_Palette_1.mat", "Hall")
+GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,E:0:window", "Assets/Game/Art/Materials/Mat_Palette_1.mat", "Hall")
 GDS.PB.Tower(new Vector3(20,0,0), 3f, 9f, 8, matPath)
 GDS.PB.Stairs(new Vector3(4,0,0), 2f, 3f, 4f, 10, 90f, matPath)
 GDS.PB.Arch(new Vector3(6,0,0), 1.2f, 2.4f, 0.4f, 0f, matPath)
@@ -110,4 +121,4 @@ Doors are made by splitting the wall into legs + lintel (no CSG, no face indices
 - Never hand-place a wall via `manage_gameobject` after this exists. Edit the JSON, rebuild (same `name` replaces the old building).
 - A blueprint with `cellsX*cellsZ*floors > 200` is a level, not a building: split.
 - **Spend frames only where the player can go.** Foliage, grass and detail props in unreachable areas (behind the boundary, on cliffs, past the fence) are forbidden; far and unreachable areas are cheap silhouettes (a few big low-poly masses or impostors, no wind, no per-leaf detail). Reason: a real playthrough showed a level whose cost went to grass nobody could walk on. Every level-build gate reports `instances` (scatter + props), draw calls from the engine stats, and one line justifying anything out of reach that is still drawn ([gates.md](gates.md) item 26).
-- Store every blueprint in `art/blueprints/`. That folder **is** the level's memory for `/resumegame`.
+- Store every blueprint in `.gds/art/blueprints/`. That folder **is** the level's memory for `/resumegame`.

@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$dir = Join-Path $ProjectPath "screenshots"
+$dir = Join-Path (Join-Path $ProjectPath ".gds") "screenshots"   # the skill's working folder (gds_paths.py); old projects keep their root screenshots/ for reading
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $index = Join-Path $dir "000-index.md"
 if (-not (Test-Path -LiteralPath $index)) {

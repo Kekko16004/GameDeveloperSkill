@@ -198,7 +198,7 @@ class Tasks(unittest.TestCase):
         self.assertEqual(code, 0)
         path = out.strip().splitlines()[-1]
         self.assertRegex(os.path.basename(path), r"^SESSION-\d{4}-\d{2}-\d{2}-\d{4}(-\d+)?\.md$")
-        self.assertEqual(os.path.dirname(os.path.abspath(path)), os.path.join(os.path.abspath(self.root), "docs", "progress"))
+        self.assertEqual(os.path.dirname(os.path.abspath(path)), os.path.join(os.path.abspath(self.root), ".gds", "progress"))   # new files go under .gds/
         with open(path, encoding="utf-8") as f:
             md = f.read()
         for needle in ("## In breve", "## Fatto", "✓ **TASK-001**", "(7 min)", "## In corso", "◐ **TASK-002**",

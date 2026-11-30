@@ -20,12 +20,12 @@ Never build a room by chaining `create_shape` + `delete_faces` + `extrude_faces`
 
 ```
 // 12 x 8 m hall, 3 m high, door on south segment 1, window north segment 0, stone palette
-return GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,N:0:window", "Assets/_Game/Art/Materials/Mat_Palette_1.mat", "Hall");
+return GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,N:0:window", "Assets/Game/Art/Materials/Mat_Palette_1.mat", "Hall");
 
 // two-floor keep with gable roof (blueprint)
 { "name":"Keep","mode":"probuilder","origin":{"x":20,"y":0,"z":0},"cellsX":3,"cellsZ":2,"floors":2,
   "openings":[{"side":"S","index":1,"type":"door"},{"side":"E","index":0,"floor":1,"type":"window"}],
-  "roof":"gable","material":"Assets/_Game/Art/Materials/Mat_Palette_2.mat" }
+  "roof":"gable","material":"Assets/Game/Art/Materials/Mat_Palette_2.mat" }
 
 // round tower, stairs, arch
 GDS.PB.Tower(new Vector3(30,0,0), 3f, 9f, 8, mat);

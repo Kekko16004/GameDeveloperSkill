@@ -173,6 +173,17 @@ export async function after(ctx) {
     ctx.footer.push(`${ctx.c.dim("Unity CLI")}  ${isWin ? "$env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex" : "curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh | bash"}`);
   }
   if (ctx.hosts.includes("claude")) await installTasksGuard(ctx);
+  // Nucleon tool reference: regenerated from the engine's MCP.md / CLI.md / registrations after every install and update, so it follows the
+  // engine without anybody editing it (scripts/nc_sync.py; `ncli sync` does the same, `--check` says whether it is stale). No engine checkout
+  // on this PC: the reference that shipped is kept. Never fatal.
+  await ui.task(it ? "riferimento tool Nucleon" : "Nucleon tool reference", async () => {
+    const script = path.join(CANON, "game-developer", "scripts", "nc_sync.py");
+    if (ctx.DRY || !ctx.exists(script)) return {};
+    const r = await run(ctx.vars.python || "python", [script, "--quiet"], { timeout: 120000 });
+    if (r.code === 0) return { note: it ? "rigenerato dal motore" : "regenerated from the engine" };
+    if (r.code === 3) return { note: it ? "nessun checkout di Nucleon: resta quello fornito" : "no Nucleon checkout here: the shipped one is kept" };
+    return { state: "warn", note: (r.out || "").trim().split("\n").pop().slice(0, 120) || `exit ${r.code}` };
+  });
   if (isWin) {
     await ui.task("doctor.ps1", async () => {
       if (ctx.DRY) return {};

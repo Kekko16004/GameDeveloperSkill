@@ -1,6 +1,6 @@
 # Memoria su disco e ripresa
 
-La run è **sempre continua**: il parent incatena i worker (subagent) senza fermarsi e senza cambi chat; il contesto del parent resta piccolo perché legge solo gate e JSON, mai i transcript dei worker. Memoria su disco: `GAME_CONTEXT.md`, `GAME_TASKS.md`, **`DECISIONI.md`** (decisioni del proprietario), `docs/progress/*.md` (avanzamento dei worker), `art/blueprints/PLAN.md` + `*.json` (il livello), `art/kit-catalog.json` (misure kit), `docs/lint/*.json` (stato scena), `docs/gates/*.md` (cosa e PASS), `docs/tests/feel-baseline.json` (feel del verbo core).
+La run è **sempre continua**: il parent incatena i worker (subagent) senza fermarsi e senza cambi chat; il contesto del parent resta piccolo perché legge solo gate e JSON, mai i transcript dei worker. Memoria su disco: `GAME_CONTEXT.md`, `GAME_TASKS.md`, **`DECISIONI.md`** (decisioni del proprietario), `.gds/progress/*.md` (avanzamento dei worker), `.gds/art/blueprints/PLAN.md` + `*.json` (il livello), `.gds/art/kit-catalog.json` (misure kit), `.gds/lint/*.json` (stato scena), `.gds/gates/*.md` (cosa e PASS), `.gds/tests/feel-baseline.json` (feel del verbo core).
 
 ## DECISIONI.md (sempre)
 
@@ -14,7 +14,7 @@ Su Buffet Panic! decisioni già prese (lingue, stile, Steam Deck, quote) sono st
 
 ## Avanzamento dei worker
 
-Ogni worker tiene `docs/progress/<PHASE>-<TASK>.md` ([template](../templates/progress-checkpoint.md)) aggiornato dopo ogni passo. Se un worker muore (rate limit, chat chiusa), si rilancia con lo stesso prompt + `RIPRENDI da PROGRESS`: legge il file per primo e continua dal "Prossimo passo".
+Ogni worker tiene `.gds/progress/<PHASE>-<TASK>.md` ([template](../templates/progress-checkpoint.md)) aggiornato dopo ogni passo. Se un worker muore (rate limit, chat chiusa), si rilancia con lo stesso prompt + `RIPRENDI da PROGRESS`: legge il file per primo e continua dal "Prossimo passo".
 
 ## Contesto del parent
 
@@ -24,4 +24,4 @@ Ogni worker tiene `docs/progress/<PHASE>-<TASK>.md` ([template](../templates/pro
 
 ## `/resumegame` (solo dopo un crollo: rate limit, client chiuso, PC riavviato)
 
-Leggi **per primo il riassunto di sessione più recente** `docs/progress/SESSION-*.md` (scritto da `tasks.py summary`: fatto, in corso, bloccato, cosa serviva al proprietario), poi `DECISIONI.md` (+ i file di launch se esistono), `GAME_CONTEXT.md`, `GAME_TASKS.md` (con `tasks.py verify`: uno Stato cambiato a mano si sistema prima di ripartire), `docs/gates/` (solo i nomi + status), `docs/progress/` dei task `[/]` e, se la fase e art, `art/blueprints/PLAN.md` + `art/kit-catalog.json` (solo `suggestedModule`/`notes`). Se ci sono ondate nuove del focus group (`launch/fg/waves/*-sintesi.md` più recente dell'ultimo `docs/gates/plan-wNN.md`), scrivi il piano dei gate con le sole proposte approvate e mostra le altre al proprietario in una riga ciascuna ([launch-link.md](launch-link.md) §5). Se `docs/design-review/` è più vecchia dell'ultimo gate, il primo worker è la design review. Poi riprendi lo scheduler a ondate da lì e vai avanti fino alla slice. Non rifare GDD.
+Leggi **per primo il riassunto di sessione più recente** `.gds/progress/SESSION-*.md` (scritto da `tasks.py summary`: fatto, in corso, bloccato, cosa serviva al proprietario), poi `DECISIONI.md` (+ i file di launch se esistono), `GAME_CONTEXT.md`, `GAME_TASKS.md` (con `tasks.py verify`: uno Stato cambiato a mano si sistema prima di ripartire), `.gds/gates/` (solo i nomi + status), `.gds/progress/` dei task `[/]` e, se la fase e art, `.gds/art/blueprints/PLAN.md` + `.gds/art/kit-catalog.json` (solo `suggestedModule`/`notes`). Se ci sono ondate nuove del focus group (`launch/fg/waves/*-sintesi.md` più recente dell'ultimo `.gds/gates/plan-wNN.md`), scrivi il piano dei gate con le sole proposte approvate e mostra le altre al proprietario in una riga ciascuna ([launch-link.md](launch-link.md) §5). Se `.gds/design-review/` è più vecchia dell'ultimo gate, il primo worker è la design review. Poi riprendi lo scheduler a ondate da lì e vai avanti fino alla slice. Non rifare GDD.

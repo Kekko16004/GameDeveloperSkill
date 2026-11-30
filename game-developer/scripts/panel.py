@@ -30,11 +30,15 @@ from urllib.request import urlopen
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "templates", "panel", "index.html")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gds_paths as gp  # noqa: E402  (.gds/ working folder; old root folders are still read)
+
 HEARTBEAT = os.path.join(".gds", "panel-listening")
 QUEUE = os.path.join(".gds", "panel-commands.jsonl")
 RUNNING = os.path.join(".gds", "panel.json")   # {pid, port, url}: written by the server, read by --ensure
 STALE_SECONDS = 120
-MEDIA_ROOTS = ("screenshots", "captures", os.path.join("docs", "screens"))
+MEDIA_ROOTS = (os.path.join(".gds", "screenshots"), os.path.join(".gds", "captures"), os.path.join(".gds", "screens"),
+               "screenshots", "captures", os.path.join("docs", "screens"))   # .gds first, then the folders of old projects
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 LAUNCH_PAGES = ("STATUS.html", "REPORT.html")
 LAUNCH_SKILL = "game-launch-strategist"
@@ -176,7 +180,7 @@ def task_of_stem(stem, task_ids):
 def progress_files(project, ids):
     """task id -> docs/progress files; a file belongs to the longest id its name starts with or contains."""
     out, lookup = {}, {i.lower(): i for i in ids}
-    for name, path in listing(os.path.join(project, "docs", "progress")):
+    for name, path in gp.listing(project, "progress"):
         i = task_of_stem(os.path.splitext(name)[0], lookup)
         if i:
             out.setdefault(i, []).append(path)
@@ -184,7 +188,7 @@ def progress_files(project, ids):
 
 
 def tasks(project):
-    rows = parse_rows(read(os.path.join(project, "GAME_TASKS.md")))
+    rows = parse_rows(read(gp.read_path(project, "GAME_TASKS.md")))
     ids = {r["id"] for r in rows}
     states = {r["id"]: state_of(r["status"]) for r in rows}
     progress = progress_files(project, ids)
@@ -192,7 +196,7 @@ def tasks(project):
         r["state"] = states[r["id"]]
         files = sorted(progress.get(r["id"], []), key=mtime)
         r["progress"] = files[-1] if files else None
-        ev = [os.path.join(project, *m.split("/")) for m in re.findall(r"docs/[\w./-]+\.\w+", r["evidence"])]
+        ev = [gp.read_path(project, m) for m in re.findall(r"(?:\.gds|docs)/[\w./-]+\.\w+", r["evidence"])]
         times = [mtime(p) for p in ev + files]
         r["fileTime"] = max(times) if times else 0
         tokens = [t.replace("TASK-", "") for t in re.split(r"[,;\s]+", r["deps"])]
@@ -268,7 +272,7 @@ def risks_of(text):
 
 def gates(project):
     out = []
-    for name, path in listing(os.path.join(project, "docs", "gates")):
+    for name, path in gp.listing(project, "gates"):
         if not name.endswith(".md"):
             continue
         text = read(path)
@@ -387,7 +391,7 @@ def decisions(project):
 def engine_gaps(project):
     out = []
     for folder in ("progress", "gates"):
-        for name, path in listing(os.path.join(project, "docs", folder)):
+        for name, path in gp.listing(project, folder):
             for m in re.finditer(r"engine_issues:\s*(.+)", read(path)):
                 value = m.group(1).strip().strip("`")
                 if value and value.lower() not in ("[]", "none", "nessuno", "-") and "engine_issues" not in value:
@@ -437,7 +441,8 @@ def inside(path, real_root):
 
 
 def kind_of(name):
-    low = name.lower().split("/", 1)[-1]  # the root folder ("screenshots") says nothing about the image
+    low = name.lower()
+    low = (low[5:] if low.startswith(".gds/") else low).split("/", 1)[-1]  # the root folder ("screenshots") says nothing about the image
     for label, pattern in TYPES:
         if re.search(r"(^|[-_/.\d])(" + pattern + r")", low):
             return label
@@ -448,7 +453,7 @@ def media(project, task_ids):
     files = media_index(project)
     # Progress notes that belong to a task, newest first: an image prefix goes to the newest note that names it.
     docs, lookup = [], {i.lower(): i for i in task_ids}
-    for n, p in listing(os.path.join(project, "docs", "progress")):
+    for n, p in gp.listing(project, "progress"):
         task = task_of_stem(os.path.splitext(n)[0], lookup) if n.endswith(".md") else None
         if task:
             docs.append((read(p), mtime(p), task))
@@ -505,26 +510,48 @@ def target_fps(project):
 def performance(project):
     points = []
     for folder in ("gates", "progress"):
-        for name, path in listing(os.path.join(project, "docs", folder)):
+        for name, path in gp.listing(project, folder):
             if not name.endswith(".md"):
                 continue
             text = read(path)
             for m in re.finditer(r"GPU\s*([\d.]+)\s*ms\s*[/,]?\s*CPU\s*([\d.]+)\s*ms", text):
                 build = re.search(r"build\s+`?([0-9a-f]{7,40})`?[^.\n]{0,20}$", text[max(0, m.start() - 60):m.start()])
+                end = text.find("\n", m.start())
+                head = text[text.rfind("\n", 0, m.start()) + 1:end if end >= 0 else len(text)]   # the whole line of the match
+                fps = re.search(r"FPS\s*([\d.]+)", head)
+                p95 = re.search(r"p95\s*([\d.]+)", head)
+                p99 = re.search(r"p99\s*([\d.]+)", head)
+                culprit = re.search(r'culprit\s*"([^"]{1,120})"', head)
                 points.append({"gpu": float(m.group(1)), "cpu": float(m.group(2)), "build": build.group(1) if build else "",
-                               "source": "docs/%s/%s" % (folder, name), "t": mtime(path), "text": text})
-    docs = os.path.join(project, "docs")
-    for folder, _, names in os.walk(docs):
+                               "source": gp.display(project, path), "t": mtime(path), "text": text,
+                               "vsyncOff": "vsync off" in head.lower(),
+                               "fps":float(fps.group(1)) if fps else None, "p95": float(p95.group(1)) if p95 else None,
+                               "p99": float(p99.group(1)) if p99 else None, "culprit": culprit.group(1) if culprit else ""})
+    roots = [os.path.join(project, ".gds", d) for d in ("perf", "bench", "gates", "progress")] + [os.path.join(project, "docs")]
+    for folder, _, names in (w for r in roots for w in os.walk(r)):
         for n in names:
             if n.endswith(".json") and re.search(r"bench|perf", n, re.I):
                 p = os.path.join(folder, n)
                 try:
                     data = json.loads(read(p))
-                    gpu, cpu = data["gpu_ms"]["p50"], data["cpu_ms"]["p50"]
-                except (ValueError, KeyError, TypeError):
+                    split = data.get("split_ms") if isinstance(data.get("split_ms"), dict) else None
+                    if split is not None:   # `ncli perf-gate --out` (nc_gate.py): means, not medians
+                        gpu, cpu = split["gpu_mean"], split["cpu_frame_mean"]
+                        tops = data.get("top_zones") or []
+                        if tops and isinstance(tops[0], dict) and not data.get("culprit"):
+                            data["culprit"] = "%s %s ms" % (tops[0].get("name"), tops[0].get("ms"))
+                    else:
+                        gpu, cpu = data["gpu_ms"]["p50"], data["cpu_ms"]["p50"]
+                    if gpu is None or cpu is None:
+                        continue
+                except (ValueError, KeyError, TypeError, IndexError):
                     continue
+                frame = data.get("frame_ms") if isinstance(data.get("frame_ms"), dict) else {}
                 points.append({"gpu": float(gpu), "cpu": float(cpu), "build": data.get("build", ""), "t": mtime(p), "text": "",
-                               "source": os.path.relpath(p, project).replace(os.sep, "/"), "vsyncOff": data.get("vsync") == "off"})
+                               "source": os.path.relpath(p, project).replace(os.sep, "/"), "vsyncOff": data.get("vsync") == "off",
+                               # the profiler gate record (references/nucleon/perf.md): FPS, tails and the top culprit when present
+                               "fps": data.get("fps_mean"), "p95": frame.get("p95"), "p99": frame.get("p99"),
+                               "culprit": str(data.get("culprit") or "")[:120], "bound": str(data.get("bound") or "")})
     points.sort(key=lambda x: x["t"])  # stable: file order inside one document
     seen, unique = set(), []
     for p in points:
@@ -542,7 +569,7 @@ def performance(project):
         out["source"] = last["source"]
         refresh = [1000.0 / hz for hz in (30, 60, 75, 90, 120, 144, 165, 240)]
         out["maybeVsync"] = not last.get("vsyncOff") and any(abs(last["cpu"] - r) < 0.25 for r in refresh)
-        out["points"] = [{k: p[k] for k in ("gpu", "cpu", "build")} for p in unique[-12:]]
+        out["points"] = [{k: p.get(k) for k in ("gpu", "cpu", "build", "fps", "p95", "p99", "culprit")} for p in unique[-12:]]
     return out
 
 
@@ -564,7 +591,7 @@ def lint_family(name, data):
 def lint_alerts(project):
     """Newest lint/audit JSON of each scene and root in docs/lint that still reports issues, or a JSON with status FAIL."""
     newest = {}
-    for name, path in listing(os.path.join(project, "docs", "lint")):
+    for name, path in gp.listing(project, "lint"):
         if not name.endswith(".json"):
             continue
         try:
@@ -603,12 +630,13 @@ def watched_files(project, media_items):
     """(relative path, area, mtime) of the files the panel reads: gates, progress, lint, registry, images."""
     found = []
     for folder in ("gates", "progress", "lint"):
-        for n, p in listing(os.path.join(project, "docs", folder)):
-            found.append(("docs/%s/%s" % (folder, n), folder, mtime(p)))
+        for n, p in gp.listing(project, folder):
+            found.append((gp.display(project, p), folder, mtime(p)))
     for n in ("GAME_TASKS.md", "DECISIONI.md", "GDD.md"):
-        t = mtime(os.path.join(project, n))
+        path = gp.read_path(project, n)
+        t = mtime(path)
         if t:
-            found.append((n, "registry", t))
+            found.append((gp.display(project, path), "registry", t))
     found.extend((i["p"], "media", i["t"]) for i in media_items)
     return found
 
@@ -788,14 +816,14 @@ def final_game(project, task_rows, dec_rows):
     groups = [{"theme": t, "items": ds} for t, ds in groups if len(ds) > 1]
     grouped = {id(d) for g in groups for d in g["items"]}
     rest = [d for d in later if id(d) not in grouped and not (decision_key(d["text"]) in keys)]
-    ctx_text = read(os.path.join(project, "GAME_CONTEXT.md"))
+    ctx_text = read(gp.read_path(project, "GAME_CONTEXT.md"))
     designs = []
-    for name, path in listing(os.path.join(project, "docs", "design")):
+    for name, path in gp.listing(project, "design"):
         if name.endswith(".md"):
             lines = [l.strip() for l in read(path).splitlines() if l.strip()]
             head = next((l[2:].strip() for l in lines if l.startswith("# ")), name)
             first = next((l for l in lines if not l.startswith("#")), "")
-            designs.append({"file": "docs/design/" + name, "title": clip(head, 140), "first": clip(first, 260), "time": when(mtime(path))})
+            designs.append({"file": gp.display(project, path), "title": clip(head, 140), "first": clip(first, 260), "time": when(mtime(path))})
     open_rows = [{"id": r["id"], "title": r["title"], "track": r["track"], "state": r["state"]} for r in task_rows if r["state"] != "done"]
     return {"gdd": gdd, "locked": locked, "later": len(later), "linked": linked, "groups": groups, "rest": rest,
             "context": md_outline(ctx_text, 12) if ctx_text else None, "designs": designs, "openTasks": open_rows}
@@ -820,12 +848,15 @@ def signature(project):
         except OSError:
             pass
 
-    for n in SIG_FILES + (QUEUE, QUESTIONS, JOURNAL, os.path.join(".gds", "tasks-stamp.json")):
+    for n in SIG_FILES:
+        add(gp.read_path(project, n))
+    for n in (QUEUE, QUESTIONS, JOURNAL, os.path.join(".gds", "tasks-stamp.json")):
         add(os.path.join(project, n))
     gd = git_dir(project)
     if gd:
         add(os.path.join(gd, "logs", "HEAD"))
-    for root in ("docs", "launch") + MEDIA_ROOTS[:2]:
+    work = [os.path.join(".gds", d) for d in ("gates", "progress", "lint", "design", "design-review", "perf", "screens", "screenshots", "captures")]
+    for root in ["docs", "launch", "screenshots", "captures"] + work:
         stack = [os.path.join(project, root)]
         while stack:
             try:
@@ -848,8 +879,9 @@ def signature(project):
 
 # ---------------------------------------------------------------- source files (read only, allow-list)
 
-SOURCE_TOP = ("GDD.md", "DECISIONI.md", "GAME_CONTEXT.md", "GAME_TASKS.md")
-SOURCE_DIRS = {"docs/gates": (".md",), "docs/progress": (".md",), "docs/design": (".md",), "docs/lint": (".json",)}
+SOURCE_TOP = ("GDD.md", "DECISIONI.md", "GAME_CONTEXT.md", "GAME_TASKS.md", ".gds/GAME_CONTEXT.md", ".gds/GAME_TASKS.md")
+SOURCE_DIRS = {"docs/gates": (".md",), "docs/progress": (".md",), "docs/design": (".md",), "docs/lint": (".json",),
+               ".gds/gates": (".md",), ".gds/progress": (".md",), ".gds/design": (".md",), ".gds/lint": (".json",)}
 
 
 def source_path(project, rel):
@@ -857,7 +889,7 @@ def source_path(project, rel):
     if not isinstance(rel, str) or "\\" in rel or rel.startswith("/") or ".." in rel.split("/"):
         return None
     folder, _, name = rel.rpartition("/")
-    if not ((not folder and name in SOURCE_TOP) or (folder in SOURCE_DIRS and name.lower().endswith(SOURCE_DIRS[folder]))):
+    if not ((rel in SOURCE_TOP) or (folder in SOURCE_DIRS and name.lower().endswith(SOURCE_DIRS[folder]))):
         return None
     path = os.path.join(project, *rel.split("/"))
     real = os.path.realpath(project)
@@ -1021,7 +1053,7 @@ def timeline_bars(project, rows, now=None, hours=24):
             if any(r["id"] == tid and state_of(r["status"]) == "active" for r in rows):
                 bars.append({"id": tid, "a": a, "b": None, "end": "running"})
     else:
-        reg = mtime(os.path.join(project, "GAME_TASKS.md"))
+        reg = mtime(gp.read_path(project, "GAME_TASKS.md"))
         if reg and day(reg) == day(now):
             source = "registry"
             base = midnight(now)
@@ -1253,7 +1285,7 @@ def build_state(project):
     t = tasks(project)
     m = media(project, set(t["ids"]))
     files = watched_files(project, m["items"])
-    recent = [(f[2], os.path.basename(f[0])) for f in files if f[1] in ("progress", "gates") or f[0] == "GAME_TASKS.md"]
+    recent = [(f[2], os.path.basename(f[0])) for f in files if f[1] in ("progress", "gates") or f[0].endswith("GAME_TASKS.md")]
     recent.extend((i["t"], i["name"]) for i in m["items"][:1])
     last = max(recent, default=(0, ""))
     g = gates(project)
@@ -1263,7 +1295,7 @@ def build_state(project):
                "blocked": len(t["blocked"]), "needs": len(t["needs"]), "built": len(t["built"]), "open": t["open"],
                "gates": len(g), "verdicts": verdicts, "superseded": sum(1 for x in g if x["supersededBy"])}
     dec = decision_rows(project)
-    rows = parse_rows(read(os.path.join(project, "GAME_TASKS.md")))
+    rows = parse_rows(read(gp.read_path(project, "GAME_TASKS.md")))
     gd = git_dir(project)
     log = git_log(gd) if gd else []
     return {"project": os.path.basename(os.path.abspath(project)), "tasks": t, "gates": g, "decisions": [d["text"] for d in dec],

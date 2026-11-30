@@ -5,7 +5,8 @@
   "references/workers.md",
   "references/pipeline.md",
   "references/engines.md",
-  "command/game.md"
+  "command/game.md",
+  "references/specialists.md"
  ],
  "prompt": [
   "references/workers.md#Contesto minimo",
@@ -112,7 +113,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/spec.md"
     ]
-   }
+   },
+   "agent": "gd-level-designer"
   },
   "kit-fetch": {
    "prompt": [
@@ -145,7 +147,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/spec.md"
     ]
-   }
+   },
+   "agent": "gd-level-designer"
   },
   "building-gen": {
    "engine": false,
@@ -177,6 +180,25 @@
     "nucleon": [
      "references/nucleon/bridge-extra.md"
     ]
+   },
+   "agent": "gd-level-designer"
+  },
+  "world-assembly": {
+   "agent": "gd-level-designer",
+   "prompt": [
+    "references/workers.md#PHASE world-assembly"
+   ],
+   "reads": [
+    "references/level-builder.md#Nucleon",
+    "references/scene-lint.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/gameplay-extra.md",
+     "references/nucleon/perf.md"
+    ]
    }
   },
   "village": {
@@ -193,7 +215,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/spec.md"
     ]
-   }
+   },
+   "agent": "gd-level-designer"
   },
   "hero-asset": {
    "prompt": [
@@ -243,7 +266,8 @@
     "nucleon": [
      "references/nucleon/bridge-extra.md"
     ]
-   }
+   },
+   "agent": "gd-lookdev-lighting"
   },
   "art-review": {
    "engine": false,
@@ -274,7 +298,8 @@
     "nucleon": [
      "references/nucleon/first-person.md"
     ]
-   }
+   },
+   "agent": "gd-character-artist"
   },
   "systems": {
    "prompt": [
@@ -293,7 +318,8 @@
      "references/nucleon/first-person.md",
      "references/nucleon/gameplay-extra.md"
     ]
-   }
+   },
+   "agent": "gd-gameplay-programmer"
   },
   "feel-baseline": {
    "prompt": [
@@ -309,7 +335,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/tests.md"
     ]
-   }
+   },
+   "agent": "gd-gameplay-programmer"
   },
   "baseline-item": {
    "prompt": [
@@ -340,7 +367,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/ui.md"
     ]
-   }
+   },
+   "agent": "gd-game-ui"
   },
   "ui-hud": {
    "prompt": [
@@ -356,7 +384,8 @@
      "references/nucleon/bridge.md",
      "references/nucleon/ui.md"
     ]
-   }
+   },
+   "agent": "gd-game-ui"
   },
   "juice": {
    "prompt": [
@@ -386,20 +415,23 @@
    ],
    "reads": [
     "references/playtest.md",
-    "references/scene-lint.md"
+    "references/scene-lint.md",
+    "references/optimization.md"
    ],
    "engineFiles": {
     "nucleon": [
      "references/nucleon/core.md",
      "references/nucleon/bridge.md",
-     "references/nucleon/tests.md"
+     "references/nucleon/tests.md",
+     "references/nucleon/perf.md"
     ]
    },
    "engineOptional": {
     "nucleon": [
      "references/nucleon/first-person.md"
     ]
-   }
+   },
+   "agent": "gd-qa-performance"
   },
   "slice": {
    "engine": false,
@@ -422,7 +454,11 @@
     "references/workers.md#PHASE iterate-gate"
    ],
    "reads": [
-    "references/launch-link.md",
+    "references/launch-link.md#3. Chi possiede",
+    "references/launch-link.md#4. Decisioni del proprietario",
+    "references/launch-link.md#6.4 Dati di test reale",
+    "references/launch-link.md#7. Header dei gate",
+    "references/launch-link.md#8. Il giro di regressione",
     "references/design-review.md",
     "templates/gate.md",
     "references/playtest.md",
@@ -432,12 +468,12 @@
     "nucleon": [
      "references/nucleon/core.md",
      "references/nucleon/bridge.md",
-     "references/nucleon/tests.md",
-     "references/nucleon/perf.md"
+     "references/nucleon/tests.md"
     ]
    },
    "engineOptional": {
     "nucleon": [
+     "references/nucleon/perf.md",
      "references/nucleon/first-person.md",
      "references/nucleon/gameplay-extra.md",
      "references/nucleon/bridge-extra.md"

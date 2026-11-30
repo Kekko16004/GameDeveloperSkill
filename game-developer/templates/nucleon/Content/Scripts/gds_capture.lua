@@ -12,7 +12,7 @@ local chunk = load(f:read("a"), "gds-capture", "t", {})
 f:close()
 if not chunk then print("GDS-CAPTURE DONE shots=0 failed=1 error=parse") return end
 local plan = chunk()
-local out = plan.out or "captures"
+local out = plan.out or ".gds/captures"
 
 local function frameTime() local dt = GetFrameTime() return dt > 0 and dt or 1 / 30 end
 local function waitSeconds(s) local e = 0 while e < s do Wait(0) e = e + frameTime() end end

@@ -7,7 +7,7 @@ Run inside the Unreal Editor (Python Editor Script Plugin enabled), through the 
     gds_ue.lookdev("realistic-overcast")      # sun + sky atmosphere + sky light + clouds + height fog + post volume
     gds_ue.lint(autofix=True)                 # buried / floating static meshes, snapped by line trace
     gds_ue.shot("Saved/Screenshots/gds/035-lookdev.png")
-    gds_ue.import_folder("D:/Fab/Library/rock_cliff", "/Game/_Game/Megascans/rock_cliff")
+    gds_ue.import_folder("D:/Fab/Library/rock_cliff", "/Game/Game/Megascans/rock_cliff")
     gds_ue.heightmap("C:/proj/art/world/overworld_height.png", seed=42)   # 16-bit PNG for Landscape > Import
 
 Status: written against the documented UE 5.x Python API; NOT yet run on a 5.8 editor on this machine
@@ -156,8 +156,23 @@ def shot(path, width=1920, height=1080):
     return json.dumps({"status": "PASS", "path": path})
 
 
-def import_folder(src_dir, dest="/Game/_Game/Imported"):
-    """Import every FBX/GLB/OBJ/texture in src_dir (e.g. a FabCLI download) into dest, no dialogs."""
+def content_root():
+    """The game's content root as an Unreal path: .gds/project.json "contentRoot" (asked at Q0: "Content" = the project's own folders,
+    "Content/Game" = a Game folder, an old "Content/_Game" kept), else an existing /Game/_Game, else /Game/Game."""
+    proj = unreal.Paths.project_dir()
+    try:
+        with open(os.path.join(proj, ".gds", "project.json"), encoding="utf-8") as f:
+            root = json.load(f).get("contentRoot") or ""
+        if root.startswith("Content"):
+            return "/Game" + root[len("Content"):]
+    except (OSError, ValueError):
+        pass
+    return "/Game/_Game" if os.path.isdir(os.path.join(proj, "Content", "_Game")) else "/Game/Game"
+
+
+def import_folder(src_dir, dest=None):
+    """Import every FBX/GLB/OBJ/texture in src_dir (e.g. a FabCLI download) into dest (default <content root>/Imported), no dialogs."""
+    dest = dest or content_root() + "/Imported"
     tasks = []
     for root, _, files in os.walk(src_dir):
         for f in files:

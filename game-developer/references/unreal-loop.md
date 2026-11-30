@@ -23,10 +23,10 @@ Copy it to `<Project>/Content/Python/gds_ue.py` (worker `project` does it). Then
 | Call | Does | Gate |
 |---|---|---|
 | `gds_ue.lookdev("realistic-overcast")` | directional sun (atmosphere sun), SkyAtmosphere, real-time SkyLight, VolumetricCloud, ExponentialHeightFog (volumetric), unbound PostProcessVolume | `applied` JSON |
-| `gds_ue.lint(autofix=True, write_to="docs/lint/ue-lint.json")` | buried/floating static meshes by line trace (cm) | `issues: 0` |
+| `gds_ue.lint(autofix=True, write_to=".gds/lint/ue-lint.json")` | buried/floating static meshes by line trace (cm) | `issues: 0` |
 | `gds_ue.shot("gds/035-lookdev.png")` | high-res viewport screenshot | PNG |
 | `gds_ue.import_folder(fab_dir, "/Game/_Game/Megascans/<name>")` | batch-import a FabCLI download, no dialogs | count |
-| `python gds_ue.py heightmap art/world/height.png 1009 42` | 16-bit heightmap (runs outside UE) → Landscape > Import from File | PNG |
+| `python gds_ue.py heightmap .gds/art/world/height.png 1009 42` | 16-bit heightmap (runs outside UE) → Landscape > Import from File | PNG |
 
 Presets: `realistic-overcast`, `realistic-golden`, `realistic-noon`, `realistic-night`. The script is written against the documented API and not yet run on 5.8 here: the first worker records any mismatch in its gate and fixes the script, not the scene.
 

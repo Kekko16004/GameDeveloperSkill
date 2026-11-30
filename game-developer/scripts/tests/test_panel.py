@@ -158,6 +158,17 @@ class NewReaders(unittest.TestCase):
         self.assertEqual((g["g4.md"]["verdict"], g["g4.md"]["status"]), ("", ""))
         self.assertEqual(panel.build_state(self.root)["summary"]["verdicts"], {"PASS": 1, "FAIL": 1, "PARTIAL": 1, "other": 0})
 
+    def test_gds_folder_and_old_folders_are_both_read(self):
+        write(self.root, ".gds/gates/20-new.md", "---\ndate: 2026-11-30\nstatus: PASS\n---\n# New gate\n")
+        write(self.root, "docs/gates/19-old.md", "---\ndate: 2026-11-29\nstatus: FAIL\n---\n# Old gate\n")
+        write(self.root, ".gds/gates/19-old.md", "---\ndate: 2026-11-30\nstatus: PASS\n---\n# Old gate, moved\n")   # .gds wins over docs/
+        g = {x["name"]: x for x in panel.gates(self.root)}
+        self.assertEqual((g["20-new.md"]["verdict"], g["19-old.md"]["verdict"]), ("PASS", "PASS"))
+        write(self.root, ".gds/perf/20.perf.json", json.dumps({"fps_mean": 70.0, "frame_ms": {"p95": 15.0, "p99": 18.0},
+                                                               "split_ms": {"gpu_mean": 12.0, "cpu_frame_mean": 6.0}}))
+        p = panel.performance(self.root)
+        self.assertEqual((p["points"][-1]["gpu"], p["points"][-1]["fps"], p["source"]), (12.0, 70.0, ".gds/perf/20.perf.json"))
+
     def test_fail_superseded_by_newer_pass_with_similar_name(self):
         write(self.root, "docs/gates/15-art-review.md", "---\ndate: 2026-10-30\nstatus: FAIL (media 3,5)\n---\n# Review 1\n")
         write(self.root, "docs/gates/15-art-review-2.md", "---\ndate: 2026-10-31\nstatus: PASS\n---\n# Review 2\n")

@@ -32,12 +32,12 @@
 ## 2. Architettura Tecnica & Setup Engine
 - **Engine:** `[unity 6000.x | nucleon 0.x | unreal 5.8 | godot 4.x]` — scelta dell'utente (GDD Q0, engines.md); loop: `[unity-loop | nucleon-loop | unreal-loop | godot-loop].md`
 - **Percorso Assoluto Progetto:** `[Path cartella Unity sul disco]`
-- **Avvio:** Unity `Index 0` `Assets/_Game/Scenes/MainMenu.unity` · `Index 1` `MainGame.unity` | Nucleon `startupLevel` in `project.ncproject` + menu NUI (`UI/index.html`) mostrato da `Content/Scripts/game.lua` (Main Menu obbligatorio in entrambi)
+- **Avvio:** Unity `Index 0` `Assets/Game/Scenes/MainMenu.unity` · `Index 1` `MainGame.unity` | Nucleon `startupLevel` in `project.ncproject` + menu NUI (`UI/index.html`) mostrato da `Content/Scripts/game.lua` (Main Menu obbligatorio in entrambi)
 - **Ponte engine:** Unity CLI (`unity command gds_*`) · Nucleon `python SKILL/scripts/ncli.py` (ping/build/lint/shot/play-test, lock) · Unreal MCP 5.8 · Godot headless
-- **Art:** famiglia `[kenney|kaykit|quaternius|synty]` in `art/cc0/` + `art/kit-catalog.json`; hero prop via Blender MCP (`uvx mcp-for-blender` stdio); gen3d solo se il GDD lo permette
+- **Art:** famiglia `[kenney|kaykit|quaternius|synty]` in `.gds/art/cc0/` + `.gds/art/kit-catalog.json`; hero prop via Blender MCP (`uvx mcp-for-blender` stdio); gen3d solo se il GDD lo permette
 - **Look:** preset `[gds_lookdev preset]`, palette `[hex...]`
 - **Decisioni:** `DECISIONI.md` (leggere per primo, mai riaprire); se esiste `launch/`, anche `launch/00-intenzioni.md` + "Decisioni prese" di `launch/TODO.md`
-- **Feel baseline:** `docs/tests/feel-baseline.json` (suite nella scena vera, ogni gate la confronta)
+- **Feel baseline:** `.gds/tests/feel-baseline.json` (suite nella scena vera, ogni gate la confronta)
 - **Git:** repo nel progetto, commit di checkpoint ogni 10 task (vedi task-decomposition.md)
 
 ---
@@ -47,16 +47,16 @@
 
 | Script | Percorso File | Scopo / Logica | Chi ha questo Script (GameObject / Prefab) | Dipendenze / Serialized Fields | Eventi & Interfacce |
 |---|---|---|---|---|---|
-| `PlayerController` | `Assets/_Game/Scripts/PlayerController.cs` | Movimento WASD, gravità, raycast interazione centrale | `Player` (GameObject in scena / `Player.prefab`) | `CharacterController`, `Camera`, `interactDistance`, `interactionLayer` | Invoca `IInteractable.Interact()` |
-| `IInteractable` | `Assets/_Game/Scripts/Interactions/IInteractable.cs` | Interfaccia per tutti gli elementi del mondo interattivi | Nessuno (Interface) | Nessuna | `string GetInteractionPrompt()`, `void Interact(GameObject user)` |
-| `DoorInteractable` | `Assets/_Game/Scripts/Interactions/DoorInteractable.cs` | Gestisce apertura/chiusura cardine porta, rotazione slerp e SFX | `Door.prefab` (assegnato al cardine) | `Transform doorHinge`, `AudioSource`, `isOpen`, `openAngle` | Implementa `IInteractable` |
-| `GameManager` | `Assets/_Game/Scripts/Core/GameManager.cs` | Gestione stato di gioco (Playing, Paused, Won, Lost) | `[GameController]` (GameObject persistente) | `HUDController`, `PauseMenuController` | Eventi `OnGameWin`, `OnGameFail` |
-| `HUDController` | `Assets/_Game/Scripts/UI/HUDController.cs` | Aggiorna testo obiettivo a video e prompt `[E] Interagisci` | `UIDocument` in scena `MainGame` | `UIDocument`, `VisualElement promptLabel`, `VisualElement objectiveLabel` | Ascolta Raycast player |
+| `PlayerController` | `Assets/Game/Scripts/PlayerController.cs` | Movimento WASD, gravità, raycast interazione centrale | `Player` (GameObject in scena / `Player.prefab`) | `CharacterController`, `Camera`, `interactDistance`, `interactionLayer` | Invoca `IInteractable.Interact()` |
+| `IInteractable` | `Assets/Game/Scripts/Interactions/IInteractable.cs` | Interfaccia per tutti gli elementi del mondo interattivi | Nessuno (Interface) | Nessuna | `string GetInteractionPrompt()`, `void Interact(GameObject user)` |
+| `DoorInteractable` | `Assets/Game/Scripts/Interactions/DoorInteractable.cs` | Gestisce apertura/chiusura cardine porta, rotazione slerp e SFX | `Door.prefab` (assegnato al cardine) | `Transform doorHinge`, `AudioSource`, `isOpen`, `openAngle` | Implementa `IInteractable` |
+| `GameManager` | `Assets/Game/Scripts/Core/GameManager.cs` | Gestione stato di gioco (Playing, Paused, Won, Lost) | `[GameController]` (GameObject persistente) | `HUDController`, `PauseMenuController` | Eventi `OnGameWin`, `OnGameFail` |
+| `HUDController` | `Assets/Game/Scripts/UI/HUDController.cs` | Aggiorna testo obiettivo a video e prompt `[E] Interagisci` | `UIDocument` in scena `MainGame` | `UIDocument`, `VisualElement promptLabel`, `VisualElement objectiveLabel` | Ascolta Raycast player |
 
 ---
 
 ## 4. Mappa della Scena — GENERATA
-Non scrivere oggetti o coordinate a mano qui: invecchiano al primo rebuild. La mappa vera è `docs/scene-map.md`, rigenerata con `unity command gds_scene_map` a ogni checkpoint (o `eval "return GDS.SceneMap.WriteJson();"`). Le posizioni autoritative stanno nei JSON (`art/world/`, `art/blueprints/`, village spec).
+Non scrivere oggetti o coordinate a mano qui: invecchiano al primo rebuild. La mappa vera è `.gds/scene-map.md`, rigenerata con `unity command gds_scene_map` a ogni checkpoint (o `eval "return GDS.SceneMap.WriteJson();"`). Le posizioni autoritative stanno nei JSON (`.gds/art/world/`, `.gds/art/blueprints/`, village spec).
 
 ---
 
@@ -64,39 +64,39 @@ Non scrivere oggetti o coordinate a mano qui: invecchiano al primo rebuild. La m
 *Dizionario completo dei file generati per evitare dispersioni o duplicazioni.*
 
 - **Script C#:**
-  - `Assets/_Game/Scripts/PlayerController.cs`
-  - `Assets/_Game/Scripts/Interactions/IInteractable.cs`
-  - `Assets/_Game/Scripts/Interactions/DoorInteractable.cs`
-  - `Assets/_Game/Scripts/Core/GameManager.cs`
-  - `Assets/_Game/Scripts/UI/HUDController.cs`
+  - `Assets/Game/Scripts/PlayerController.cs`
+  - `Assets/Game/Scripts/Interactions/IInteractable.cs`
+  - `Assets/Game/Scripts/Interactions/DoorInteractable.cs`
+  - `Assets/Game/Scripts/Core/GameManager.cs`
+  - `Assets/Game/Scripts/UI/HUDController.cs`
 - **Kit & GLB:**
-  - `art/cc0/` (pack scaricati)
-  - `art/exports/env_wall_a.glb`
-  - `art/exports/door_leaf.glb`
-  - `art/exports/table_rustic.glb`
-  - `art/exports/chair_rustic.glb`
-  - `art/exports/barrel_wood.glb`
+  - `.gds/art/cc0/` (pack scaricati)
+  - `.gds/art/exports/env_wall_a.glb`
+  - `.gds/art/exports/door_leaf.glb`
+  - `.gds/art/exports/table_rustic.glb`
+  - `.gds/art/exports/chair_rustic.glb`
+  - `.gds/art/exports/barrel_wood.glb`
 - **Prefab Unity:**
-  - `Assets/_Game/Prefabs/House.prefab`
-  - `Assets/_Game/Prefabs/Door.prefab`
-  - `Assets/_Game/Prefabs/Furniture/TableRustic.prefab`
-  - `Assets/_Game/Prefabs/Furniture/ChairRustic.prefab`
-  - `Assets/_Game/Prefabs/Props/Barrel.prefab`
+  - `Assets/Game/Prefabs/House.prefab`
+  - `Assets/Game/Prefabs/Door.prefab`
+  - `Assets/Game/Prefabs/Furniture/TableRustic.prefab`
+  - `Assets/Game/Prefabs/Furniture/ChairRustic.prefab`
+  - `Assets/Game/Prefabs/Props/Barrel.prefab`
 - **Scene:**
-  - `Assets/_Game/Scenes/MainMenu.unity`
-  - `Assets/_Game/Scenes/MainGame.unity`
+  - `Assets/Game/Scenes/MainMenu.unity`
+  - `Assets/Game/Scenes/MainGame.unity`
 - **UI Toolkit:**
-  - `Assets/_Game/UI/MainMenu.uxml` & `MainMenu.uss`
-  - `Assets/_Game/UI/HUD.uxml` & `HUD.uss`
-  - `Assets/_Game/UI/PauseMenu.uxml`
+  - `Assets/Game/UI/MainMenu.uxml` & `MainMenu.uss`
+  - `Assets/Game/UI/HUD.uxml` & `HUD.uss`
+  - `Assets/Game/UI/PauseMenu.uxml`
 - **Gate e Verifiche:**
-  - `docs/gates/` (contiene file di log e stato delle fasi)
-  - `screenshots/` (contiene catture viewport Blender e Play Mode)
+  - `.gds/gates/` (contiene file di log e stato delle fasi)
+  - `.gds/screenshots/` (contiene catture viewport Blender e Play Mode)
 
 ---
 
 ## 6. Decisioni (solo aggiunte in coda, una riga ciascuna, mai riscrivere le vecchie)
-- `[YYYY-MM-DD HH:MM]` **Scaffold Iniziale:** Creata struttura directory `Assets/_Game/`.
+- `[YYYY-MM-DD HH:MM]` **Scaffold Iniziale:** Creata struttura directory `Assets/Game/`.
 - `[YYYY-MM-DD HH:MM]` **Greybox PASS:** Movimento base validato con test `PlayerMovementTests.cs`.
 - `[YYYY-MM-DD HH:MM]` **Decisione Rendering:** Scelto URP Lit con palette desaturata per enfatizzare l'atmosfera rustica medievale.
 
@@ -107,4 +107,4 @@ Non scrivere oggetti o coordinate a mano qui: invecchiano al primo rebuild. La m
 - **Task Attuale in Esecuzione:** `[ID es. TASK-010]`
 - **Prossimo Task Immediato:** `[ID es. TASK-011]`
 - **Istruzione Esatta per chi riprende (`/resumegame`):**
-  > Eseguire `TASK-010`: kit-dress `env_wall_a` da `art/cc0/`, copiare in `art/exports/`, prefab+collider, screenshot `screenshots/030-import-env_wall_a.png`, gate `docs/gates/07-kit-env_wall_a.md`.
+  > Eseguire `TASK-010`: kit-dress `env_wall_a` da `.gds/art/cc0/`, copiare in `.gds/art/exports/`, prefab+collider, screenshot `.gds/screenshots/030-import-env_wall_a.png`, gate `.gds/gates/07-kit-env_wall_a.md`.

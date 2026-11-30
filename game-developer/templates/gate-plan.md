@@ -17,5 +17,5 @@
 | Riapre la decisione D-NNN: <...> | è una decisione | il proprietario la riapre, con le prove di wNN |
 
 ## Design review prima di partire
-- Mappa del gioco e delle schermate aggiornate al gate precedente: `docs/design-review/game-map.md`, `screen-map.md` (data).
-- Run a tempi "prima": `docs/design-review/runs.md` (data) — numeri di `design_review.py runs`.
+- Mappa del gioco e delle schermate aggiornate al gate precedente: `.gds/design-review/game-map.md`, `screen-map.md` (data).
+- Run a tempi "prima": `.gds/design-review/runs.md` (data) — numeri di `design_review.py runs`.

@@ -44,8 +44,8 @@ Essendo modelli già pronti da scaricare, **non effettuare 5 step né screenshot
 Un singolo worker o sessione può processare in sequenza **fino a 3 modelli Poly Pizza** alla volta:
 1. `execute_blender_code`: Wipe scena
 2. `search_polypizza_models` + `download_polypizza_model`
-3. Sanitize (pivot base Y=0, rimozione luci/camere) + `export_scene` (`art/exports/$ASSET_ID.glb`)
-4. **1 solo screenshot finale**: `screenshots/blender-$ASSET_ID.png`
+3. Sanitize (pivot base Y=0, rimozione luci/camere) + `export_scene` (`.gds/art/exports/$ASSET_ID.glb`)
+4. **1 solo screenshot finale**: `.gds/screenshots/blender-$ASSET_ID.png`
 5. Aggiorna riga `ASSET-LEDGER.md`
 
 ## Not a level kit

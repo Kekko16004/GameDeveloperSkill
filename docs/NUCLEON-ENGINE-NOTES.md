@@ -1,4 +1,4 @@
-# Nucleon Engine: bugs and gaps found by the skill (first list 2026-10-21, re-checked 2026-10-29)
+# Nucleon Engine: bugs and gaps found by the skill (first list 2026-10-21, re-checked 2026-10-29 and 2026-11-30)
 
 These came up while really building things with the skill. First round: the editor built from `main@d8e49bc`, Linux, Xvfb,
 llvmpipe (the demo in `docs/samples/nucleon-glade-*.jpg` and the `ncli.py` tests). Second round (2026-10-29): the editor built from
@@ -11,8 +11,43 @@ The fix plan is in `tools/nucleon-bench`: benchmark, report, then `EXECUTION-PLA
 (not by running): D1, D2 and the natives-file lag of D4 are fixed there (marked below); every other item was not touched by the commits since `8e847b7d`
 as far as the log shows (first-person kit, NUI/DUI on CEF, gameplay framework, render thread, MCP growth to 49 tools, view parity fixes), so it stays open.
 
-Status at a glance (2026-10-29, before that re-check): **open** A1 (not reproduced on D3D12 with a simple test, not closed), A2, A3, A4, A5, A6, B1-B6, C1, C2, D1-D4, M1, M2; **mostly fixed** A7.
-New since the first list: D1-D4 (found by the real-editor test of 2026-10-29).
+## Status on 2026-11-30 (NucleonEngine `main` at `adad1a6e3`, source read, nothing built or run)
+
+New engine bugs found by game workers no longer go only into this file or a gate: each one is a file in the engine inbox
+(`D:\NucleonTests\engine-inbox\`, format in `game-developer/references/nucleon/core.md` §12) that the engine session reads and fixes.
+This file keeps the history and the state of the old list.
+
+| Item | State today | Evidence (today's source) |
+|---|---|---|
+| D1 `Raycast` + instances colliders | **fixed** | `resources/lua/nc/natives/world.lua:18-28` (`entityOfBody` no longer indexes the boolean; commits `a90991d77`, `ae6754b66`) |
+| D2 instances default collision `mesh` | **fixed** (default `box`); an explicit `mesh` still warns on every Play | `editor/src/mcp/mcp_tools.cpp:1866` "default box"; `resources/lua/nc/scene.lua:1753` warning |
+| D3 blank Material preview (D3D12) | **fixed** (not re-run) | commit `a90991d77` "D3D12 material preview" |
+| D4 `-optimize-level -dry-run` says "written" | **fixed** | `editor/src/world/levelopt.cpp:1095` "would write" (`38542e902`) |
+| D4 a refused optional field still adds an entity | **fixed** (commit message, file not read) | `a90991d77` "atomic entity_add"; MCP.md: an `entity_add` whose fields are refused adds nothing |
+| A1 GPU-driven small textured models | **open, needs a run** | no fix found in the log |
+| A2 `NC_INSTANCING=0` turns off more than instancing | **open** (docs) | `glmodern.cpp:320-322`; `docs/rendering/LIGHTING.md:1839` |
+| A3 foliage with model LODs | partly superseded (instances, Procedural World props) | not re-checked |
+| A4 forest frame times | to be measured (profiler gate) | not re-checked |
+| A5 hidden shapes still collide | **open** (docs) | `docs/engine/PHYSICS.md:360` does not say it |
+| A6 profiler counters keep `const char*` names | **open** | `engine/src/core/profiling/profiler.h:191`, `:206`; `profiler.cpp:232` |
+| A7 `makeSrgbCopy` readback | **mostly fixed** | `glmodern.cpp:6307-6311` (`NC_SRGB_VIEW`) |
+| M1 Glass / Acrylic tiles empty | **partly fixed** (tiles); Thin Film and a real-GPU look still unchecked | `24d31ca5d` (`editor/src/assets/thumbnails.cpp` `seeThrough`) |
+| M2 opening a material marks it unsaved | **fixed** | `24d31ca5d` |
+| B1 `capture_viewport` does not wait for streaming | **open** | `mcp_tools.cpp:3096` only `finishLoading()`, no `pending` field |
+| B2 `scene_list` type enum | **fixed** | `mcp_tools.cpp:1658-1660` (landscape, water, decal, camera, instances...) |
+| B3 editor guide says "+Y is up" | **fixed** | `editor/src/mcp/mcp.cpp:147-149` (Z up, `[pitch, roll, yaw]`) |
+| B4 what the MCP cannot do | **mostly fixed** | `property` (any saved value, project settings), `stats_get`, `perf_check`, `profile_read`, `worldgen`, `levels`, `landscape` + `terraform*`; Game View and some `fx` fields not checked |
+| B5 capture only at the panel size | **open** | `mcp_tools.cpp:3094`, `mcp.cpp:258-259` (`max_width` only shrinks) |
+| B6 `TakeScreenshot` reads the whole window in PIE | **unclear** | `natives/game.lua:436` says play viewport, `:444-448` still reads the full window size |
+| C1 optional parameters not marked | **open** | `natives/world.lua:582` (`any`, not `any?`), `natives/script.lua:449` |
+| C2 `GetFrameTime` capped at 0.1 s in PIE only | **open** (docs) | `editor/src/app/editor.cpp:9050`; description at `natives/script.lua:360` silent |
+| E1 natives dump reads the project's `nc/` | **needs a run** | `play.cpp:1337-1340` uses the embedded modules for the Natives panel; `-run-lua` lookup order not read |
+| E2 destruction details | behaviour, needs a run | — |
+| E3 pictures never looked at | needs a run | — |
+
+Coordinates re-checked the same day: tools, specs and natives Z up, `[pitch, roll, yaw]`, yaw 0 = +Y (`mcp.cpp:147-149`); files, `run_lua`
+and `nc.*` Y up with `native (x, y, z) = (-engine.x, engine.z, engine.y)` (`resources/lua/nc/natives/coords.lua` `C.vector`). `editor_state`
+does not report the Up axis preference.
 
 ## D. Found on 2026-10-29 (quality/q1, D3D12)
 
@@ -115,7 +150,7 @@ in a scene (`:world`) before any glass ships. A real-GPU art review is still nee
 `NC_EDITOR_MATERIAL=<file>`: the tab is marked modified (`leaf •`, "1 unsaved" in the status bar) with no edit made (seen again on 2026-10-29): the model
 preset / the feature cards write their values back on open. Closing it asks "save changes?".
 
-## B. Editor MCP (27 tools at `8e847b7d`, 49 in the frozen build, 52 at `quality/q1@a58cb429`)
+## B. Editor MCP (history; today's tool list: `references/nucleon/tools.generated.md`)
 
 New at `a58cb429` (`scripts/data/nucleon-mcp-tools.json`): `weather` (get / set / clear / strike; scope level, project, live), `destruction` (fracture, info, make_actor, make_cloth_actor; state, damage, break, set_health, ray, explode, cloth_wind in Play), `memory_stats` (memory by tag, load timeline); `animation_state` got `bone`, `bone2`, `map`, `pelvis`, `position`, `section`, `slot`, `source`; `entity_add/modify` `render_flags` now has `receive_shadow`, `custom_depth_stencil`, `lighting_channels` and `cast_shadow` on shapes; the light object has `lighting_channels`.
 

@@ -4,7 +4,7 @@ Gates prove the scene is *correct* (lint 0, tests green). This loop proves it lo
 
 ## 1. Reference board (once, in task-decomposition)
 
-`art/reference/BOARD.md` + 4-8 images in `art/reference/`:
+`.gds/art/reference/BOARD.md` + 4-8 images in `.gds/art/reference/`:
 
 - 2-3 shots of the named reference games from GDD Q1 (web image search, store pages, press kits). Save the file, note the URL.
 - 1 palette strip (GDD hex) and 1 lighting reference for the lookdev preset.
@@ -14,7 +14,7 @@ Gates prove the scene is *correct* (lint 0, tests green). This loop proves it lo
 ## 2. Shots (deterministic)
 
 ```
-unity command gds_sheet --prefix screenshots/review/<phase>
+unity command gds_sheet --prefix .gds/screenshots/review/<phase>
 ```
 
 → `game`, `aerial`, `orbit1`, `orbit5`, `hero` PNGs from the real render (URP post included). Unreal: `gds_ue.shot` + PIE screenshot toolset.
@@ -38,10 +38,10 @@ unity command gds_sheet --prefix screenshots/review/<phase>
 Each fix names the file and the change, so the next worker rebuilds deterministically:
 
 ```
-R5 2/5 terrain.scatter tree_pineRoundA count 250→500, clusters 0.5→0.65 (art/world/overworld.json)
+R5 2/5 terrain.scatter tree_pineRoundA count 250→500, clusters 0.5→0.65 (.gds/art/world/overworld.json)
 R3 2/5 pines teal vs GDD greens: gds_recolor kit nature leafsDark #3D7A3A, leafsGreen #5E9E3A
 R4 2/5 lookdev stylized-day → stylized-sunset; add GDS.VFX.AttachTorches("lantern")
-R2 3/5 blueprint house_a floors 1→2, add attach lanterns ×2 (art/blueprints/house_a.json)
+R2 3/5 blueprint house_a floors 1→2, add attach lanterns ×2 (.gds/art/blueprints/house_a.json)
 ```
 
 The parent re-runs the owning phase(s) with the fix list, then art-review again. Max 2 loops, then report the scores to the user honestly.
@@ -53,4 +53,4 @@ The parent re-runs the owning phase(s) with the fix list, then art-review again.
 
 ## Gate
 
-`docs/gates/15-art-review.md`: board path, PNG list, the 7 scores with one-line evidence each, average, PASS/FAIL, fix list.
+`.gds/gates/15-art-review.md`: board path, PNG list, the 7 scores with one-line evidence each, average, PASS/FAIL, fix list.

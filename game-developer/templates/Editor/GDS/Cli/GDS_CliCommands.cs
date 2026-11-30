@@ -52,16 +52,16 @@ namespace GDS
             => LookDev.ApplyPalette(colors.Split(','));
 
         [CliCommand("gds_catalog", "Catalog a kit folder into art/kit-catalog.json (roles, sizes, suggested module)")]
-        public static string Catalog([CliArg("folder", "Assets/_Game/Art/Kits/<family>/<pack>")] string folder)
+        public static string Catalog([CliArg("folder", "Assets/Game/Art/Kits/<family>/<pack>")] string folder)
             => KitCatalog.BuildJson(folder);
 
         [CliCommand("gds_kit_scale", "Set ONE import scale for a whole kit folder (catalog suggestedScale), batched reimport")]
-        public static string KitScale([CliArg("folder", "Assets/_Game/Art/Kits/<family>/<pack>")] string folder,
+        public static string KitScale([CliArg("folder", "Assets/Game/Art/Kits/<family>/<pack>")] string folder,
                                       [CliArg("scale", "factor, e.g. 3.19")] string scale)
             => KitCatalog.SetImportScale(folder, float.Parse(scale, System.Globalization.CultureInfo.InvariantCulture));
 
         [CliCommand("gds_recolor", "Remap one kit material (e.g. leafsGreen) to a palette colour for every model in a folder")]
-        public static string Recolor([CliArg("folder", "Assets/_Game/Art/Kits/<family>/<pack>")] string folder,
+        public static string Recolor([CliArg("folder", "Assets/Game/Art/Kits/<family>/<pack>")] string folder,
                                      [CliArg("material", "embedded material name, see get_material_properties / catalog")] string material,
                                      [CliArg("hex", "#RRGGBB (not --color: that is a global CLI flag)")] string hex)
             => LookDev.Recolor(folder, material, hex);

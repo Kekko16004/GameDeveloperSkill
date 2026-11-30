@@ -13,21 +13,21 @@ unity-lock: released       # held | released (if held when the worker dies, the 
 ## Fatto
 - [x] 14:24 `Scripts/Interaction/IInteractable.cs` written
 - [x] 14:31 `Scripts/Interaction/DoorInteractable.cs` written (slerp 0.25 s)
-- [x] 14:38 recompile → console 0 (output in `docs/progress/systems-TASK-034.log`)
+- [x] 14:38 recompile → console 0 (output in `.gds/progress/systems-TASK-034.log`)
 
 ## Prossimo passo
 - Add the raycast to `PlayerController.cs` (owned) at `Update()`, then `Tests/EditMode/InteractTests.cs`.
 
 ## Restano
 - HUD prompt `[E] Apri` via string key `hud.prompt.open`
-- run_tests → gate `docs/gates/10-systems.md`
+- run_tests → gate `.gds/gates/10-systems.md`
 
 ## File toccati
 | file | owned | sha1 when read | changed |
 |---|---|---|---|
-| Assets/_Game/Scripts/Interaction/IInteractable.cs | yes | new | created |
-| Assets/_Game/Scripts/Interaction/DoorInteractable.cs | yes | new | created |
-| Assets/_Game/Scripts/Player/PlayerController.cs | yes | 3f9a1c… | not yet |
+| Assets/Game/Scripts/Interaction/IInteractable.cs | yes | new | created |
+| Assets/Game/Scripts/Interaction/DoorInteractable.cs | yes | new | created |
+| Assets/Game/Scripts/Player/PlayerController.cs | yes | 3f9a1c… | not yet |
 
 ## Bloccanti / domande
 - none

@@ -2,7 +2,7 @@
 // Sun + ambient + fog + procedural/HDRI skybox + URP Volume (ACES, bloom, color, vignette) + camera post + URP asset quality + SSAO.
 // Usage (execute_code):
 //   return GDS.LookDev.Apply("stylized-day");                // presets: stylized-day | stylized-sunset | dungeon-torch | night-moon | pastel-bright | scifi-cold
-//   return GDS.LookDev.Apply("stylized-day", hdriPath:"Assets/_Game/Art/HDRI/kloofendal_48d_partly_cloudy_2k.hdr");
+//   return GDS.LookDev.Apply("stylized-day", hdriPath:"Assets/Game/Art/HDRI/kloofendal_48d_partly_cloudy_2k.hdr");
 //   return GDS.LookDev.ApplyPalette(new[]{"#8C5A3C","#B8B0A0","#5A6B4A","#C9A227"});
 //   return GDS.LookDev.ConvertMaterials("Universal Render Pipeline/Lit", "Toon Shader");   // if a toon shader package is installed
 using System;
@@ -182,7 +182,7 @@ namespace GDS
         }
 #endif
 
-        /// <summary>Create flat URP/Lit palette materials from GDD hex colors → Assets/_Game/Art/Materials/Mat_Palette_N.mat</summary>
+        /// <summary>Create flat URP/Lit palette materials from GDD hex colors → <content root>/Art/Materials/Mat_Palette_N.mat</summary>
         public static string ApplyPalette(string[] hex, float smoothness = 0.25f, string shaderName = "Universal Render Pipeline/Lit")
         {
             Common.EnsureFolder(Common.MaterialsRoot);
@@ -200,7 +200,7 @@ namespace GDS
             return "{\"status\":\"PASS\",\"materials\":[\"" + string.Join("\",\"", made) + "\"]}";
         }
 
-        /// <summary>Swap every material under Assets/_Game/Art that uses fromShader to toShader (e.g. an installed toon shader), keeping base color/map.</summary>
+        /// <summary>Swap every material under <content root>/Art that uses fromShader to toShader (e.g. an installed toon shader), keeping base color/map.</summary>
         /// <summary>Recolor a kit to the GDD palette without touching the source files: every model in `folder` that uses the
         /// embedded material `materialName` (e.g. Kenney "leafsGreen") is remapped to Mat_Kit_<name> with `hex`. Batched reimport.</summary>
         public static string Recolor(string folder, string materialName, string hex, float smoothness = 0.1f)
@@ -236,8 +236,9 @@ namespace GDS
             return $"{{\"status\":\"PASS\",\"material\":\"{Common.Esc(materialName)}\",\"color\":\"#{ColorUtility.ToHtmlStringRGB(col)}\",\"models\":{n}}}";
         }
 
-        public static string ConvertMaterials(string fromShader, string toShaderContains, string folder = Common.ArtRoot)
+        public static string ConvertMaterials(string fromShader, string toShaderContains, string folder = null)
         {
+            folder = folder ?? Common.ArtRoot;
             var target = Resources.FindObjectsOfTypeAll<Shader>().FirstOrDefault(s => s.name.IndexOf(toShaderContains, StringComparison.OrdinalIgnoreCase) >= 0 && !s.name.StartsWith("Hidden/"));
             if (target == null)
             {
