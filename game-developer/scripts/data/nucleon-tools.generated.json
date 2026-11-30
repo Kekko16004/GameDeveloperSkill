@@ -1,7 +1,7 @@
 {
  "version": 1,
  "meta": {
-  "generated": "2026-11-30 15:42:24",
+  "generated": "2026-11-30 16:12:28",
   "mcp_md_sha256": "ad2bd9a2cb10c6d73af25eb2019223546954777b4498544832747c92a50d1f16",
   "cli_md_sha256": "96cc3471c636927ea78f9c9869514199aa665d4287d69d8f25b9acadccabc73e",
   "src_sha256": "3b57e3f4221e41e4a3e1a8982cc512936461f3d32f6714a77bdb5aba3c7af7d1",
@@ -1047,7 +1047,9 @@
     "wait",
     "who"
    ],
-   "friendly": [],
+   "friendly": [
+    "lock"
+   ],
    "registered": true
   },
   "lock_list": {
@@ -1068,7 +1070,9 @@
     "sub",
     "who"
    ],
-   "friendly": [],
+   "friendly": [
+    "session-stop"
+   ],
    "registered": true
   },
   "lock_wait": {
