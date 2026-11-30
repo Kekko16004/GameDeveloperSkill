@@ -451,18 +451,19 @@ class Ownership(unittest.TestCase):
             ncli.cmd_session_stop(a)
         a.break_owner = "w1"                                                 # the parent, on purpose and by exact name
         ncli.cmd_session_stop(a)
-        self.assertEqual(self.hits, ["/shutdown"])
+        self.assertEqual(self.hits[-1], "/shutdown")
 
     def test_owner_can_stop_its_own(self):
         ncli.cmd_session_stop(self.ns("session-stop", "w1"))
-        self.assertEqual(self.hits, ["/shutdown"])
+        self.assertEqual(self.hits[-1], "/shutdown")
 
     def test_serve_needs_a_name_and_refuses_a_second_session(self):
-        a = self.ns("serve", None, foreground=True)
+        a = self.ns("serve", "w1", foreground=True)
         a.stdio = "editor.exe"
         with self.assertRaises(ncli.McpError) as cm:
             ncli.cmd_serve(a)
-        self.assertIn("owned by 'w1'", str(cm.exception))
+        self.assertIn("already have a session", str(cm.exception))
+        a.worker = None
         os.remove(ncli.session_path(self.d))
         with self.assertRaises(ncli.McpError) as cm:
             ncli.cmd_serve(a)

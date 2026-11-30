@@ -422,8 +422,7 @@ def read_session(project, worker=None):
         sess = _live_session(session_path(project, worker))
         if sess:
             return sess
-        legacy = _live_session(session_path(project))
-        return legacy if legacy and legacy.get("owner") == worker else None
+        return _live_session(session_path(project))   # the old single session of the project (whoever owns it): check_session_access then refuses a non-owner
     live = list_sessions(project)
     if len(live) > 1:
         raise McpError("several serve sessions are open in this project (%s): say which one you are with --as NAME (or NCLI_WORKER)" % (
@@ -2518,8 +2517,8 @@ def cmd_session_stop(a):
     released = None
     try:
         released = ed.call("lock_release", {"all": True, "who": editor_lock_who(owner)})
-    except McpError:
-        pass   # no lock tool in this build, or nothing held
+    except Exception:   # noqa: BLE001  (no lock tool in this build, or nothing held: stopping must not depend on it)
+        pass
     if a.save:
         if sess.get("sublevel") and not getattr(a, "save_main_level", False):
             raise McpError("refused: session-stop --save would save_scene with the sublevel '%s' current, which also writes the persistent level and "
