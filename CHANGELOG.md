@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09: backend 3D a scelta del proprietario (Blender, NModeller o automatico per asset) e master-modeller nei casi importanti
+
+| Cosa | Dove |
+|---|---|
+| **Q19b, chi modella gli asset 3D**: Blender (script procedurali headless, come prima) \| NModeller (CLI `nmodeller`, sessioni `.forma`, export nativo Nucleon `.ncactor/.ncinterior/.ncmat` e `--profile nucleon`, `check-glb`) \| automatico per asset (consigliato). Si chiede dopo la Q19 solo con `agent-full`/`hybrid`; risposta definitiva in `GDD.md` (`modelBackend`, `models:`), `DECISIONI.md` e `.gds/project.json` (`gds_paths.py backend PROJECT [--set ...]`, `ask: true` se manca; un vecchio progetto vale `blender`); a `/resumegame` si richiede solo se manca | `references/gdd-interview.md`, `references/gdd-template.md`, `references/tool-stack.md`, `scripts/gds_paths.py` (+ test), `command/game.md`, `command/resumegame.md` |
+| **Instradamento per tipo di asset** dalla matrice delle capacità di master-modeller (2026-12-08) e dalle skill `nmodeller` e `master-modeller`: hero rigidi, kit, personaggi (blobs → sculpt → vestiti → rig → LOD/collisioni) a NModeller; **Blender resta migliore** dove NModeller non ha la funzione (capelli a strisce, stoffa simulata, IK, vincoli, shape keys, modificatori non distruttivi, import GLB multi-oggetto, render cinematici); il probe (`nmodeller op NOME`, `env_probe.py --nmodeller auto`) vince sulla tabella | `references/nmodeller.md` (nuovo) |
+| **master-modeller obbligatoria** per hero, personaggi su misura, riferimento da riprodurre, stile d'arte scelto (low poly incluso) e kit modulari quando è installata; il backend non si richiede due volte; con NModeller senza Blender il suo ledger resta INCOMPLETO e il gate lo dice | `references/nmodeller.md`, `references/workers.md` (hero-asset, characters, building-gen), `agents/gd-character-artist.md` |
+| **Contratto del worker e gate per il percorso NModeller**: solo `.forma`/sessioni rieseguibili da zero (mai modellazione a mano), ripiego `bridge run` dichiarato in `fallbacks:`; prove = render + GLB + `check-glb --profile nucleon` + rapporto del contatore (`job end`); "Ho usato NModeller" senza `.forma` + render + GLB + `check-glb` = FAIL. Con Blender scelto restano valide tutte le regole di prima | `references/gates.md` (voci 6 e 8, esempio di gate), `SKILL.md`, `references/hero-procedural.md`, `references/art-pipeline.md` (riga 2c), `references/characters.md`, `references/blender-mcp.md`, `references/pipeline.md`, `references/specialists.md` |
+| **Budget di contesto**: `nmodeller.md` si legge solo se `modelBackend` è `nmodeller` o `auto` (`backendOptional` in `config/phases.json`, mostrato da `context_budget.py --reads`, controllato da `--check`); +1.042 token al parent, +900 alla fase gdd | `config/phases.json`, `scripts/context_budget.py` |
+
 ## 2026-11-30: Nucleon motore di default, specialisti di gioco, editor per livello, inbox dei bug del motore, gate col profiler, `.gds/` e cartella dei contenuti
 
 | Cosa | Dove |

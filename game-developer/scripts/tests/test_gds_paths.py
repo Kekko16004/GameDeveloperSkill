@@ -119,5 +119,18 @@ class ContentRoot(unittest.TestCase):
             self.assertEqual(data["layout"]["levels"], "Assets/Game/Scenes")
 
 
+class ModelBackend(unittest.TestCase):
+    def test_question_then_answer_and_content_root_untouched(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(gp.model_backend(d), {"backend": None, "ask": True, "default": "blender"})
+            gp.set_content(d, "game", "nucleon")
+            data = gp.set_model_backend(d, "nmodeller")
+            self.assertEqual(gp.model_backend(d), {"backend": "nmodeller", "ask": False})
+            self.assertEqual((data["contentMode"], data["contentRoot"]), ("game", "Content/Game"))     # Q0b answer kept
+            with self.assertRaises(ValueError):
+                gp.set_model_backend(d, "maya")
+            self.assertEqual(json.loads(json.dumps(gp.load_project(d)))["modelBackend"], "nmodeller")
+
+
 if __name__ == "__main__":
     unittest.main()

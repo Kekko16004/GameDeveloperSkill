@@ -38,7 +38,7 @@ Poi nel client: `/game <idea>` (o `/gdd`, `/playtest`, `/resumegame` dopo un cro
 game-developer/
   SKILL.md                 orchestratore (parent)
   agents/                  specialisti di gioco gd-*.md (installati nel progetto in .claude/agents)
-  references/              un file per fase/tema, letto on demand
+  references/              un file per fase/tema, letto on demand (nmodeller.md: backend 3D Blender / NModeller / automatico, Q19b)
   templates/Editor/GDS/    layer C# deterministico (World, LevelBuilder, Village, PB, SceneLint, LookDev, Shots, ...) + comandi CLI
   templates/Runtime/GDS/   runtime: Noise, VoxelWorld (chunk, greedy meshing, scava/costruisci), SkyGradient shader
   templates/world/         spec di esempio: terrain, island, dungeon, cave, voxel

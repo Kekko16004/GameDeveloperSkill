@@ -27,6 +27,23 @@ bytes: 48211
 lint: {"issues":0}
 ```
 
+NModeller variant of the hero gate (`backend: nmodeller`):
+
+```
+phase: hero-prop_relic
+status: PASS
+backend: nmodeller
+source: procedural (Tools/prop_relic.forma)
+fallbacks: []                 # lines of .nm/fallbacks.jsonl when a Blender bridge step was needed
+evidence:
+  - .gds/art/mm/prop_relic/renders/front.png   # + three-quarter + detail, read next to the reference
+  - .gds/art/exports/prop_relic.glb
+check_glb: {"profile":"nucleon","errors":0}
+job_meter: .gds/art/mm/prop_relic/job-report.md   # time, compute, tokens per pass
+mm_release: RELEASED|INCOMPLETE (no Blender)       # only when master-modeller was used
+lint: {"issues":0}
+```
+
 Parent after each worker:
 
 1. File exists?
@@ -34,9 +51,9 @@ Parent after each worker:
 3. Every evidence path exists on disk?
 4. **Any phase that touches the scene** (greybox, world-gen, level-build, hero-asset, import-art, lookdev, characters, juice, playtest): a `lint:` line with `"issues":0` from `gds_lint` (`GDS.SceneLint.RunJson()`) is mandatory. Missing or > 0 → FAIL retry (`gds_lint --autofix true` first). The PNG is read only for style coherence, never to judge placement.
 5. For level-build: `build:` JSON with `missingRoles: []` + `.gds/art/blueprints/<name>.json` on disk + `.gds/lint/build-<name>.json`. Cubes visible in the PNG after a `mode: kit` build → FAIL.
-6. For hero-asset: ledger `source:` one of the allowed tiers (gen3d only if GDD Q20 allows and `credits_used` ≤ budget). Require `blender-$ID.png` + GLB > 15 KB. Cube / empty / bpy-modelled mesh → FAIL retry.
+6. For hero-asset: ledger `source:` one of the allowed tiers (gen3d only if GDD Q20 allows and `credits_used` ≤ budget). Require `blender-$ID.png` + GLB > 15 KB. Cube / empty / bpy-modelled mesh → FAIL retry. NModeller path (GDD `modelBackend` nmodeller, or `auto` with `backend: nmodeller|hybrid` in the ledger): instead of `blender-$ID.png` require renders, the rebuildable `Tools/<asset>.forma`, the GLB > 15 KB, the `check-glb --profile nucleon` output with `errors: 0`, `fallbacks:` and the job meter report; a hand-modelled mesh or a missing `.forma` → FAIL retry.
 7. For lookdev: `applied` must contain `volume` and `camera-post`; `Assets/Game/Settings/LookDev_<preset>.asset` exists; PNG shows fog/bloom/shadows (not a flat grey scene).
-8. For characters: `BuildController` JSON `status: PASS`, prefab path, `.gds/screenshots/050-characters.png` with the character in walk.
+8. For characters: `BuildController` JSON `status: PASS`, prefab path, `.gds/screenshots/050-characters.png` with the character in walk. A custom NModeller character adds the `.forma`, `check-glb --profile nucleon` `errors: 0`, the rig/pose frames read, height in metres and `fallbacks:` (IK, shape keys, hair strands, cloth are Blender: declared, never dropped silently).
 9. For world-gen: `.gds/lint/world-<name>.json` `status: PASS`, `warnings: []`, `.gds/art/world/<name>.json` on disk, review PNGs.
 10. For art-review: 7 scores with evidence, average ≥ 4 and none < 3, or a fix list naming spec files. Scores without the PNG paths → FAIL.
 11. For playtest: Read the Play Mode PNG. If no HUD text / no menu / unreadable goal → FAIL. Unity primitives visible or no Volume → FAIL.

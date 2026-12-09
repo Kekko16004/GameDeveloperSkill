@@ -206,7 +206,7 @@ Gate: `.gds/gates/07-world.md` con il JSON del risultato, `lint:`, PNG.
 
 ## PHASE building-gen (Blender procedurale, batch fino a 5 spec)
 
-Tu fai SOLO gli edifici esterni "veri" della lista `.gds/art/blueprints/PLAN.md` marcati `source: blender-gen`. Leggi `blender-building.md`, `geometra.md`, `GDD.md` (style/palette/lookdev).
+Tu fai SOLO gli edifici esterni "veri" della lista `.gds/art/blueprints/PLAN.md` marcati `source: blender-gen` (il generatore Blender resta il percorso verificato con qualsiasi `modelBackend`; un edificio hero o un kit su misura segue [nmodeller.md](nmodeller.md)). Leggi `blender-building.md`, `geometra.md`, `GDD.md` (style/palette/lookdev).
 Per ogni edificio (max 5 per run):
 1. Scrivi `.gds/art/specs/<name>.json`: `style` dal GDD (medieval/fantasy/village/modern/scifi/dungeon), `volumes` (1-3 rettangoli, metri interi, piani 1-3), `doors` sul lato S, 0-1 `balconies`, 0-1 `chimneys`, `interior.partitions` se il player entra, `export: .gds/art/exports/building_<name>.glb`, `preview: .gds/screenshots/blender-building_<name>.png`. Palette GDD via `styleOverride` se serve.
 2. `powershell -File SKILL/scripts/gds-building.ps1 -Spec PROJECT/art/specs/<name>.json -ProjectPath PROJECT` → leggi `GDS_RESULT` (`tris` 2k-40k, `bytes` > 50k).
@@ -262,7 +262,8 @@ Gate: `.gds/gates/07-village.md` con il JSON village, `lint:`, i 2 PNG.
 ## PHASE hero-asset (batch fino a 3)
 
 Tu fai SOLO gli hero asset `$ASSET_ID_1..3` del ledger (prop unici che nessun kit ha). Leggi **`hero-procedural.md`** (percorso di default), `asset-contract.md`; per il fallback `blender-mcp.md`, `polypizza.md`, `gen3d.md` e `GDD.md → gen3d:`.
-**Default: script procedurale headless.** Per ogni asset: riferimento (immagine dell'utente o board) → `PROJECT/Tools/$ASSET_ID_build.py` con `SKILL/scripts/blender/hero_kit.py` (parti da `SKILL/templates/blender/hero/*.py`) → `blender -b -P Tools/$ASSET_ID_build.py -- .gds/art/exports/$ASSET_ID.glb art/preview/$ASSET_ID` → leggi i PNG accanto al riferimento, scrivi le differenze, correggi, ricostruisci (2-4 giri) → import nel motore + screenshot del motore (Nucleon: `ncli call asset_import`, spec showcase, `ncli build --save current`, `ncli shot`). Riga ledger `source: procedural (Tools/$ASSET_ID_build.py)`.
+**Backend (GDD `modelBackend`, Q19b):** leggi `modelBackend` e, con `auto`, la riga `backend:` che il parent ha scritto per questo asset nel ledger ([nmodeller.md](nmodeller.md)). **`nmodeller`**: `Tools/$ASSET_ID.forma` + sessione CLI (solo righe nuove, il `.forma` si ricostruisce da zero), GLB `--profile nucleon`, `check-glb`, render e rapporto del contatore nel gate; hero e riferimento da riprodurre passano da `master-modeller` se installata (cartella `.gds/art/mm/$ASSET_ID/`). **`blender`**: tutto il resto di questo blocco, invariato.
+**Default con Blender: script procedurale headless.** Per ogni asset: riferimento (immagine dell'utente o board) → `PROJECT/Tools/$ASSET_ID_build.py` con `SKILL/scripts/blender/hero_kit.py` (parti da `SKILL/templates/blender/hero/*.py`) → `blender -b -P Tools/$ASSET_ID_build.py -- .gds/art/exports/$ASSET_ID.glb art/preview/$ASSET_ID` → leggi i PNG accanto al riferimento, scrivi le differenze, correggi, ricostruisci (2-4 giri) → import nel motore + screenshot del motore (Nucleon: `ncli call asset_import`, spec showcase, `ncli build --save current`, `ncli shot`). Riga ledger `source: procedural (Tools/$ASSET_ID_build.py)`.
 **Fallback** (solo organico: persone, animali, volti; o se l'utente lo chiede), con i passi 0-4 qui sotto. Ordine: Poly Pizza → Poly Haven models → Sketchfab CC0 → tier gen3d del GDD (solo se `gen3d != none`, entro `gen3dMaxAssets` e budget).
 Per ogni asset:
 0. `execute_blender_code`: RESET SCENA (rimuovi tutti objects/meshes/materials).
@@ -271,9 +272,9 @@ Per ogni asset:
 3. `get_viewport_screenshot` → 1 PNG `.gds/screenshots/blender-$ASSET_ID.png`.
 4. Riga ledger: `source`, id, licence, attribution, crediti usati.
 Poi aggiungi il prop alla lista `props` del blueprint giusto (`.gds/art/blueprints/<bp>.json`) e rilancia `GDS.LevelBuilder.BuildFromFile` + lint (l'import-art lo fa se il GLB non è ancora in `Assets/Game/Art/`).
-VIETATO: bpy modelling a mano via MCP (`execute_blender_code`), cubi, `read_homefile`, muri/pavimenti, superare il budget, PBR fotorealistico accanto a Kenney senza flatten materiale.
-GLB < 15KB = FAIL. MCP giù: avvia Blender; porta 9876 chiusa → STOP.
-Gate: `.gds/gates/07-hero-$ASSET_ID.md` per asset con script, PNG di anteprima + screenshot del motore, riga `STATS`, GLB, riga ledger, `lint:` dopo il rebuild (checklist in `hero-procedural.md`).
+VIETATO: bpy modelling a mano via MCP (`execute_blender_code`), cubi, `read_homefile`, muri/pavimenti, superare il budget, PBR fotorealistico accanto a Kenney senza flatten materiale. Con NModeller: modellare a mano, ritoccare il GLB, un `.forma` che non ricostruisce lo stesso asset, un operatore usato senza averlo cercato (`nmodeller op NOME`), un ripiego `bridge run` non dichiarato.
+GLB < 15KB = FAIL. MCP giù: avvia Blender; porta 9876 chiusa → STOP (solo percorso Blender).
+Gate: `.gds/gates/07-hero-$ASSET_ID.md` per asset con script, PNG di anteprima + screenshot del motore, riga `STATS`, GLB, riga ledger, `lint:` dopo il rebuild (checklist in `hero-procedural.md`). Percorso NModeller: `backend:`, `.forma`, `fallbacks:`, render, GLB, output di `check-glb --profile nucleon`, rapporto del contatore, `mm_release:` se master-modeller è stata usata ([nmodeller.md](nmodeller.md) "Gate").
 
 ---
 
@@ -313,7 +314,7 @@ Gate: `.gds/gates/15-art-review.md`. Il parent rilancia le fasi citate nella fix
 
 ## PHASE characters
 
-Tu fai SOLO personaggi + animazioni (+ NavMesh se il GDD ha nemici). Leggi `characters.md`, `gds-editor.md`.
+Tu fai SOLO personaggi + animazioni (+ NavMesh se il GDD ha nemici). Leggi `characters.md`, `gds-editor.md`. Un personaggio **su misura** con `modelBackend` `nmodeller` o `auto` (e un hero con qualsiasi backend, se `master-modeller` è installata) segue [nmodeller.md](nmodeller.md): blobs → sculpt → vestiti → rig → LOD e collisioni, `check-glb`, rig e posa provati su entrambi i lati; i personaggi di pacchetto CC0 non cambiano. Ciò che NModeller non copre (IK, shape keys, capelli a strisce, stoffa simulata) resta Blender, dichiarato nel gate.
 1. Pack dal GDD (KayKit Adventurers/Skeletons, Kenney Animated, Quaternius UBC+UAL) → `Assets/Game/Art/Characters/<pack>/`.
 2. `GDS.Characters.SetHumanoidFolder(...)`, `ListClips()`, `BuildController("Player", ...)`, `MakePrefab(...)`. Stesso per `Enemy`.
 3. Sostituisci la capsula del greybox con `char_player` (mantieni `PlayerController` + Input). `animator.SetFloat("Speed", ...)` nel controller.

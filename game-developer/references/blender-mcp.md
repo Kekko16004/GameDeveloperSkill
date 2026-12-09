@@ -1,5 +1,7 @@
 # Blender MCP — import + sanitize, never model from code
 
+> Applies when Blender is the model backend (GDD Q19b `blender`, or `auto` routing the asset to Blender). The NModeller path is [nmodeller.md](nmodeller.md).
+
 Rooms = ProBuilder. Modular look = Kenney / KayKit / Quaternius Standard. Missing prop = **Poly Pizza** via native MCP tools. Blender is a live importer, not a Python modeller.
 
 > [!IMPORTANT]

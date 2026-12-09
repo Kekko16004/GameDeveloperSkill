@@ -267,6 +267,25 @@ def set_content(project, mode, engine=None, root=None):
     return data
 
 
+MODEL_BACKENDS = ("blender", "nmodeller", "auto")
+
+
+def model_backend(project):
+    """The owner's answer to Q19b (who models the 3D assets): blender | nmodeller | auto. Not recorded -> ask: true (old projects: blender)."""
+    b = load_project(project).get("modelBackend")
+    return {"backend": b, "ask": False} if b in MODEL_BACKENDS else {"backend": None, "ask": True, "default": "blender"}
+
+
+def set_model_backend(project, backend):
+    """Record Q19b in .gds/project.json (`modelBackend`); a per-asset decision made by `auto` goes in ASSET-LEDGER.md, not here."""
+    if backend not in MODEL_BACKENDS:
+        raise ValueError("backend: one of %s" % ", ".join(MODEL_BACKENDS))
+    data = load_project(project)
+    data.update(version=data.get("version", 1), modelBackend=backend, workDir=data.get("workDir", WORK))
+    save_project(project, data)
+    return data
+
+
 def content_dir(project, kind, engine=None):
     """The folder of one kind of content (levels, materials, textures, meshes, scripts, ui, audio, prefabs, animations, vfx, data)."""
     info = content_root(project, engine)
@@ -351,6 +370,9 @@ def main(argv=None):
     c.add_argument("--engine", choices=sorted(ENGINE_BASE))
     c.add_argument("--set", choices=CONTENT_MODES)
     c.add_argument("--root")
+    b = sub.add_parser("backend")
+    b.add_argument("project")
+    b.add_argument("--set", choices=MODEL_BACKENDS)
     d = sub.add_parser("dir")
     d.add_argument("project")
     d.add_argument("kind", choices=sorted(STANDARD))
@@ -365,6 +387,8 @@ def main(argv=None):
         out = init(a.project)
     elif a.cmd == "dir":
         out = {"kind": a.kind, "path": content_dir(a.project, a.kind, a.engine)}
+    elif a.cmd == "backend":
+        out = set_model_backend(a.project, a.set) if a.set else model_backend(a.project)
     elif a.cmd == "content":
         out = set_content(a.project, a.set, a.engine, a.root) if a.set else content_root(a.project, a.engine)
     else:

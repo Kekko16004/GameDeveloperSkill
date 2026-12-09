@@ -10,6 +10,8 @@ Mixamo is unmaintained since 2025 (auto-rigger often down). Use CC0 packs that a
 | Realistic-ish | Poly Haven models (no rig) — avoid for characters | CC0 | props only |
 | Missing hero character | Poly Pizza (Blender MCP) rigged search, then UAL retarget | CC0/CC-BY | check `animations` flag in result |
 
+**Custom character, backend of Q19b** ([nmodeller.md](nmodeller.md)): with `nmodeller` (or `auto` routing it there) the body is built in NModeller (`blobs` → `sculpt` → garments `extract` → `armature`/`rig`/`pose` → LOD and collisions, `check-glb --profile nucleon`) through the `master-modeller` skill; IK, shape keys, hair strands and cloth simulation stay Blender. CC0 packs above are unchanged and remain the default for non-hero characters.
+
 Worker: `gd-character-artist` ([specialists.md](specialists.md)); for the engine side of a hero character built from references it follows the Nucleon team's `nc-character-artist` method (`D:\Nucleon\.claude\agents\nc-character-artist.md`: MPFB/MakeHuman CC0 base in headless Blender, likeness, skin / eye / hair / clothes, face blend shapes, Lab checks) on the game's own files.
 
 ## Nucleon setup (default engine)

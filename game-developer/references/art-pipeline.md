@@ -10,6 +10,7 @@ AI `execute_blender_code` modelling is banned (hero props are built by a script 
 | **1b** | **Kit family** (Kenney zips / KayKit / Quaternius Standard / Synty Starter if Q21) via blueprint `mode: kit` + `attach` | $0 | Buildings in the kit's own style, furniture, props, fences, lanterns, trees, rocks | Mixing families in one room |
 | **2** | **ProBuilder** via `GDS.PB` / blueprint `mode: probuilder` + palette material | $0 | Rooms, corridors, towers, stairs, arches, collision shell when the kit has no walls | Hero props, characters |
 | **2b** | **Procedural hero script** (`Tools/<asset>_build.py` + `scripts/blender/hero_kit.py`, `blender -b`) | $0, seconds | Every unique hero prop from a reference: badges, clocks, furniture pieces, machines, signs, weapons, statues of objects | Characters, animals, faces |
+| **2c** | **NModeller** (`.forma` / CLI sessions, `--profile nucleon`, `check-glb`; GDD Q19b `nmodeller` or `auto`) | $0, seconds | Same jobs as 2b where the probe finds the operators, plus custom kits and characters of a body it can sculpt and rig ([nmodeller.md](nmodeller.md)); `master-modeller` for hero / reference / style / kit / character | Hair strands, cloth simulation, IK, shape keys, cinematic renders (Blender) |
 | **3** | **Poly Pizza / Poly Haven models / Sketchfab CC0** (Blender MCP, sanitize, export) | $0 | Characters / organic props a script cannot reach; normalize to Geometra metres | Levels, dioramas, 50k scans next to Kenney |
 | **4** | **gen3d tier from GDD Q20** (Modly local / Meshy / Tripo / Hyper3D) | $0 local or credits | ≤ `gen3dMaxAssets` unique hero props | Modular pieces, anything a kit has |
 | **X** | bpy modelling by MCP calls, Sloyd, Blockbench, Dust3D, Unity primitives after greybox | — | — | Default path |
@@ -48,7 +49,7 @@ GDD asset row
   ├─ settlement / outdoor map      → village (roads, plaza, lots, terrain, forest)
   ├─ interior / dungeon / area     → level-build (blueprint: shell + partitions + interior props + attach)
   ├─ prop in kit                   → row in a blueprint `props` list
-  ├─ prop missing in kit           → hero-asset (procedural script first; organic: Poly Pizza → Poly Haven → Sketchfab → gen3d tier) then `props` row
+  ├─ prop missing in kit           → hero-asset (backend of Q19b: Blender script or NModeller session, see nmodeller.md; procedural script first; organic: Poly Pizza → Poly Haven → Sketchfab → gen3d tier) then `props` row
   ├─ character                     → characters (KayKit / Kenney / Quaternius UAL)
   ├─ trees / rocks / clutter       → blueprint `scatter`
   └─ voxel GDD                     → voxel worker

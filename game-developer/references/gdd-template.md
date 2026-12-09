@@ -7,6 +7,7 @@ Write this file at `<game-root>/GDD.md`.
 status: draft
 genre: action-adventure   # row of genres.md
 engine: nucleon           # Q0, the user's choice: nucleon (default, proposed first) | unity | unreal | godot (engines.md)
+modelBackend: auto       # Q19b, the user's choice: blender | nmodeller | auto (per asset, by nmodeller.md routing); also in .gds/project.json
 content: game             # Q0b: project (the project's own folders) | game (a Game folder) | legacy (keep _Game); the root and layout are in .gds/project.json
 style: lowpoly            # lowpoly | toon | stylized | voxel | realistic | 2d-pixel (styles.md)
 world: terrain            # terrain | island | village | city | dungeon | cave | interior | scifi | voxel | arena | 2d
@@ -67,6 +68,7 @@ audio: kenney-cc0
 blender-mcp: uvx-stdio-9876
 parallel: 6               # Q18: max workers at once (editor work is always one driver, engines.md lock)
 asset-strategy: agent-full # agent-full | user-provided | hybrid
+models: auto              # Q19b: blender | nmodeller | auto (nmodeller.md); hero/character/reference/style/kit assets use master-modeller when installed
 forbid: bpy-modelling, sloyd, blockbench, dust3d, wall-by-wall placement
 
 ## Budget, look (Q20–Q23)

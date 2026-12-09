@@ -79,6 +79,10 @@ def phase_entries(m, phase, engine):
     return out
 
 
+def spec_backend(m, phase):
+    return m["phases"][phase].get("backendOptional", [])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", default=os.path.join(SKILL, "config", "phases.json"))
@@ -100,6 +104,8 @@ def main():
             print(" -", f)
         for f in spec.get("engineOptional", {}).get(e, []):
             print(" - (only if the GDD needs it)", f)
+        for f in spec.get("backendOptional", []):
+            print(" - (only if the GDD modelBackend is nmodeller or auto)", f)
         return
     result = {"parent": tokens(m["parent"])[0], "phases": {}}
     bad = []
@@ -111,6 +117,7 @@ def main():
             tot, miss, per = tokens(phase_entries(m, ph, e))
             row[e] = tot
             bad += miss
+            bad += [x for x in spec_backend(m, ph) if load(x) is None]
             if a.detail == ph:
                 print(ph, e, json.dumps(per, indent=1))
         result["phases"][ph] = row

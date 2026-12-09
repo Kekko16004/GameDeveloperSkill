@@ -1,5 +1,5 @@
 {
- "_doc": "Per phase: the files a worker loads. engineFiles = the engine files that phase needs (listed in its prompt); engineOptional = read only when the GDD needs it (first-person game, streaming, weather...). Used by scripts/context_budget.py; --check fails on a missing file.",
+ "_doc": "Per phase: the files a worker loads. engineFiles = the engine files that phase needs (listed in its prompt); engineOptional = read only when the GDD needs it (first-person game, streaming, weather...). Used by scripts/context_budget.py; --check fails on a missing file. backendOptional = read only when the GDD's modelBackend is nmodeller or auto (references/nmodeller.md), not counted in the numbers.",
  "parent": [
   "SKILL.md",
   "references/workers.md",
@@ -64,7 +64,8 @@
     "references/gdd-template.md",
     "references/gen3d.md",
     "references/lookdev.md",
-    "references/quality-baseline.md"
+    "references/quality-baseline.md",
+    "references/nmodeller.md#La domanda"
    ]
   },
   "project": {
@@ -95,6 +96,9 @@
     "references/context-management.md",
     "templates/GAME_TASKS.md",
     "templates/GAME_CONTEXT.md"
+   ],
+   "backendOptional": [
+    "references/nmodeller.md"
    ]
   },
   "greybox": {
@@ -158,6 +162,9 @@
    "reads": [
     "references/blender-building.md",
     "references/geometra.md"
+   ],
+   "backendOptional": [
+    "references/nmodeller.md"
    ]
   },
   "level-build": {
@@ -232,7 +239,10 @@
      "references/nucleon/bridge.md",
      "references/nucleon/spec.md"
     ]
-   }
+   },
+   "backendOptional": [
+    "references/nmodeller.md"
+   ]
   },
   "import-art": {
    "prompt": [
@@ -299,7 +309,10 @@
      "references/nucleon/first-person.md"
     ]
    },
-   "agent": "gd-character-artist"
+   "agent": "gd-character-artist",
+   "backendOptional": [
+    "references/nmodeller.md"
+   ]
   },
   "systems": {
    "prompt": [

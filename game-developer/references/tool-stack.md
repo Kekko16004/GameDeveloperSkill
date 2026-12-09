@@ -21,7 +21,10 @@ Recommended (free, unlimited, already wired):
 | UI | `designer` → UI Toolkit | Mock HTML first, always |
 | Audio | Kenney Audio CC0 + `AudioManager` | [audio-pipeline.md](audio-pipeline.md) |
 | QA | `GDS.SceneLint` (issues 0) + Unity Play Mode + TerminalMCP WASD | Numbers, then real input |
+| 3D model backend (Q19b) | `blender` (the rows above) · `nmodeller` (`.forma` / CLI sessions → GLB `--profile nucleon` → `check-glb`) · `auto` (per asset, routing table) | The owner chooses; [nmodeller.md](nmodeller.md). Hero / characters / reference / style / kits: skill `master-modeller` |
 | Blender client | `uvx mcp-for-blender` stdio → TCP `9876` | **Not** `http://localhost:9876/mcp` |
+
+With `nmodeller` or `auto` the same "never" list holds in spirit: no hand modelling, only scripts and sessions the worker can rebuild from zero.
 
 Optional, chosen once in Q20 (never mid-pipeline):
 

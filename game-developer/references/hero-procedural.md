@@ -1,5 +1,7 @@
 # Hero props: procedural Blender build (default path, every engine)
 
+> **Backend (Q19b).** This file is the **Blender** path and stays valid whenever Blender is chosen, or `auto` routes the asset to Blender. When the owner chose `nmodeller` (or `auto` routes the asset there) the worker follows [nmodeller.md](nmodeller.md): same spirit (a script rebuilds the asset from zero, never hand modelling), `.forma` / CLI sessions instead of `blender -b`, gate = renders + GLB + `check-glb` + job meter report. Hero assets, characters, reference matches, a chosen art style and modular kits use the `master-modeller` skill when it is installed.
+
 A hero prop (a unique object no kit has: a medal, a clock, a statue, a weapon, a sign, a machine) is **built by a deterministic
 Python script run by headless Blender**, not by MCP clicks, not downloaded, not generated. The owner approved this path on
 2026-10-24 after two tests (an airborne medal: shield, parachute, brick crate; a Louis XV bracket clock: violin case in painted
