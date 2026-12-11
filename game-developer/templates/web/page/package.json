@@ -1,0 +1,21 @@
+{
+  "name": "web-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "bun run scripts/wasm.ts",
+    "dev": "bun run wasm && vite --port 5173 --strictPort",
+    "dev:lan": "bun run wasm && vite --host --port 5173 --strictPort",
+    "build": "bun run wasm && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.38.1",
+    "@babylonjs/loaders": "9.38.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

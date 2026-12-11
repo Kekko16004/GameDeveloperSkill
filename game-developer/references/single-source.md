@@ -12,14 +12,15 @@ Ogni misura, soglia, tempo, costo e bilanciamento del gioco vive **in un solo fi
 
 ## Da dove viene ogni valore
 
-Nel dato, accanto al valore, una di queste etichette (o una lista `arbitrary` per quelli liberi):
+Nel dato (file `origin` del progetto: «etichetta: fonte», formato di master-modeller, controllato da `design_check.py`), una di queste etichette per ogni numero:
 
 | Etichetta | Significato |
 |---|---|
-| `misurato` | preso da una cosa reale o dal kit (`source:` dice dove) |
-| `deciso` | scelta del proprietario, con l'ID di `DECISIONI.md` |
-| `direzione d'arte` | scelta di stile del reference board |
-| `da verificare` | stima da controllare, non ancora una prova |
+| `measured` | preso da una cosa reale o dal kit (la fonte segue l'etichetta) |
+| `decided` | scelta del proprietario, con l'ID di `DECISIONI.md` |
+| `art` | scelta di stile del reference board |
+| `verify` | stima da controllare, non ancora una prova |
+| `arbitrary` | libero: sta nella lista `arbitrary` del file |
 
 Un valore senza etichetta e fuori da `arbitrary` è un numero di cui nessuno sa se si può cambiare: il revisore ([review.md](review.md)) lo segnala.
 

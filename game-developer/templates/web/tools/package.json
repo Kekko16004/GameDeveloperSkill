@@ -1,0 +1,11 @@
+{
+  "name": "web-measure",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5"
+  }
+}

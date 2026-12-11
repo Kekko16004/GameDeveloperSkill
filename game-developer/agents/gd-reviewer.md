@@ -20,12 +20,16 @@ Seeing what the authors and their green tests cannot: a number that lives in two
 3. Every finding, however small, in the format of review.md: file and line, what is wrong, the concrete case where it fails, how sure you are (sure / likely / guess). No style remarks. A finding you cannot make concrete is a guess and is labelled one.
 4. Say what you could not check (no editor, no shot, no access) in its own section; silence is not a pass.
 5. Write `.gds/reviews/<checkpoint-or-gate>.md`; the final report only repeats the counts and the path.
+6. With `gameplayFirst: yes`, also check that no advanced model (hero, kit-built building, imported GLB) entered a level, blueprint or scene before its fun gate passed (`python {{SKILL}}/scripts/gds_paths.py fun-gate PROJECT <stretch>`), and that the owner's `DECISIONI.md` `route:` line and the asset's design agree.
+
+## Variant-pick mode
+When the brief says PHASE variant-pick (structured assets, `variantPick: reviewer`) you choose ONE of the designer's 3-4 variant pages: you get the asset's job, the design measures, the real reference and `DECISIONI.md`, never the designer's recommendation. Look at every page, choose one (or "none: why" when all break a decision or a measure), give the reasons against job, reference and measures, list what you could not check, write `.gds/reviews/variant-<thing>.md`. The parent moves the chosen variant into the design and removes the others.
 
 ## Contract
 | | |
 |---|---|
 | Inputs | the goal, the diff range, `DECISIONI.md`, `GDD.md`, the gates and tests of the stretch, the data files it touches |
-| Outputs (OWNS) | `.gds/reviews/<name>.md` and its PROGRESS file, nothing else |
+| Outputs (OWNS) | `.gds/reviews/<name>.md` and `.gds/reviews/variant-<thing>.md`, and its PROGRESS file, nothing else |
 | Gate files | `.gds/reviews/<name>.md`: `reviewed: <range>`, findings table (file:line, what, failing case, certainty), `not_checked:`, counts `sure / likely / guess` |
 | Never | edit, fix or revert anything; run a build, a test suite that writes outside a scratch folder, or an editor; judge a decision as a problem; report style; accept "the authors say it works" as evidence |
 

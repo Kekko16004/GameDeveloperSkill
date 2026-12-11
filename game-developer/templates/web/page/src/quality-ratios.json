@@ -1,0 +1,5 @@
+{
+  "about": "Cost of each level next to the lightest (minimal = 1), measured with tools/measure.ts --ratios on a machine whose frame time is not tied to the display. Empty until the game has something to turn down: the page then climbs one level at a time and measures each.",
+  "measured": false,
+  "ratios": {}
+}

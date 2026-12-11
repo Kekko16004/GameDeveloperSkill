@@ -47,6 +47,14 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 
 If the count goes above 90: merge by the table above. Below 50 for a normal slice: something macro slipped in — split it by deliverable.
 
+## Scelte dell'inizio: righe in più ([workflow-modes.md](workflow-modes.md), [structured-assets.md](structured-assets.md))
+
+Letta `gds_paths.py workflow PROJECT`, la decomposizione aggiunge (le righe contano nel budget dei 60-80):
+- `gameplayFirst: yes`: una riga **`FUN-<tratto>`** (Fase `FUN`, Note `owner:ask`) per il primo tratto giocabile e per ogni tratto di peso successivo (non per task). `import-art`, `level-build` con kit, `lookdev` d'arte e `art-review` hanno `FUN-<tratto>` in `Dipende`; le fasi che preparano l'arte (`asset-design`, `asset-variants`, `hero-asset`, `world-gen`) no, e producono `staged`.
+- `modelling: structured`: per ogni asset **importante** tre righe in catena `asset-design` → `asset-variants` → `variant-pick` (con `variantPick: owner`, `variant-pick` diventa una riga `OWNER` con `owner:ask`), poi `hero-asset` con la forma grezza, il 3D da script e la pagina. I prop minori restano una riga `hero-asset` classica.
+- `mode: director`: una riga `OWNER` (`owner:ask`) per ogni punto di approvazione (varianti, forma grezza, look, pagina del movimento di ogni scena chiave, galleria UI, fun gate), sempre in `Dipende` di ciò che l'approvazione sblocca.
+- Le righe con `owner:ask` **non si lanciano come worker**: le chiude il parent con `tasks.py done` dopo la risposta in `DECISIONI.md`; `tasks.py ready` le elenca come pronte, il parent prepara la domanda e continua con il resto.
+
 ## Row format (`GAME_TASKS.md`)
 
 Colonne: `ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Stato | Inizio | Durata | Note`.
