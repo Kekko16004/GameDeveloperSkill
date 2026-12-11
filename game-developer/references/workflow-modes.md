@@ -19,6 +19,7 @@ Il proprietario approva ogni passo visibile. Il parallelo **non si ferma**: si f
 - **Come funziona**: il parent non lancia un worker per una riga `owner:ask`. Prepara il materiale (galleria, foto, pagina, build), lo mette nell'**unico indice** della domanda ([owner-communication.md](owner-communication.md)) con `panel.py --ask "…" --options "a|b|c"`, e continua con tutto il resto. Alla risposta la scrive in `DECISIONI.md` (data, fonte) e solo allora chiude la riga con `tasks.py done`; i task con quella riga in `Dipende` partono. Nessuna risposta = niente entra nel gioco.
 - **Una sosta per giro**: tutte le approvazioni pronte vanno insieme in un solo messaggio, domande una alla volta dentro l'indice.
 - Un dubbio sulla scelta visibile vale un via per la versione successiva (owner-communication.md). La modalità `director` rende `variantPick` sempre `owner`.
+- **Riferimento non trovato** per un asset importante: con `director` si chiede una volta «mi mandi tu le foto o decido io (a mano libera)?»; con `autonomous` decide sempre la skill, a mano libera, senza chiedere ([structured-assets.md](structured-assets.md), passo 4).
 
 ## Gameplay first e il fun gate
 
