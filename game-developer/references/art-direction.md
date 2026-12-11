@@ -10,6 +10,7 @@ Gates prove the scene is *correct* (lint 0, tests green). This loop proves it lo
 - 1 palette strip (GDD hex) and 1 lighting reference for the lookdev preset.
 - One line per image: *what to copy* (e.g. "silhouette density of trees on the horizon", "warm key + cold fill", "outline weight 2 px").
 - No image generation required (zero cost). If the user gives images, they win.
+- **References of each model** (a photo, view or drawing per asset, with source and licence) are not on the board: they live in the asset reference sheet, `.gds/art/ASSET_REFS.html` ([asset-refs.md](asset-refs.md)). The board keeps the look of the game.
 
 ## 2. Shots (deterministic)
 

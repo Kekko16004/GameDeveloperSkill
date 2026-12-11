@@ -77,6 +77,7 @@ I file del gate (`.gds/gates/07-hero-<ID>.md`, `<NN>-characters-<nome>.md`) port
 - il **GLB** (> 15 KB; polycount e `bytes`) e l'output di **`check-glb --profile nucleon`** (`errors: 0`);
 - `nmodeller inspect --lint` pulito e, con master-modeller, i JSON di `nmodeller audit all --policy geometry-policy.json`;
 - il **rapporto del contatore** (`job end`: tempo, calcolo, token per passaggio);
-- l'import nel motore + lo screenshot del motore letto, e `lint: {"issues":0}` dopo il rebuild, come per ogni asset.
+- l'import nel motore + lo screenshot del motore letto, e `lint: {"issues":0}` dopo il rebuild, come per ogni asset;
+- per hero, veicoli, edifici, armi e personaggi: `contact: ok`, `silhouette: iou ≥ 0.85` (qui con `compare --ref-mask`) e il critico dei dettagli ([asset-contract.md](asset-contract.md), "Accettazione").
 
 Un gate NModeller con il solo `.forma` e nessun render + GLB + `check-glb` = FAIL. "Ho usato NModeller" senza `.forma` rieseguibile = FAIL.

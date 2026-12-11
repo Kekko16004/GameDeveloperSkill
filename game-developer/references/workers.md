@@ -275,7 +275,7 @@ Per ogni asset:
 Poi aggiungi il prop alla lista `props` del blueprint giusto (`.gds/art/blueprints/<bp>.json`) e rilancia `GDS.LevelBuilder.BuildFromFile` + lint (l'import-art lo fa se il GLB non è ancora in `Assets/Game/Art/`).
 VIETATO: bpy modelling a mano via MCP (`execute_blender_code`), cubi, `read_homefile`, muri/pavimenti, superare il budget, PBR fotorealistico accanto a Kenney senza flatten materiale. Con NModeller: modellare a mano, ritoccare il GLB, un `.forma` che non ricostruisce lo stesso asset, un operatore usato senza averlo cercato (`nmodeller op NOME`), un ripiego `bridge run` non dichiarato.
 GLB < 15KB = FAIL. MCP giù: avvia Blender; porta 9876 chiusa → STOP (solo percorso Blender).
-Gate: `.gds/gates/07-hero-$ASSET_ID.md` per asset con script, PNG di anteprima + screenshot del motore, riga `STATS`, GLB, riga ledger, `lint:` dopo il rebuild (checklist in `hero-procedural.md`). Percorso NModeller: `backend:`, `.forma`, `fallbacks:`, render, GLB, output di `check-glb --profile nucleon`, rapporto del contatore, `mm_release:` se master-modeller è stata usata ([nmodeller.md](nmodeller.md) "Gate").
+Gate: `.gds/gates/07-hero-$ASSET_ID.md` per asset con script, PNG di anteprima + screenshot del motore, riga `STATS`, GLB, riga ledger, `lint:` dopo il rebuild (checklist in `hero-procedural.md`). Percorso NModeller: `backend:`, `.forma`, `fallbacks:`, render, GLB, output di `check-glb --profile nucleon`, rapporto del contatore, `mm_release:` se master-modeller è stata usata ([nmodeller.md](nmodeller.md) "Gate"). Hero, veicolo, edificio, arma o personaggio: anche `contact:`, `silhouette:` e il critico dei dettagli ([asset-contract.md](asset-contract.md) "Accettazione").
 
 ---
 

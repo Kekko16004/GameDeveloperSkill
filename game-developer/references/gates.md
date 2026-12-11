@@ -44,6 +44,24 @@ mm_release: RELEASED|INCOMPLETE (no Blender)       # only when master-modeller w
 lint: {"issues":0}
 ```
 
+Asset reference sheet (`.gds/gates/<NN>-asset-refs.md`, written by `asset_refs.py gate`, [asset-refs.md](asset-refs.md)):
+
+```
+phase: asset-refs
+status: PASS
+mode: director|autonomous
+assets: 12
+refs: found 7, partial 1, missing 0, freehand 4
+pending: none
+check: ok
+evidence:
+  - .gds/art/asset_refs.json
+  - .gds/art/ASSET_REFS.html
+  - .gds/art/ASSET_REFS.md
+```
+
+A structured asset `missing` with decision `pending`, or a reference file that is not on disk → FAIL.
+
 Parent after each worker:
 
 1. File exists?
@@ -51,7 +69,7 @@ Parent after each worker:
 3. Every evidence path exists on disk?
 4. **Any phase that touches the scene** (greybox, world-gen, level-build, hero-asset, import-art, lookdev, characters, juice, playtest): a `lint:` line with `"issues":0` from `gds_lint` (`GDS.SceneLint.RunJson()`) is mandatory. Missing or > 0 → FAIL retry (`gds_lint --autofix true` first). The PNG is read only for style coherence, never to judge placement.
 5. For level-build: `build:` JSON with `missingRoles: []` + `.gds/art/blueprints/<name>.json` on disk + `.gds/lint/build-<name>.json`. Cubes visible in the PNG after a `mode: kit` build → FAIL.
-6. For hero-asset: ledger `source:` one of the allowed tiers (gen3d only if GDD Q20 allows and `credits_used` ≤ budget). Require `blender-$ID.png` + GLB > 15 KB. Cube / empty / bpy-modelled mesh → FAIL retry. NModeller path (GDD `modelBackend` nmodeller, or `auto` with `backend: nmodeller|hybrid` in the ledger): instead of `blender-$ID.png` require renders, the rebuildable `Tools/<asset>.forma`, the GLB > 15 KB, the `check-glb --profile nucleon` output with `errors: 0`, `fallbacks:` and the job meter report; a hand-modelled mesh or a missing `.forma` → FAIL retry.
+6. For hero-asset: ledger `source:` one of the allowed tiers (gen3d only if GDD Q20 allows and `credits_used` ≤ budget). Require `blender-$ID.png` + GLB > 15 KB. Cube / empty / bpy-modelled mesh → FAIL retry. NModeller path (GDD `modelBackend` nmodeller, or `auto` with `backend: nmodeller|hybrid` in the ledger): instead of `blender-$ID.png` require renders, the rebuildable `Tools/<asset>.forma`, the GLB > 15 KB, the `check-glb --profile nucleon` output with `errors: 0`, `fallbacks:` and the job meter report; a hand-modelled mesh or a missing `.forma` → FAIL retry. Hero, vehicle, building, weapon or character: also `contact: ok`, `silhouette: iou ≥ 0.85` and the detail critic, [asset-contract.md](asset-contract.md) "Accettazione"; a floating part, a silhouette below 0.85 against a real reference, or stopping while fixable flaws are still nameable → FAIL.
 7. For lookdev: `applied` must contain `volume` and `camera-post`; `Assets/Game/Settings/LookDev_<preset>.asset` exists; PNG shows fog/bloom/shadows (not a flat grey scene).
 8. For characters: `BuildController` JSON `status: PASS`, prefab path, `.gds/screenshots/050-characters.png` with the character in walk. A custom NModeller character adds the `.forma`, `check-glb --profile nucleon` `errors: 0`, the rig/pose frames read, height in metres and `fallbacks:` (IK, shape keys, hair strands, cloth are Blender: declared, never dropped silently).
 9. For world-gen: `.gds/lint/world-<name>.json` `status: PASS`, `warnings: []`, `.gds/art/world/<name>.json` on disk, review PNGs.

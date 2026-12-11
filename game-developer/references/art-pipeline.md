@@ -43,6 +43,8 @@ Fetch: `scripts/fetch-cc0-kits.ps1`. If `paths.kenneyAllInOne` exists, copy from
 
 ## Worker routing
 
+The list of models comes from the GDD `## Assets` table. Right after it is made, before any modelling, the parent writes the asset reference sheet, `.gds/art/ASSET_REFS.html`, one card per model with its reference ([asset-refs.md](asset-refs.md): director shows it and asks once, autonomous records it and goes freehand). Every hero, vehicle, building, weapon or character also passes the acceptance gates of [asset-contract.md](asset-contract.md) (no floating parts, silhouette against a real reference, detail critic).
+
 ```
 GDD asset row
   ├─ exterior building             → building-gen (Blender spec → FBX), placed by village or as a blueprint prop

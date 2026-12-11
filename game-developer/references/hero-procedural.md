@@ -83,4 +83,4 @@ Examples to start from: `templates/blender/hero/medal_build.py` (flat badge: lay
 
 `Tools/<asset>_build.py` + `.gds/art/exports/<Asset>.glb` + `art/preview/<asset>_*.png` (with the reference beside them in the gate
 text: what matches, what was simplified) + `STATS` line + engine import JSON + engine screenshot + ledger row
-`source: procedural (Tools/<asset>_build.py)`. GLB < 15 KB = FAIL (a cube).
+`source: procedural (Tools/<asset>_build.py)`. GLB < 15 KB = FAIL (a cube). A hero, vehicle, building, weapon or character also carries `contact: ok` (`contact_check.py`), `silhouette: iou` ≥ 0.85 (`sil_iou.py --pair`) and the detail critic: [asset-contract.md](asset-contract.md) "Accettazione".

@@ -99,6 +99,7 @@
    ],
    "reads": [
     "references/task-decomposition.md",
+    "references/asset-refs.md",
     "references/art-pipeline.md",
     "references/level-builder.md",
     "references/context-management.md",

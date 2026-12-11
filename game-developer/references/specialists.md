@@ -24,6 +24,8 @@ A file the owner edited in the project is never overwritten (`--force` to replac
 | `gd-reviewer` | sonnet | review (checkpoint before art-review / playtest / slice, end of an iterate-gate) and variant-pick (structured assets, `variantPick: reviewer`): blind, read-only, no editor | `.gds/reviews/<name>.md` only | the review file: `reviewed:`, findings (file:line, failing case, certainty), `not_checked:`, counts; [review.md](review.md) |
 | `general-purpose` | parent's | project, task-decomposition, kit-fetch, building-gen, hero-asset, import-art, art-review (independent judge), design-review, slice, gdd helpers | as the PHASE block says | as [gates.md](gates.md) says |
 
+**Model tier by harness** (the `model:` of the agent files is the Claude Code name of the tier, not a fixed model): models, designs, drawings and the detail critic use the strong tiers (Claude Code: Opus or Sonnet; Codex: Astra or Sol; others: Sonnet or Sol, ask if unsure); the smallest tier (Haiku, Luna, Terra) only does mechanical steps ([asset-contract.md](asset-contract.md) "Accettazione").
+
 Art review stays with a worker that did not make the art (a `general-purpose` judge). The Nucleon engine team has its own `nc-*` specialists in the engine repository: game workers never use them and never edit the engine; engine work goes through the inbox ([nucleon/core.md](nucleon/core.md) §12).
 
 ## How the parent assigns

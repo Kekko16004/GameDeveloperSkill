@@ -38,3 +38,7 @@ Ogni risultato, anche piccolo: **file e riga**, cosa non va, **il caso concreto 
 ## Costi
 
 Sonnet, sola lettura, un perimetro limitato dal diff: costa poco rispetto a un worker che rifà il lavoro due checkpoint dopo. Se il diff supera ~1500 righe di codice, il parent lo divide per cartella e lancia più revisori con perimetri disgiunti.
+
+## Critico dei dettagli (asset importanti, a gate verdi)
+
+Non è il revisore del diff: guarda **il modello**, non il codice. Lanciato fresco (senza il lavoro dell'autore) quando i gate di un asset sono verdi e c'è tempo ([asset-contract.md](asset-contract.md), "Accettazione", punto 4). Pacchetto di revisione: tutte le viste (fronte, retro, lati, **dall'alto**, tre quarti), i primi piani dei pezzi piccoli (maniglie, giunti, volante, ruote, impugnature), il riferimento accanto, le misure del progetto. Risposta: difetti `critico` / `maggiore` / `minore` con vista e pezzo, e un voto da 1 a 10. Si correggono critici e maggiori e si rilancia con un critico nuovo finché il voto è almeno 8 o finisce il tempo.
