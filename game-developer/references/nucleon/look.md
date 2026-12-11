@@ -38,3 +38,5 @@ Default Lit everywhere: the lookdev worker gives every surface its model.
 - Triplanar / parallax replace or displace the mesh UVs: only on tileable sets, never on a kit atlas.
 
 Material graph nodes added on 2026-10-29 (engine docs `MATERIAL_GRAPH.md`): Two Sided Sign, Shadow Pass Switch, Per Instance Random (variation per instance of an `instances` entity without a texture), Scene Color, Distance To Nearest Surface. Post Process materials (domain `postProcess`) are applied by a Post Process Volume `blendables` list or by the level's Post Process panel.
+
+Texture generate (materiali senza set CC0): solo se il proprietario ha consentito la generazione e ha un provider (`nmodeller provider list`, `nmodeller models`; regista chiede una volta, automatico usa il predefinito o ripiega su CC0 o procedurale). Prompt sempre dall'alto, luce piatta, tileable; mappe con `nmodeller texgen "PROMPT" --tileable --maps normal,height,rough,ao,orm --out FILE.png`, controllate sulla sfera. Per il motore: lati multipli di 4, normali +Y, ORM (R AO, G rugosità, B metallo), tutte le mappe nel `.ncmat`. Dettagli: [asset-contract.md](../asset-contract.md).
