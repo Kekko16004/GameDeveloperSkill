@@ -1,0 +1,9 @@
+{
+  "about": "A block resting on a square floor. Metres. x to the right, y up, z forward; the origin is the floor under its middle.",
+  "size": [1.0, 1.0, 1.0],
+  "bevel": 0.05,
+  "colour": [0.55, 0.58, 0.62],
+  "floor": 20.0,
+  "turns_per_second": 0.1,
+  "arbitrary": ["size", "bevel", "colour", "floor", "turns_per_second"]
+}

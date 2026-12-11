@@ -19,6 +19,10 @@ class Structure(unittest.TestCase):
         p = run("context_budget.py", "--check")
         self.assertEqual(p.returncode, 0, p.stderr)
 
+    def test_the_text_points_only_at_things_that_exist(self):
+        p = run("check_refs.py")
+        self.assertEqual(p.returncode, 0, p.stdout)
+
     def test_a_nucleon_worker_loads_less_than_the_whole_loop(self):
         import json
         p = run("context_budget.py", "--engine", "nucleon", "--json")

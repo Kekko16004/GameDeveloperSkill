@@ -115,3 +115,34 @@ Set the token in the Blender MCP addon panel (free Sketchfab account). `search_s
 ## 6. Audio CC0
 
 Kenney Audio (RPG, Impact, SciFi, Interface), Freesound CC0. Same fetch script with `-Url`.
+
+## 7. Beyond CC0: other open sources, with their licence caveats
+
+Merged from mango-gamedev's `docs/resources.md` (MIT, [PROVENANCE.md](../PROVENANCE.md)); terms read in December 2026, **read the licence page on the day you take anything**. The rule above still decides the default: CC0 first. Anything below enters `ASSET-LEDGER.md` with author and licence, and CC BY pieces are credited by name in the game.
+
+| Licence | In a game you sell |
+|---|---|
+| CC0 | Anything, no credit. |
+| CC BY | Yes, naming the author in the game. |
+| CC BY-SA | Your adaptations carry the same licence: keep it out of the shipped art unless the owner accepts that. |
+| CC BY-NC | **No.** |
+
+| What | For | Licence | Caveat |
+|---|---|---|---|
+| [MPFB](https://static.makehumancommunity.org/mpfb.html) ([source](https://github.com/makehumancommunity/mpfb2)) | Human bodies in Blender | Assets CC0; the add-on's code GPL-3 | A tool you use, not something you ship |
+| [Mixamo](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) | Ready characters, auto-rigging, a large motion-captured clip catalogue | Free with an Adobe account, royalty free | Ship inside the game, never as downloadable loose files |
+| [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) | Sewing patterns from body measures | MIT | Its own simulator (the NvidiaWarp-GarmentCode fork) is **research only**: drape what you ship with another |
+| [Newton](https://github.com/newton-physics/newton) Style3D solver (on [Warp](https://github.com/NVIDIA/warp)) | Drops a pattern on a body | Apache-2.0 | Quick on an NVIDIA card |
+| [100STYLE](https://zenodo.org/records/8127870) | Motion capture of locomotion in many styles | CC BY 4.0 | Raw data: you retarget and cut it |
+| [Sonniss GDC bundles](https://sonniss.com/gdc-bundle-license/) | Professional sound effects | Royalty free, no credit | Read the bundle licence |
+| [Freesound](https://freesound.org) | Single sounds | Per sound: CC0, CC BY or **CC BY-NC** | Filter out NC |
+| [Incompetech](https://incompetech.com/music/royalty-free/licenses/) | Music | CC BY, or paid without credit | Credit in the game |
+| [Kokoro](https://github.com/hexgrad/kokoro) | Spoken lines generated locally | Apache-2.0 | |
+| [NASA 3D Resources](https://science.nasa.gov/3d-resources/) | Real spacecraft and instruments | Generally free of copyright | Check the [rules of use](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
+| [Blendkit](https://www.blendkit.com/docs/licenses/) | Models and materials inside Blender | Royalty free or CC0 | Per item |
+| [OpenGameArt](https://opengameart.org) | Mixed art and audio | Per item (many CC BY-SA / NC) | Check each item |
+| [Google Fonts](https://fonts.google.com) | Fonts | Mostly the Open Font License | Keep the licence file with the font |
+| [game-icons.net](https://game-icons.net) | Icons | CC BY (a few public domain) | Credit the authors in a menu |
+| Sounds synthesised by your own script | Machines, wind, steps, interface | Yours | |
+
+Web-only tools (Babylon.js, wasm-bindgen, glTF-Transform, meshoptimizer, KTX-Software, Playwright, Havok for Babylon / Rapier, Recast) and their licences are in [web-loop.md](web-loop.md). Unreal: MetaHuman (Unreal licence, free under $1M revenue), Game Animation Sample and Lyra (Fab Standard), Megascans via Fab (Fab Standard, not to be handed out as loose files).

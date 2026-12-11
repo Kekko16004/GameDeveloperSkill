@@ -132,5 +132,43 @@ class ModelBackend(unittest.TestCase):
             self.assertEqual(json.loads(json.dumps(gp.load_project(d)))["modelBackend"], "nmodeller")
 
 
+class Workflow(unittest.TestCase):
+    def test_question_then_answers_and_the_old_defaults(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = gp.workflow(d)
+            self.assertTrue(w["ask"])
+            self.assertEqual((w["mode"], w["gameplayFirst"], w["modelling"], w["variantPick"]), ("autonomous", "no", "classic", "reviewer"))
+            gp.set_content(d, "game", "nucleon")
+            w = gp.set_workflow(d, mode="autonomous", gameplayFirst="yes", modelling="structured", variantPick="reviewer")
+            self.assertFalse(w["ask"])
+            self.assertEqual((w["gameplayFirst"], w["modelling"]), ("yes", "structured"))
+            self.assertEqual(gp.load_project(d)["contentRoot"], "Content/Game")        # Q0b answer kept
+            with self.assertRaises(ValueError):
+                gp.set_workflow(d, mode="chaos")
+
+    def test_director_mode_always_has_the_owner_pick_variants(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = gp.set_workflow(d, mode="director", gameplayFirst="no", modelling="structured", variantPick="reviewer")
+            self.assertEqual(w["variantPick"], "owner")
+
+    def test_fun_gate_is_recorded_and_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(gp.fun_gate(d, "first-stretch")["passed"])
+            self.assertEqual(gp.fun_gate(d, "first-stretch", "owner")["by"], "owner")
+            self.assertTrue(gp.fun_gate(d, "first-stretch")["passed"])
+            self.assertFalse(gp.fun_gate(d, "level-2")["passed"])
+            with self.assertRaises(ValueError):
+                gp.fun_gate(d, "level-2", "nobody")
+
+    def test_a_web_project_is_detected_and_has_its_layout(self):
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, "rules/Cargo.toml")
+            touch(d, "page/package.json")
+            self.assertEqual(gp.detect_engine(d), "web")
+            data = gp.set_content(d, "game", "web")
+            self.assertEqual(data["contentRoot"], "page/public/Game")
+            self.assertEqual(data["layout"]["scripts"], "page/src")
+
+
 if __name__ == "__main__":
     unittest.main()

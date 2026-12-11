@@ -15,7 +15,8 @@
       "nucleon",
       "unity",
       "unreal",
-      "godot"
+      "godot",
+      "web"
     ],
     "choice": "user",
     "unrealMin": "5.8",

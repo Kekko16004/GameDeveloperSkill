@@ -43,6 +43,42 @@ Presets: `realistic-overcast`, `realistic-golden`, `realistic-noon`, `realistic-
 - Scatter with **PCG** (built-in): a PCG Volume + graph `Surface Sampler → Density Filter (slope/height) → Static Mesh Spawner` with Megascans foliage. One graph per biome; seed exposed. Generate, then `gds_ue.lint`.
 - Buildings: modular Megascans/Fab kits or Blender `gds_building.py` export (realistic materials swapped in UE).
 
+## Traps from a real Unreal project (adapted from mango-gamedev, MIT: [PROVENANCE.md](../PROVENANCE.md))
+
+Not run on this machine by the skill; each is a trap someone paid for. The first worker that hits one fixes this list if it is wrong.
+
+**Project and content**
+- A mesh's properties are set in one go: each change rebuilds it (one project: 19 changes to one model took three minutes).
+- One library of models: each imported once for every level and again only when it changed; a level gives its materials to the actor, not to the mesh. One command brings models and levels up to date, knows the order and can print what it would redo and why.
+- A mesh imported again keeps the texture already at its path: import the texture by itself with replace.
+- A file restored by copying an old one over it keeps the old date and the build does not recompile it: touch it.
+- The editor writes configuration files by itself: check them after starting it and before committing.
+- Nanite does not draw transparent materials: glass is a mesh of its own; materials are told apart by slot. A level for the owner is looked at in the editor first (a fully transparent glass looks like a hole; what only stops the player has no visible mesh).
+
+**Driving the engine without a window**
+- `-game -RenderOffscreen` with a fixed frame rate and duration (`-benchmark -fps=<n> -benchmarkseconds=<s>`); `-dumpmovie` for pictures (it continues the numbering: remove old pictures first). `-stdout` shows only from `Display` up; the rest is in the project log.
+- Keys held from the first frame: `-ExecCmds="Input.+key W"`. A switch read in `BeginPlay` goes on the command line (`FParse::Param`): a command given with `-ExecCmds` arrives after the character is born.
+- Schedule a script that drives the player with `unreal.register_slate_post_tick_callback` (works in `-game`) by the **game time** summed from each tick, never by frames: without a window frames run many times faster.
+- In `-game` there are no editor subsystems: the world for a console command from Python is `unreal.find_object(None, "/Game/<Path>.<Name>")`; a key given with world `None` crashes the engine; Python cannot spawn actors there.
+- Close view in game: `slomo 0.0001`, the follow camera taken off its arm and put back after; under `pause` the camera does not move to a new target.
+- `/Game/...` paths: pass them from PowerShell or with `MSYS_NO_PATHCONV=1` (Git Bash turns them into disk paths). Pictures in another language need the game's own language switch; `-language=` alone is not enough.
+
+**Python in the editor**
+- Try an engine Python name never used before in a script of seconds (`UnrealEditor-Cmd -run=pythonscript` on a fresh actor), not at the end of a ten-minute write.
+- An editor opened with `-ExecutePythonScript` closes at the end of the script unless it calls `unreal.EditorPythonScripting.set_keep_python_script_alive(True)`.
+- In the Python commandlet `StaticMeshEditorSubsystem` does not exist: Nanite is set through the mesh's `nanite_settings`. Exporting a skeletal mesh from a commandlet with `-nullrhi` crashes: it needs `-AllowCommandletRendering -RenderOffscreen`.
+- A bone the mesh lacks is not evaluated and `GetSocketTransform` on it returns the component transform without an error: read it from the clip and put it on a bone the mesh has. A material on a skeletal mesh or an outfit needs its parent marked for that use or the game draws the default grey grid while the editor preview looks right.
+
+**The machine**
+- **Locks**: a tool using the graphics card takes a card lock (a file held open with the holder's process id), builds take a build lock. In one folder the engine runs one instance at a time and nothing is built there while it runs: a build with the engine on does not link and leaves tests on old code without saying so. No `git stash`, `merge` or `checkout` while the engine runs in that folder.
+- With several cards the editor can pick one whose driver it refuses: pass `-ini:Engine:[SystemSettings]:r.GraphicsAdapter=<n>` and check the `Found D3D12 adapter` log lines after any change of cards.
+- An editor opened for the owner is launched detached from the session, stopped by its process id, opened on the scene and on their audio device; one stopped by force can stay half-closed (end it through `Win32_Process` `Terminate`). The editor window is pictured by `PrintWindow` on its window, not the screen.
+- A work copy of a project is about 1 GB before building and 5 GB after: count the disk before launching several.
+
+**Frame time**: uncapped and without a window the engine stalls 100-300 ms every half second, and runs with and without a cap do not compare: same card, nothing else running, same route, **same frame cap**; threshold from the spread of the runs ([optimization.md](optimization.md)).
+
+**Characters (Unreal)**: bodies and faces are MetaHumans (their optional content is installed with the engine; without a window the body does not change and the geometry export needs the whole editor). Animation from Epic's sets retargeted, never a pose built by turning bones in code. Outfits are Chaos Outfit Assets (a cloth asset from the draped mesh with your own skin weights, resized by Epic's graph); rebuilding an outfit that exists crashes the editor: delete and make anew; check the hidden-face map of an imported `.mhpkg`.
+
 ## Phases mapping
 
 | Unity phase | Unreal equivalent |

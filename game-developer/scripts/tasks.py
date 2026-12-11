@@ -428,7 +428,9 @@ def routing(reg, tid: str) -> dict:
     level = re.search(r"\blvl:([^\s,;|]+)", note)
     ed = reg.get(tid, "ed").strip().lower()
     return {"ed": ed in ("sì", "si", "yes", "y", "x") or ed.startswith("s"),
-            "agent": agent.group(1) if agent else "", "level": level.group(1).strip("`") if level else ""}
+            "agent": agent.group(1) if agent else "", "level": level.group(1).strip("`") if level else "",
+            # a row the owner answers (references/workflow-modes.md): the parent asks and closes it, no worker is launched
+            "owner": bool(re.search(r"\bowner:ask\b", note))}
 
 
 def cmd_ready(a):

@@ -13,4 +13,10 @@ One loop, used by the perf gate (`perf:` in [gates.md](gates.md) 25b), by any wo
 4. **Remeasure after each fix** against the stored baseline: keep a fix only if the number moved more than the run-to-run spread; a fix that changes the picture needs the shot compared (look check) in the same gate.
 5. **Stop** at the budget, or report what remains: the largest remaining cost, what was tried and the numbers. Update the baseline only for a measured improvement.
 
+**Regression threshold, from the noise (not guessed).** Idea from mango-gamedev's frame-time gate (MIT, [docs/PROVENANCE.md](../PROVENANCE.md)). To judge a change (a gate, a merge, an engine update) take at least two runs before and two after (three each when a run is short), same device and nothing else running, same route, same frame cap, vsync off:
+- The **median** frame time is the fine measure; **p99** sits between; the **longest frame** varies a lot between equal runs and only catches a new stutter. If only the longest frame looks worse, run two more before looking for a cause.
+- The threshold is the **spread of the runs before** the change: a place that got worse by more than the before-runs differ from each other is a regression (the 5 % of the checkpoint stays as the floor when the spread is smaller). Not "5 % because it sounds right".
+- A place measured on one side only (a new room, a new level) is not judged by the tool: its numbers are read and reported with the conditions.
+- The table (place, before median/p99, after median/p99, spread, verdict) goes in the gate next to `perf:`. The device is the kind the players have; a phone or handheld game is measured on one.
+
 **Where it is wired.** Nucleon: the profiler gate ([nucleon/perf.md](nucleon/perf.md)), `ncli bench` as the fallback and the baseline compare; the parent reads the record and the `trusted` flag at every scene gate and every engine update; a worker's "faster" without numbers is not accepted. The panel shows the latest record (FPS, p95, p99, culprit). Gate fields: `perf:`, `scene: {instances, drawCalls, outOfReach}`. A missed budget is a FAIL with the attribution and the next fix, not an owner question.

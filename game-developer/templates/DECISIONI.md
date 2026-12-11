@@ -4,6 +4,8 @@
 >
 > Se esistono, valgono anche `launch/00-intenzioni.md` e la sezione "Decisioni prese" di `launch/TODO.md` ([launch-link.md](../references/launch-link.md) §4): quelle che mancano qui si copiano con `fonte:`.
 >
+> Stato di una riga (in `Note`, se non è una decisione piena): `proposta` (nostra, senza risposta: **non è una decisione**), `parziale` (il proprietario ha risposto solo a una parte: si registra solo quella), `da rifare: perché` (visto e respinto). Quando una decisione cambia, ogni posto che la dice cambia nello stesso lavoro: `Anche scritta in: GDD §x, spec y, UI z` ([owner-communication.md](../references/owner-communication.md)).
+>
 > Riaprire una decisione si può **solo** come proposta etichettata (`Riapre la decisione: D-NNN — prove — proposta`), mai in silenzio e mai come "problema". "Il proprietario ha deciso X" si scrive solo con la fonte (chat con data, brief, file).
 
 | ID | Data | Area | Decisione | Fonte | Note |

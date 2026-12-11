@@ -47,6 +47,14 @@
    "project": [
     "references/godot-loop.md"
    ]
+  },
+  "web": {
+   "default": [
+    "references/web-loop.md"
+   ],
+   "project": [
+    "references/web-loop.md"
+   ]
   }
  },
  "phases": {
@@ -461,6 +469,60 @@
    "reads": [
     "references/design-review.md"
    ]
+  },
+  "review": {
+   "engine": false,
+   "prompt": [
+    "references/workers.md#PHASE review"
+   ],
+   "reads": [
+    "references/review.md",
+    "references/single-source.md"
+   ],
+   "agent": "gd-reviewer"
+  },
+  "asset-design": {
+   "engine": false,
+   "prompt": [
+    "references/structured-assets.md#PHASE asset-design"
+   ],
+   "reads": [
+    "references/structured-assets.md#I passi",
+    "references/single-source.md",
+    "references/art-direction.md"
+   ]
+  },
+  "asset-variants": {
+   "engine": false,
+   "prompt": [
+    "references/structured-assets.md#PHASE asset-variants"
+   ],
+   "reads": [
+    "references/structured-assets.md#I passi",
+    "references/art-direction.md"
+   ],
+   "agent": "gd-concept-designer"
+  },
+  "variant-pick": {
+   "engine": false,
+   "prompt": [
+    "references/structured-assets.md#PHASE variant-pick"
+   ],
+   "reads": [
+    "references/review.md"
+   ],
+   "agent": "gd-reviewer"
+  },
+  "fun-gate": {
+   "engine": false,
+   "prompt": [
+    "references/workflow-modes.md#PHASE fun-gate"
+   ],
+   "reads": [
+    "references/workflow-modes.md#Gameplay first e il fun gate",
+    "references/playtest.md"
+   ],
+   "agent": "gd-qa-performance"
   },
   "iterate-gate": {
    "prompt": [

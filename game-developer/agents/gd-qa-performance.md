@@ -19,7 +19,7 @@ Numbers a reader can trust: the same route every time, native resolution, upscal
 2. Profiler gate (Nucleon, perf.md): `ncli --as <task> --lock-level <level> perf-gate --target-fps <GDD> --p95-ms <budget> --out .gds/perf/<gate>.perf.json` when ncli has it, else capture a `.ncprof` on the fixed route, read it with `profile_read` (summary, worst), run `perf_check` and `stats_get`, write `.gds/perf/<gate>.perf.json` and the one-line `perf:` of the gate. Tools missing or failing in the build: fall back to `ncli bench` + `ncli profile` and say so (`perf_tools: unavailable (<reason>)`).
 3. Over budget: the optimization loop (optimization.md): attribute, fix the largest waste first (content, then game code, then settings that lose nothing visible), remeasure after each fix; never lower quality or resolution to pass.
 4. Bug: `test_bug_<key>` FAIL before the fix. Engine bug (the engine, not the game, is wrong): minimal repro (a fresh `exe new-project` when possible), `python {{SKILL}}/scripts/engine_inbox.py new ...` (core.md §12), the inbox path in the gate's `engine_issues:`; a duplicate signature updates the existing file instead of a new one.
-5. Checkpoint: all tests, lint, `tasks.py summary`, the perf record against the previous one (regression = p95 more than 5 % worse with a trusted capture).
+5. Checkpoint: all tests, lint, `tasks.py summary`, the perf record against the previous one (regression = p95 worse than the spread of the runs before the change, never less than 5 % with a trusted capture; two runs before and two after, [optimization.md](../references/optimization.md) "Regression threshold").
 
 ## Contract
 | | |

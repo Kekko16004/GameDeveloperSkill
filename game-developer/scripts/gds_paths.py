@@ -43,7 +43,7 @@ ROOT_DIRS = ("screenshots", "captures", "art", "ui", "blender", "voxel", "cc0", 
 ROOT_FILES = ("GAME_TASKS.md", "GAME_CONTEXT.md", "ASSET-LEDGER.md")
 KEEP_AT_ROOT = ("GDD.md", "DECISIONI.md", "launch")
 PROJECT_JSON = "project.json"
-ENGINE_BASE = {"nucleon": "Content", "unity": "Assets", "unreal": "Content", "godot": ""}
+ENGINE_BASE = {"nucleon": "Content", "unity": "Assets", "unreal": "Content", "godot": "", "web": "page/public"}
 CONTENT_MODES = ("project", "game", "legacy")
 GITIGNORE = ["# game-developer skill (.gds/): heavy and machine-local files stay out of git; gates, specs, tasks, decisions stay in",
              ".gds/captures/", ".gds/screenshots/**/*.mp4", ".gds/cc0/", ".gds/blender/**/*.blend1", ".gds/_backup/", ".gds/panel-*",
@@ -155,6 +155,8 @@ def detect_engine(project):
         return "unreal"
     if os.path.isfile(os.path.join(p, "project.godot")):
         return "godot"
+    if os.path.isfile(os.path.join(p, "rules", "Cargo.toml")) and os.path.isfile(os.path.join(p, "page", "package.json")):
+        return "web"
     return load_project(project).get("engine")
 
 
@@ -181,7 +183,8 @@ def game_content(engine):
 STANDARD = {"levels": "Levels", "materials": "Materials", "textures": "Textures", "meshes": "Meshes", "scripts": "Scripts", "ui": "UI",
             "audio": "Audio", "prefabs": "Prefabs", "animations": "Animations", "vfx": "VFX", "data": "Data"}
 ENGINE_STANDARD = {"nucleon": {"meshes": "Models", "prefabs": "Actors"}, "unity": {"levels": "Scenes"},
-                   "unreal": {"levels": "Maps", "prefabs": "Blueprints", "scripts": "Blueprints"}, "godot": {"levels": "Scenes"}}
+                   "unreal": {"levels": "Maps", "prefabs": "Blueprints", "scripts": "Blueprints"}, "godot": {"levels": "Scenes"},
+                   "web": {"levels": "levels", "meshes": "models"}}
 ALIASES = {"levels": ("Levels", "Level", "Maps", "Map", "Scenes", "Scene", "Worlds"), "materials": ("Materials", "Material", "Mats"),
            "textures": ("Textures", "Texture", "Tex"), "meshes": ("Meshes", "Mesh", "Models", "Model", "Geometry", "Art/Models"),
            "scripts": ("Scripts", "Script", "Code", "Lua", "Source"), "ui": ("UI", "Ui", "Interface", "Widgets", "HUD"),
@@ -189,7 +192,7 @@ ALIASES = {"levels": ("Levels", "Level", "Maps", "Map", "Scenes", "Scene", "Worl
            "animations": ("Animations", "Animation", "Anims", "Anim"), "vfx": ("VFX", "FX", "Effects", "Particles"), "data": ("Data", "Config")}
 # folders an engine looks in by itself, whatever the content root: Nucleon runs every .lua of Content/Scripts before the level loads
 # (resources/lua/nc/game.lua) and its templates open the NUI page UI/index.html; they never move into Game/.
-ENGINE_FIXED = {"nucleon": {"scripts": "Content/Scripts", "ui": "UI"}}
+ENGINE_FIXED = {"nucleon": {"scripts": "Content/Scripts", "ui": "UI"}, "web": {"scripts": "page/src", "ui": "page/src/ui"}}
 ADAPT_MIN_FOLDERS = 2        # at least this many recognised folders = "the project already has its own organisation"
 ADAPT_MIN_FILES = 20         # ... or at least this many files in the content folder
 
@@ -286,6 +289,57 @@ def set_model_backend(project, backend):
     return data
 
 
+WORKFLOW_CHOICES = {"mode": ("autonomous", "director"), "gameplayFirst": ("yes", "no"), "modelling": ("structured", "classic"),
+                    "variantPick": ("reviewer", "owner")}
+# what an old project (no answer recorded) has always done: the continuous flow, rough shapes only in the greybox, classic modelling
+WORKFLOW_OLD = {"mode": "autonomous", "gameplayFirst": "no", "modelling": "classic", "variantPick": "reviewer"}
+
+
+def workflow(project):
+    """The four workflow answers of the start interview (references/workflow-modes.md): mode, gameplayFirst, modelling, variantPick.
+    Not recorded -> ask: true (an old project keeps `WORKFLOW_OLD`). Director mode always has the owner pick the 2D variants."""
+    data = load_project(project)
+    rec = data.get("workflow") if isinstance(data.get("workflow"), dict) else {}
+    ok = all(rec.get(k) in v for k, v in WORKFLOW_CHOICES.items())
+    out = {k: (rec.get(k) if rec.get(k) in v else WORKFLOW_OLD[k]) for k, v in WORKFLOW_CHOICES.items()}
+    if out["mode"] == "director":
+        out["variantPick"] = "owner"
+    return dict(out, ask=not ok)
+
+
+def set_workflow(project, **answers):
+    """Record some or all of the workflow answers in .gds/project.json (`workflow`). Unknown value -> ValueError."""
+    data = load_project(project)
+    rec = dict(data.get("workflow") or {})
+    for k, v in answers.items():
+        if v is None:
+            continue
+        if k not in WORKFLOW_CHOICES or v not in WORKFLOW_CHOICES[k]:
+            raise ValueError("%s: one of %s" % (k, ", ".join(WORKFLOW_CHOICES.get(k, ()))))
+        rec[k] = v
+    if rec.get("mode") == "director":
+        rec["variantPick"] = "owner"
+    data.update(version=data.get("version", 1), workflow=rec, workDir=data.get("workDir", WORK))
+    save_project(project, data)
+    return workflow(project)
+
+
+def fun_gate(project, stretch, passed_by=None):
+    """The fun gates of the gameplay-first flow: the first playable stretch (and every later one) is fun before any advanced model enters it.
+    With passed_by (owner | skill) the gate is recorded as passed; without, the state is read: {passed, by, at}."""
+    import datetime
+    data = load_project(project)
+    gates = dict(data.get("funGates") or {})
+    if passed_by:
+        if passed_by not in ("owner", "skill"):
+            raise ValueError("passed-by: owner or skill")
+        gates[stretch] = {"passed": True, "by": passed_by, "at": datetime.datetime.now().replace(microsecond=0).isoformat()}
+        data.update(version=data.get("version", 1), funGates=gates, workDir=data.get("workDir", WORK))
+        save_project(project, data)
+    g = gates.get(stretch)
+    return {"stretch": stretch, "passed": bool(g), "by": (g or {}).get("by"), "at": (g or {}).get("at")}
+
+
 def content_dir(project, kind, engine=None):
     """The folder of one kind of content (levels, materials, textures, meshes, scripts, ui, audio, prefabs, animations, vfx, data)."""
     info = content_root(project, engine)
@@ -373,6 +427,14 @@ def main(argv=None):
     b = sub.add_parser("backend")
     b.add_argument("project")
     b.add_argument("--set", choices=MODEL_BACKENDS)
+    wf = sub.add_parser("workflow")
+    wf.add_argument("project")
+    for key, flag in (("mode", "--mode"), ("gameplayFirst", "--gameplay-first"), ("modelling", "--modelling"), ("variantPick", "--variant-pick")):
+        wf.add_argument(flag, dest=key, choices=WORKFLOW_CHOICES[key])
+    fg = sub.add_parser("fun-gate")
+    fg.add_argument("project")
+    fg.add_argument("stretch")
+    fg.add_argument("--passed-by", choices=("owner", "skill"))
     d = sub.add_parser("dir")
     d.add_argument("project")
     d.add_argument("kind", choices=sorted(STANDARD))
@@ -389,6 +451,11 @@ def main(argv=None):
         out = {"kind": a.kind, "path": content_dir(a.project, a.kind, a.engine)}
     elif a.cmd == "backend":
         out = set_model_backend(a.project, a.set) if a.set else model_backend(a.project)
+    elif a.cmd == "workflow":
+        given = {k: getattr(a, k) for k in WORKFLOW_CHOICES}
+        out = set_workflow(a.project, **given) if any(given.values()) else workflow(a.project)
+    elif a.cmd == "fun-gate":
+        out = fun_gate(a.project, a.stretch, a.passed_by)
     elif a.cmd == "content":
         out = set_content(a.project, a.set, a.engine, a.root) if a.set else content_root(a.project, a.engine)
     else:

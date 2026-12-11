@@ -81,6 +81,7 @@ Il parent non lancia "una fase alla volta": lancia **un'ondata** = tutti i task 
 2. **Raggruppa**: task con `OWNS` disgiunti nella stessa ondata; due task con un file in comune → il secondo all'ondata dopo. Max `parallel.maxWorkers` (GDD `parallel:`) worker vivi. Task con l'editor (`ed: true` in `tasks.py ready --json`): mai due con lo stesso `level` (token `lvl:` nella Note) e al massimo N insieme (Nucleon `hwdetect.py --editors`, gli altri motori 1); `agent` (token `agent:`) e' il `subagent_type` ([specialists.md](specialists.md)).
 3. **Lancia tutti nello stesso messaggio** (Claude Code: più `Agent` in background in una risposta) **insieme a** `tasks.py start ID ...` e all'aggiornamento della lista dei task del client (`tasks.py todo --json` → `TodoWrite` / `TaskUpdate`: i lanciati `in_progress`). I worker che toccano l'editor si mettono in coda da soli sul lock: preparano tutto fuori (JSON, script) e prendono il lock solo per la sequenza breve build → lint → shot.
 4. **A ogni chiusura** (notifica): `tasks.py verify` (exit 2 = uno Stato cambiato fuori da tasks.py: rimetti la riga com'era, o `tasks.py adopt` se il cambio è verificato), verifica gate + report (contratto 4), `tasks.py done ID` (o `block ID --reason`), lista del client aggiornata (il task diventa ✓ `completed`), riga di avanzamento al proprietario, `panel.py --heartbeat` + `--drain`, e **riempi subito il posto libero** con il prossimo task pronto: niente attesa che l'ondata finisca tutta. Mai `GAME_TASKS.md` modificato a mano per lo stato.
+5b. **Igiene delle ondate** (idea dalle regole di lavoro in parallelo di mango-gamedev, MIT): prima del brief si **toglie ciò che è superato** (vecchie spec, pagine, dati: un worker che le legge le rifà); una decisione presa mentre i worker sono vivi va **subito** a quelli che tocca (con la riga di `DECISIONI.md`); l'analisi di un worker torna nel suo report fisso, non come file extra; dopo ogni unione di lavori controllare i **duplicati che non danno conflitto** (una riga scritta due volte, due copie dello stesso punto in una scena).
 5. **Mai fermarsi**: un `[!]` dopo 2 retry si salta; il parent si ferma solo quando nessun task è più eseguibile, o per una scelta dell'utente.
 6. **Scelte dell'utente raggruppate**: le varianti UI di tutte le schermate si preparano in parallelo e si mostrano **insieme** in una sola domanda (una galleria per schermata, una risposta per tutte); intanto gli altri track continuano. Lo stesso per asset dell'utente e controllo di mercato: una sola sosta, non una per schermata.
 7. **Checkpoint** (ogni 10 `[x]`, prima di art-review / playtest / slice) = l'unico punto in cui si aspetta che i worker con il lock finiscano. Al checkpoint il parent scrive anche il riassunto di sessione con `tasks.py summary`.
@@ -456,6 +457,17 @@ Tu fai SOLO la review, **in sola lettura** sul gioco: niente fix. Leggi `design-
 4. Copia le versioni "prima" in `.gds/design-review/history/*-gNN.md`.
 OWNS: `.gds/design-review/**`. DO NOT: toccare codice, scene, `launch/`; giudicare decisioni come problemi.
 Gate: `.gds/gates/review-gNN.md` con i numeri dei due script e l'elenco: orfani, tratti morti > 20 s, momenti con > 4 UI insieme, spirali, discrepanze.
+
+---
+
+## PHASE review (checkpoint prima di art-review / playtest / slice, fine di un iterate-gate)
+
+Tu fai SOLO la revisione cieca, **in sola lettura**: niente fix, niente build, niente editor. Leggi `review.md`, `single-source.md`, `DECISIONI.md`, `GDD.md`. Ricevi lo scopo del tratto, l'intervallo del diff (`git diff <checkpoint>..HEAD`) e i percorsi dei gate e dei test; **non** i report dei worker.
+1. Diff, poi test e risposte attese, poi gate e screenshot citati (ognuno guardato, una riga).
+2. Cerca in ordine: comportamento sbagliato (anche numeri scritti a mano dove esiste un dato), test che non provano niente, deriva da `DECISIONI.md` / GDD / variante approvata, residui.
+3. Ogni risultato: file e riga, cosa non va, caso concreto, `sicuro` / `probabile` / `ipotesi`; sezione `non controllato:`.
+OWNS: `.gds/reviews/<nome>.md` + il proprio PROGRESS. DO NOT: modificare qualunque altro file, giudicare una decisione come problema, riportare stile.
+Gate: `.gds/reviews/<nome>.md` con `reviewed:`, tabella dei risultati, `not_checked:`, conteggi.
 
 ---
 

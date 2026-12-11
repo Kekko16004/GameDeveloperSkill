@@ -6,7 +6,11 @@ Write this file at `<game-root>/GDD.md`.
 ---
 status: draft
 genre: action-adventure   # row of genres.md
-engine: nucleon           # Q0, the user's choice: nucleon (default, proposed first) | unity | unreal | godot (engines.md)
+engine: nucleon           # Q0, the user's choice: nucleon (default, proposed first) | unity | unreal | godot | web (engines.md)
+mode: autonomous          # Q0c: autonomous | director (workflow-modes.md)
+gameplayFirst: yes        # Q0d: yes | no (rough shapes until the fun gate passes)
+modelling: structured     # Q19c: structured | classic (structured-assets.md; DECISIONI.md carries `route: structured|classic`)
+variantPick: reviewer     # Q19d: reviewer | owner (always owner when mode is director)
 modelBackend: auto       # Q19b, the user's choice: blender | nmodeller | auto (per asset, by nmodeller.md routing); also in .gds/project.json
 content: game             # Q0b: project (the project's own folders) | game (a Game folder) | legacy (keep _Game); the root and layout are in .gds/project.json
 style: lowpoly            # lowpoly | toon | stylized | voxel | realistic | 2d-pixel (styles.md)

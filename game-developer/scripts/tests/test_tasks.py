@@ -32,6 +32,20 @@ class Tasks(unittest.TestCase):
         with open(os.path.join(self.root, "GAME_TASKS.md"), encoding="utf-8") as f:
             return f.read()
 
+    def test_a_row_the_owner_answers_is_marked_for_the_parent(self):
+        r = tasks.routing(tasks.registry(self.root), "TASK-001") if hasattr(tasks, "routing") else None
+        self.assertIsNotNone(r)
+        self.assertFalse(r["owner"])
+        text = self.text().replace("| TASK-001 |", "| TASK-001 |", 1)
+        lines = text.split("\n")
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("| TASK-001 |"))
+        cells = lines[i].split("|")
+        cells[-2] = " owner:ask "
+        lines[i] = "|".join(cells)
+        with open(os.path.join(self.root, "GAME_TASKS.md"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines))
+        self.assertTrue(tasks.routing(tasks.registry(self.root), "TASK-001")["owner"])
+
     def test_self_test(self):
         r = subprocess.run([sys.executable, SCRIPT, "self-test"], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

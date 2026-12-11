@@ -10,6 +10,7 @@ Skill multi-host (Claude Code, Kilo, Codex, Cursor...) che porta un'idea a una *
 | Unity 6 URP | Unity CLI (`unity command gds_*`) | C# GDS: mondi procedurali, blueprint, villaggi, lint, lookdev, personaggi, VFX |
 | Unreal 5.8 | MCP ufficiale Epic | `gds_ue.py`, Megascans/Fab, Landscape + PCG |
 | Godot 4 | headless (+ addon MCP se presente) | minimo |
+| **Web** (Babylon.js + Rust/WebAssembly) | `bun` + `cargo`, Playwright senza finestra (`templates/web`, `scripts/web_gate.py`) | regole in Rust, livelli di qualità misurati dalla pagina sul telefono, misura dei frame |
 
 ![Nucleon: radura generata con la skill (terreno, foresta, villaggio KayKit CC0, luce del tramonto)](docs/samples/nucleon-glade-board.jpg)
 
@@ -37,7 +38,7 @@ Poi nel client: `/game <idea>` (o `/gdd`, `/playtest`, `/resumegame` dopo un cro
 ```
 game-developer/
   SKILL.md                 orchestratore (parent)
-  agents/                  specialisti di gioco gd-*.md (installati nel progetto in .claude/agents)
+  agents/                  specialisti di gioco gd-*.md (installati nel progetto in .claude/agents); gd-reviewer (revisore cieco) e gd-concept-designer (varianti 2D) dal metodo mango-gamedev
   references/              un file per fase/tema, letto on demand (nmodeller.md: backend 3D Blender / NModeller / automatico, Q19b)
   templates/Editor/GDS/    layer C# deterministico (World, LevelBuilder, Village, PB, SceneLint, LookDev, Shots, ...) + comandi CLI
   templates/Runtime/GDS/   runtime: Noise, VoxelWorld (chunk, greedy meshing, scava/costruisci), SkyGradient shader
@@ -62,6 +63,9 @@ docs/                      audit, roadmap, sample render
 Dopo il greybox i track ART / CODE / UI / AUDIO / QUALITY girano in parallelo, ogni task affidato allo specialista giusto (`agents/gd-*.md`); con Nucleon ogni livello o sottolivello ha il suo editor (quanti insieme lo decide la macchina), con gli altri motori l'editor ha un solo driver alla volta (lock).
 
 Dopo la slice: **design review** (mappa del gioco dal codice, mappa schermate con controllo orfani, run simulate a tempi) → piano dei gate → **gate di iterazione** con header leggibile da macchina → review "dopo". Con `game-launch-strategist` le due skill si passano il lavoro con file fissi (`references/launch-link.md`, contratto `gdl-v5`); senza, la skill lavora da sola.
+
+
+**Quattro scelte a ogni progetto** (dal metodo di [mango-gamedev](game-developer/PROVENANCE.md), MIT): modalità `autonomous` o `director` (il proprietario approva ogni passo visibile), **gameplay first** (forme grezze finché il tratto non è divertente; a ogni fun gate si chiede se lo gioca lui o lo prova la skill con playtest e focus group), modellazione `structured` o `classic` (per hero, veicoli, edifici, armi e personaggi: progetto come dati in Python con test, disegni 2D quotati, varianti scelte da un revisore cieco o dal proprietario, 3D da script), varianti 2D `reviewer` o `owner`. Dettagli: [workflow-modes.md](game-developer/references/workflow-modes.md), [structured-assets.md](game-developer/references/structured-assets.md).
 
 ## Documentazione
 

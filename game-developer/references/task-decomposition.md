@@ -47,6 +47,14 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 
 If the count goes above 90: merge by the table above. Below 50 for a normal slice: something macro slipped in — split it by deliverable.
 
+## Scelte dell'inizio: righe in più ([workflow-modes.md](workflow-modes.md), [structured-assets.md](structured-assets.md))
+
+Letta `gds_paths.py workflow PROJECT`, la decomposizione aggiunge (le righe contano nel budget dei 60-80):
+- `gameplayFirst: yes`: una riga **`FUN-<tratto>`** (Fase `FUN`, Note `owner:ask`) per il primo tratto giocabile e per ogni tratto di peso successivo (non per task). `import-art`, `level-build` con kit, `lookdev` d'arte e `art-review` hanno `FUN-<tratto>` in `Dipende`; le fasi che preparano l'arte (`asset-design`, `asset-variants`, `hero-asset`, `world-gen`) no, e producono `staged`.
+- `modelling: structured`: per ogni asset **importante** tre righe in catena `asset-design` → `asset-variants` → `variant-pick` (con `variantPick: owner`, `variant-pick` diventa una riga `OWNER` con `owner:ask`), poi `hero-asset` con la forma grezza, il 3D da script e la pagina. I prop minori restano una riga `hero-asset` classica.
+- `mode: director`: una riga `OWNER` (`owner:ask`) per ogni punto di approvazione (varianti, forma grezza, look, pagina del movimento di ogni scena chiave, galleria UI, fun gate), sempre in `Dipende` di ciò che l'approvazione sblocca.
+- Le righe con `owner:ask` **non si lanciano come worker**: le chiude il parent con `tasks.py done` dopo la risposta in `DECISIONI.md`; `tasks.py ready` le elenca come pronte, il parent prepara la domanda e continua con il resto.
+
 ## Row format (`GAME_TASKS.md`)
 
 Colonne: `ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Stato | Inizio | Durata | Note`.
@@ -114,6 +122,7 @@ Le run lunghe si rompono così: un sistema nuovo rompe un verbo vecchio, oppure 
 4. Scansione degli script `Assets/Game/Scripts/`: `TODO`, `NotImplementedException`, metodi vuoti in classi registrate in `GAME_CONTEXT.md`, script del registro non più su disco. Ognuno diventa un task di fix o viene giustificato nel report.
 5. `unity command gds_scene_map` → `.gds/scene-map.md` aggiornata (Nucleon: `ncli call scene_list` → stessa tabella).
 6. **Solo prima di art-review / playtest / slice:** confronto con il GDD (verbi, win/fail, schermate UI, stile, mondo) → differenze in `.gds/gates/drift-<n>.md`. Ogni differenza non voluta = task di fix.
+6b. **Revisione cieca** ([review.md](review.md)): prima di art-review / playtest / slice (e dopo 3 checkpoint senza revisione) il parent lancia `gd-reviewer` in background sul diff dall'ultimo checkpoint, **senza** i report dei worker; verifica ogni risultato `sicuro` / `probabile` prima di correggerlo; un `sicuro` confermato e aperto tiene il checkpoint rosso. Non prende lock dell'editor.
 7. Tutto verde → `tasks.py summary`, poi `git add -A && git commit -m "checkpoint TASK-<ultimo>: <n> task, tests <passati>/<totali>, lint 0"`. Rosso → task di fix prima di qualsiasi altro task (stessa fase del colpevole), poi si rifà il checkpoint.
 
 Report in `.gds/gates/checkpoint-<n>.md` (JSON e conteggi, niente prosa). Se qualcosa si rompe dopo, `git diff` contro l'ultimo checkpoint mostra cosa è cambiato; nel caso peggiore `git restore` riporta gli asset a uno stato buono (prima chiedere all'utente).
