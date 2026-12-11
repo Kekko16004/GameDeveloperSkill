@@ -3,7 +3,7 @@
 
   python asset_refs.py init PROJECT [--gdd GDD.md] [--mode director|autonomous] [--force]   build .gds/art/asset_refs.json from the GDD asset list
   python asset_refs.py render PROJECT [--mode M]           write .gds/art/ASSET_REFS.html and ASSET_REFS.md from the json
-  python asset_refs.py check PROJECT                       exit 1: a structured asset is `missing` with decision `pending`, or a ref file is missing
+  python asset_refs.py check PROJECT                       exit 1: a model we build is `missing` with decision `pending` (director: either route; autonomous: structured), or a ref file is missing
   python asset_refs.py ask PROJECT                         the ONE batched question for the owner (director mode, only the missing ones)
   python asset_refs.py ref PROJECT ASSET --file F|--url U [--view V] [--kind K] [--source S] [--licence L]   add a reference, status follows
   python asset_refs.py set PROJECT ASSET [--decision D] [--status S] [--note TEXT]        the owner's answer for one asset
@@ -192,15 +192,17 @@ def ref_path(project, ref):
     return os.path.normpath(os.path.join(project, f))
 
 
-def problems(project, assets):
+def problems(project, assets, mode="director"):
+    """director: every model we build ourselves with no reference and no answer fails, on either route. autonomous: only structured ones
+    (the others are turned into freehand by `render`)."""
     out = []
     for e in assets:
         a = e.get("asset", "?")
         for field, allowed in (("kind", KINDS), ("route", ROUTES), ("status", STATUSES), ("decision", DECISIONS)):
             if e.get(field) not in allowed:
                 out.append("%s: %s `%s` is not one of %s" % (a, field, e.get(field), "|".join(allowed)))
-        if e.get("route") == "structured" and e.get("status") == "missing" and e.get("decision") == "pending":
-            out.append("%s: structured asset with no reference and no decision (ask the owner, or go freehand)" % a)
+        if e.get("status") == "missing" and e.get("decision") == "pending" and (mode == "director" or e.get("route") == "structured"):
+            out.append("%s: no reference and no decision (ask the owner, or go freehand)" % a)
         for r in e.get("refs") or []:
             if r.get("kind") not in REF_KINDS:
                 out.append("%s: ref kind `%s` is not one of %s" % (a, r.get("kind"), "|".join(REF_KINDS)))
@@ -212,8 +214,8 @@ def problems(project, assets):
     return out
 
 
-def check(project):
-    probs = problems(project, load(project))
+def check(project, mode=None):
+    probs = problems(project, load(project), mode_of(project, mode))
     for p in probs:
         print("FAIL " + p)
     if not probs:
@@ -222,9 +224,9 @@ def check(project):
 
 
 def asking(assets):
-    """Assets the owner is asked about: no usable reference, decision still open, and the asset matters (structured or an important kind)."""
-    return [e for e in assets if e.get("status") == "missing" and e.get("decision") == "pending"
-            and (e.get("route") == "structured" or e.get("kind") in IMPORTANT)]
+    """Assets the owner is asked about: every model we build ourselves (either route) with no usable reference and no answer yet.
+    Kits and CC0 models are their own reference (status found), so they never appear."""
+    return [e for e in assets if e.get("status") == "missing" and e.get("decision") == "pending"]
 
 
 def ask(project, mode=None):
@@ -341,7 +343,7 @@ def thumb(project, out_dir, r):
     if p is None:
         url = r.get("url") or ""
         link = '<a href="%s" rel="noopener">%s</a>' % (html.escape(url, quote=True), html.escape(url)) if url else ""
-        return '<div class="ref"><b>%s</b><br>%s<br>%s</div>' % (label, link, meta)
+        return '<div class="ref"><b>%s</b><br>%s%s</div>' % (label, link + "<br>" if link else "", meta)
     rel = urllib.parse.quote(os.path.relpath(p, out_dir).replace(os.sep, "/"))
     if not os.path.isfile(p):
         return '<div class="ref"><b>%s</b><br><span class="gone">file mancante</span><br>%s</div>' % (label, html.escape(r["file"]))
@@ -354,7 +356,7 @@ def thumb(project, out_dir, r):
 def render_html(project, assets, mode):
     out_dir = art_dir(project)
     counts = {s: sum(1 for e in assets if e.get("status") == s) for s in STATUSES}
-    open_q = len(asking(assets))
+    open_q, no_ref = len(asking(assets)), counts["missing"]
     cards = []
     for e in assets:
         st, dec = e.get("status", "missing"), e.get("decision", "pending")
@@ -369,7 +371,7 @@ def render_html(project, assets, mode):
             % (attn, html.escape(e["asset"], quote=True), html.escape(e["asset"]), html.escape(e.get("kind", "")),
                "percorso " + html.escape(e.get("route", "")), st, html.escape(NAMES.get(st, st)), body, opts, note))
     summary = "".join('<span class="badge %s">%s: %d</span>' % (s, NAMES[s], counts[s]) for s in STATUSES)
-    ask_line = ("<p class=\"sub\"><b>%d</b> modelli senza riferimento aspettano la tua risposta.</p>" % open_q) if open_q and mode == "director" else ""
+    ask_line = ("<p class=\"sub\"><b>%d</b> dei %d modelli senza riferimento aspettano la tua risposta.</p>" % (open_q, no_ref)) if open_q and mode == "director" else ""
     return ('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Riferimenti dei modelli</title><style>%s</style></head><body><main><h1>Riferimenti dei modelli</h1>'
             '<p class="sub">%d modelli, modalita %s. Le immagini sono file locali del progetto: non sono caricate da nessuna parte. '
@@ -396,7 +398,7 @@ def render(project, mode=None):
 def gate(project, nn="05", mode=None):
     mode = mode_of(project, mode)
     assets = load(project)
-    probs = problems(project, assets)
+    probs = problems(project, assets, mode)
     gdir = gds_paths.write_path(project, "gates")
     os.makedirs(gdir, exist_ok=True)
     counts = ", ".join("%s %d" % (s, sum(1 for e in assets if e.get("status") == s)) for s in STATUSES)
@@ -448,7 +450,7 @@ def main(argv=None):
     if a.cmd == "render":
         return render(project, a.mode)
     if a.cmd == "check":
-        return check(project)
+        return check(project, a.mode)
     if a.cmd == "ask":
         return ask(project, a.mode)
     if a.cmd == "gate":

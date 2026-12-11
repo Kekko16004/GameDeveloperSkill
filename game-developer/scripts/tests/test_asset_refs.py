@@ -21,6 +21,7 @@ genre-kit: medieval
 | BP-house_a | blueprint | kenney castle roles floor/wall |
 | inn_tavern | building | blender building generator |
 | prop_crate | prop | kenney furniture |
+| prop_lamp | prop | script |
 | prop_relic | hero | script |
 | veh_jeep | vehicle | script |
 | wpn_rifle | weapon | script |
@@ -59,22 +60,31 @@ class AssetRefs(unittest.TestCase):
             p = run("init", d)
             self.assertEqual(p.returncode, 0, p.stderr)
             e = sheet(d)
-            self.assertEqual(sorted(e), ["BP-house_a", "char_npc", "char_player", "inn_tavern", "prop_crate", "prop_relic", "veh_jeep", "wpn_rifle"])
+            self.assertEqual(sorted(e), ["BP-house_a", "char_npc", "char_player", "inn_tavern", "prop_crate", "prop_lamp", "prop_relic", "veh_jeep", "wpn_rifle"])
             self.assertEqual((e["char_player"]["kind"], e["char_player"]["route"]), ("character", "structured"))
             self.assertEqual((e["veh_jeep"]["kind"], e["wpn_rifle"]["kind"], e["prop_relic"]["kind"]), ("vehicle", "weapon", "hero"))
             self.assertEqual((e["inn_tavern"]["kind"], e["inn_tavern"]["route"]), ("building", "structured"))
             self.assertEqual((e["BP-house_a"]["route"], e["BP-house_a"]["status"]), ("classic", "found"))      # a kit blueprint: nothing to reproduce
             self.assertEqual((e["char_npc"]["route"], e["char_npc"]["status"]), ("classic", "found"))
+            self.assertEqual((e["prop_lamp"]["route"], e["prop_lamp"]["status"]), ("classic", "missing"))      # built by us: needs a reference too
             self.assertEqual((e["prop_crate"]["route"], e["prop_crate"]["status"], e["prop_crate"]["decision"], e["prop_crate"]["refs"][0]["kind"]), ("classic", "found", "ok", "kit"))
             self.assertEqual(e["veh_jeep"]["status"], "missing")
             self.assertEqual(e["veh_jeep"]["decision"], "pending")
 
-    def test_classic_modelling_has_no_structured_asset(self):
+    def test_classic_modelling_still_asks_for_what_we_build_ourselves(self):
         with tempfile.TemporaryDirectory() as d:
             project(d, modelling="classic")
             run("init", d)
             self.assertEqual({e["route"] for e in sheet(d).values()}, {"classic"})
-            self.assertEqual(run("check", d).returncode, 0)
+            p = run("check", d)
+            self.assertEqual(p.returncode, 1)                       # director: either route
+            self.assertIn("veh_jeep", p.stdout)
+            self.assertNotIn("prop_crate", p.stdout)                # a kit is its own reference
+            self.assertNotIn("char_npc", p.stdout)
+            q = run("ask", d).stdout
+            self.assertIn("prop_lamp", q)
+            self.assertNotIn("prop_crate", q)
+            self.assertEqual(run("check", d, "--mode", "autonomous").returncode, 0)
 
     def test_init_again_keeps_the_answers(self):
         with tempfile.TemporaryDirectory() as d:
@@ -94,7 +104,7 @@ class AssetRefs(unittest.TestCase):
             self.assertEqual(p.returncode, 1)
             self.assertIn("veh_jeep", p.stdout)
             self.assertNotIn("prop_crate", p.stdout)
-            for a in ("char_player", "inn_tavern", "prop_relic", "veh_jeep", "wpn_rifle"):
+            for a in ("char_player", "inn_tavern", "prop_lamp", "prop_relic", "veh_jeep", "wpn_rifle"):
                 run("set", d, a, "--decision", "decide-yourself")
             p = run("check", d)
             self.assertEqual((p.returncode, p.stdout.strip()), (0, "ok"))
@@ -103,7 +113,7 @@ class AssetRefs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             project(d)
             run("init", d)
-            for a in ("char_player", "inn_tavern", "prop_relic", "wpn_rifle"):
+            for a in ("char_player", "inn_tavern", "prop_lamp", "prop_relic", "wpn_rifle"):
                 run("set", d, a, "--decision", "decide-yourself")
             run("ref", d, "veh_jeep", "--file", "refs/jeep_side.png", "--view", "side", "--kind", "owner", "--source", "owner", "--licence", "owner")
             p = run("check", d)
@@ -120,7 +130,7 @@ class AssetRefs(unittest.TestCase):
             run("init", d)
             p = run("ask", d)
             line = p.stdout.splitlines()[0]
-            self.assertEqual(line, "Per questi modelli non ho trovato riferimenti usabili: char_player, inn_tavern, prop_relic, veh_jeep, wpn_rifle. "
+            self.assertEqual(line, "Per questi modelli non ho trovato riferimenti usabili: char_player, inn_tavern, prop_lamp, prop_relic, veh_jeep, wpn_rifle. "
                                    "Mi mandi tu foto/viste (anche fatte con un'AI, ti do il prompt) o decido io a mano libera?")
             run("set", d, "veh_jeep", "--decision", "owner-sends")
             run("set", d, "wpn_rifle", "--decision", "decide-yourself")
@@ -152,6 +162,19 @@ class AssetRefs(unittest.TestCase):
             self.assertIn("| veh_jeep | vehicle | structured |", md)
             self.assertIn("reference/jeep side.png", md)
 
+    def test_the_counter_agrees_with_the_question(self):
+        with tempfile.TemporaryDirectory() as d:
+            project(d)
+            run("init", d)
+            run("set", d, "wpn_rifle", "--decision", "owner-sends")          # still without a reference, already answered
+            h = open(os.path.join(d, ".gds", "art", "ASSET_REFS.html"), encoding="utf-8").read()
+            q = run("ask", d).stdout.splitlines()[0]
+            listed = q.split(": ", 1)[1].rsplit(". Mi mandi", 1)[0].split(", ")
+            self.assertEqual(len(listed), 5)
+            self.assertIn("manca: 6", h)
+            self.assertIn("<b>5</b> dei 6 modelli senza riferimento", h)
+            self.assertEqual(h.count('class="card attn"'), 5)
+
     def test_html_escapes_text(self):
         with tempfile.TemporaryDirectory() as d:
             project(d)
@@ -167,7 +190,7 @@ class AssetRefs(unittest.TestCase):
             p = run("init", d)
             self.assertEqual(p.returncode, 0, p.stderr)
             e = sheet(d)
-            for a in ("char_player", "inn_tavern", "prop_relic", "veh_jeep", "wpn_rifle"):
+            for a in ("char_player", "inn_tavern", "prop_lamp", "prop_relic", "veh_jeep", "wpn_rifle"):
                 self.assertEqual((e[a]["status"], e[a]["decision"]), ("freehand", "decide-yourself"), a)
             self.assertEqual(e["prop_crate"]["status"], "found")
             self.assertEqual(run("ask", d).stdout.strip(), "")
@@ -188,7 +211,7 @@ class AssetRefs(unittest.TestCase):
             self.assertEqual(p.returncode, 1)
             g = open(os.path.join(d, ".gds", "gates", "05-asset-refs.md"), encoding="utf-8").read()
             self.assertIn("status: FAIL", g)
-            for a in ("char_player", "inn_tavern", "prop_relic", "veh_jeep", "wpn_rifle"):
+            for a in ("char_player", "inn_tavern", "prop_lamp", "prop_relic", "veh_jeep", "wpn_rifle"):
                 run("set", d, a, "--decision", "decide-yourself")
             self.assertEqual(run("gate", d, "--nn", "07").returncode, 0)
             g = open(os.path.join(d, ".gds", "gates", "07-asset-refs.md"), encoding="utf-8").read()

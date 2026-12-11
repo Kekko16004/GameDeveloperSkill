@@ -60,7 +60,7 @@ evidence:
   - .gds/art/ASSET_REFS.md
 ```
 
-A structured asset `missing` with decision `pending`, or a reference file that is not on disk → FAIL.
+A model we build ourselves (either route) `missing` with decision `pending` in director mode (structured only in autonomous), or a reference file that is not on disk → FAIL.
 
 Parent after each worker:
 

@@ -9,7 +9,9 @@ Script: `python SKILL/scripts/asset_refs.py <comando> PROJECT` (solo libreria st
 | `init` | costruisce il json dalla tabella `## Assets` del GDD (`--gdd FILE`); rieseguirlo non cancella refs né risposte (`--force` sì); poi scrive pagina e tabella |
 | `ref ASSET --file F\|--url U --view V --kind K --source S --licence L` | aggiunge un riferimento (lo stato passa a `partial`: lo porta a `found` chi ha controllato che la vista sia usabile, `set --status found`) |
 | `set ASSET --decision D [--status S] [--note T]` | la risposta del proprietario per un asset; `decide-yourself` porta `missing` a `freehand` |
-| `render` · `check` · `ask` · `gate` | ricostruisce pagina e tabella · exit 1 se un asset `structured` è `missing` con decisione `pending`, o un file citato non esiste · la domanda unica · scrive `.gds/gates/<NN>-asset-refs.md` (`--nn`, default 05) |
+| `render` · `check` · `ask` · `gate` | ricostruisce pagina e tabella · exit 1 se un modello che costruiamo noi (qualunque rotta) è `missing` con decisione `pending` (con `autonomous` solo `structured`: gli altri diventano `freehand`), o un file citato non esiste · la domanda unica · scrive `.gds/gates/<NN>-asset-refs.md` (`--nn`, default 05) |
+
+Kit e modelli CC0 sono il proprio riferimento (`found`) e non si chiedono mai; la domanda unica e il contatore della pagina contano gli stessi modelli.
 
 ## Ordine di ricerca (stesso della card `structured-design` di master-modeller, passo 2)
 
