@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Dimensioned 2D drawings of a design, written by script from the design's own data (references/structured-assets.md, step 5).
 
-  python design_draw.py design/<thing> OUT_FOLDER [--variant NAME] [--module plan]
+  python design_draw.py design/<thing> OUT_FOLDER [--variant NAME] [--module plan] [--style blueprint|variant] [--see-through] [--basic]
+
+When master-modeller's `scripts/blueprint.py` can be found (env MASTER_MODELLER = the skill folder or its scripts folder, else
+~/.claude/skills/master-modeller/scripts), the drawings are its technical sheet: exact projections of each part's shape (fillets,
+cylinders, wheels, extrusions, tubes), hidden lines, chain and overall dimensions, labels, title block; writes <thing>_side.svg,
+_front.svg, _top.svg, <thing>_sheet.html and <thing>_sheet.svg (`--style variant --variant a,b` writes <thing>_variants.html).
+Without it, or with `--basic`, the plain boxes below.
 
 `design/<thing>/plan.py` follows master-modeller's template (templates/design/chair): `DESIGN`, optionally `variant(name)`, and, for the
 drawings, one more function:
@@ -9,8 +15,8 @@ drawings, one more function:
     def parts(d=DESIGN):  ->  [{"name": "seat", "min": (x, y, z), "max": (x, y, z)}, ...]     metres, the design's frame
 
 Frame as in master-modeller: x to the right, y to the front, z up. Front, side and top views are computed from that one list, so they
-agree; each carries the overall measures and a scale bar. Writes <thing>_front.svg, _side.svg, _top.svg and <thing>_drawing.html
-(SVG text only, no dependencies). Adapted from mango-gamedev's drawing scripts (MIT).
+agree; each carries the overall measures and a scale bar. The basic drawing writes <thing>_front.svg, _side.svg, _top.svg and
+<thing>_drawing.html (SVG text only, no dependencies). Adapted from mango-gamedev's drawing scripts (MIT).
 """
 import argparse
 import importlib.util
@@ -26,11 +32,12 @@ VIEWS = {"front": ((0, 2), "front (x right, z up)"), "side": ((1, 2), "side (y f
 def load_plan(design_dir, module="plan"):
     """Import <design_dir>/<module>.py as a package member so that its relative imports work."""
     design_dir = Path(design_dir).resolve()
+    top = design_dir.parent.name
+    mine = lambda: [m for m in sys.modules if m == top or m.startswith(top + ".")]
+    saved = {m: sys.modules.pop(m) for m in mine()}               # another folder's `design` package must not shadow this one
     sys.path.insert(0, str(design_dir.parent.parent))             # the folder that holds design/
     try:
-        pkg = "%s.%s" % (design_dir.parent.name, design_dir.name)
-        for name in [m for m in sys.modules if m == design_dir.parent.name or m.startswith(design_dir.parent.name + ".")]:
-            del sys.modules[name]                                  # another folder's `design` package must not shadow this one
+        pkg = "%s.%s" % (top, design_dir.name)
         return importlib.import_module("%s.%s" % (pkg, module))
     except ImportError:
         spec = importlib.util.spec_from_file_location("_design_plan", design_dir / (module + ".py"))
@@ -39,6 +46,31 @@ def load_plan(design_dir, module="plan"):
         return mod
     finally:
         sys.path.pop(0)
+        for m in mine():                                           # ...nor this one the caller's, afterwards
+            del sys.modules[m]
+        sys.modules.update(saved)
+
+
+def find_blueprint():
+    """master-modeller's blueprint module, or None when it cannot be found or loaded (numpy missing, an old copy)."""
+    places = []
+    env = os.environ.get("MASTER_MODELLER")
+    if env:
+        places += [Path(env), Path(env) / "scripts"]
+    places.append(Path.home() / ".claude" / "skills" / "master-modeller" / "scripts")
+    for folder in places:
+        f = folder / "blueprint.py"
+        if not f.is_file():
+            continue
+        spec = importlib.util.spec_from_file_location("mm_blueprint", f)
+        mod = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(mod)
+        except Exception:                                          # noqa: BLE001 - any failure means: use the basic drawing
+            continue
+        if hasattr(mod, "write"):
+            return mod
+    return None
 
 
 def get_parts(plan, variant=None):
@@ -89,7 +121,19 @@ def view(parts, axes, title):
     return "\n".join(out)
 
 
-def write(design_dir, out_folder, variant=None, module="plan"):
+def write(design_dir, out_folder, variant=None, module="plan", basic=False, style="blueprint", see_through=False):
+    bp = None if basic or module != "plan" else find_blueprint()
+    if bp is not None:
+        try:
+            return bp.write(design_dir, out_folder, style=style, variant=variant, see_through=see_through)
+        except SystemExit:
+            raise
+        except Exception as e:                                     # noqa: BLE001
+            print("blueprint.py failed (%s: %s); writing the basic drawing" % (type(e).__name__, e), file=sys.stderr)
+    return write_basic(design_dir, out_folder, variant, module)
+
+
+def write_basic(design_dir, out_folder, variant=None, module="plan"):
     plan = load_plan(design_dir, module)
     parts = get_parts(plan, variant)
     name = Path(design_dir).resolve().name
@@ -113,8 +157,12 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--variant")
     ap.add_argument("--module", default="plan")
+    ap.add_argument("--style", choices=("blueprint", "variant"), default="blueprint",
+                    help="blueprint: the technical sheet; variant: one page with the variants side by side")
+    ap.add_argument("--see-through", action="store_true", help="the shell translucent in the side view (vehicles)")
+    ap.add_argument("--basic", action="store_true", help="the plain box drawing even when blueprint.py is found")
     a = ap.parse_args(argv)
-    for p in write(a.design_dir, a.out, a.variant, a.module):
+    for p in write(a.design_dir, a.out, a.variant, a.module, a.basic, a.style, a.see_through):
         print(p)
     return 0
 

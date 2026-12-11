@@ -100,7 +100,7 @@ class Drawings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             design = make_design(d)
             out = os.path.join(d, "out")
-            files = design_draw.write(design, out)
+            files = design_draw.write(design, out, basic=True)
             self.assertEqual(len(files), 4)
             front = open(os.path.join(out, "crate_front.svg"), encoding="utf-8").read()
             side = open(os.path.join(out, "crate_side.svg"), encoding="utf-8").read()
