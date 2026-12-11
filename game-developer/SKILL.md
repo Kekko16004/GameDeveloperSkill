@@ -64,6 +64,9 @@ Un agente solo con 50k token di chat chiude in fretta: cubi al posto dell'art, p
 | HUD/Menu | designer → UI Toolkit / pagina web NUI (Nucleon) / UMG (**obbligatorio**, varianti di tutte le schermate in parallelo, scelta utente in una domanda unica) | [ui-bridge.md](references/ui-bridge.md) |
 | Audio | Kenney CC0 + AudioManager | [audio-pipeline.md](references/audio-pipeline.md) |
 | QA | Play Mode + test + lint; repro-first dei bug (`test_bug_*`), `gds_bisect.py`, budget di performance, telemetria opt-in (`telemetry_report.py`), catture store/trailer | [playtest.md](references/playtest.md) + [gates.md](references/gates.md) |
+| **Revisione cieca** (sola lettura, senza le conclusioni dell'autore) | `gd-reviewer` a ogni checkpoint prima di art-review / playtest / slice e a fine `iterate-gate`: diff, test, decisioni, residui; ogni risultato si verifica prima di correggerlo | [review.md](references/review.md) |
+| Un numero, un posto | misure e soglie in un solo file di dati con origine (`misurato` / `deciso` / `direzione d'arte` / `da verificare`); script, modelli, UI e test leggono, non riscrivono | [single-source.md](references/single-source.md) |
+| Parlare col proprietario | come si fa una domanda, cosa si mostra e come, ascolto, registro delle decisioni, carta onesta alla consegna | [owner-communication.md](references/owner-communication.md) |
 | Microtask / memoria | task atomici, snapshot su disco, `/resumegame` | [task-decomposition.md](references/task-decomposition.md) + [context-management.md](references/context-management.md) |
 | Stack globale | confermato una volta nel GDD | [tool-stack.md](references/tool-stack.md) + [doctor.md](references/doctor.md) |
 
@@ -150,6 +153,7 @@ Se l'utente chiede di aggiornare la skill: `node scripts/update.mjs` (git pull d
 - **Riassunto di sessione** con `tasks.py summary` a ogni checkpoint, prima di un resoconto lungo e quando ci si ferma; `/resumegame` lo legge per primo.
 - Scope = slice del GDD.
 - **Frame solo dove il giocatore può andare**: foglie, erba e dettaglio in zone irraggiungibili sono vietati, il lontano è sagoma economica; ogni gate di scena riporta istanze e draw call e giustifica ciò che sta fuori portata ([gates.md](references/gates.md) 26).
+- **Carta onesta**: ogni consegna con qualcosa da giocare dice se una persona l'ha giocato (`Giocato dal proprietario` / `Giocato da noi nel gioco` / `Non ancora giocato da una persona`); test verdi e lint 0 non sono "giocato" ([playtest.md](references/playtest.md) "La carta onesta").
 - **Performance dal primo giocabile**, a ogni gate, sulla scena vera con vsync spento; mai «giocabile» senza un tempo di frame ([playtest.md](references/playtest.md) "Budget di performance").
 - **Ogni input della tabella controlli è provato dal percorso vero** (rotella e tasti numerici cambiano davvero arma): i test che chiamano la funzione non valgono.
 - **Prima di dire al proprietario che la build si apre, il parent fa la passeggiata** (cammina, guarda, ogni verbo, spara/ricarica/ADS/cambio arma da ogni input/pausa, foto lette): i test verdi dei worker non la sostituiscono ([playtest.md](references/playtest.md) "Passeggiata del parent").

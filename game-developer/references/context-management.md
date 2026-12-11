@@ -12,6 +12,8 @@ Su Buffet Panic! decisioni già prese (lingue, stile, Steam Deck, quote) sono st
 - Se esistono `launch/00-intenzioni.md` e la sezione "Decisioni prese" di `launch/TODO.md` (skill `game-launch-strategist`), valgono anche quelle ([launch-link.md](launch-link.md) §4): quelle che mancano in `DECISIONI.md` si copiano con `fonte:`.
 - Una decisione si riapre **solo** come proposta etichettata (`Riapre la decisione: D-NNN — prove — proposta`) e diventa lavoro solo con una riga nuova del proprietario che "sostituisce D-NNN". Mai cambiata in silenzio, mai contata come problema.
 
+- **Una proposta nostra non è una decisione** finché il proprietario non risponde, e cambia stato solo per la parte a cui ha risposto. Quando una decisione cambia, nello stesso lavoro cambia ogni posto che la dice (`Anche scritta in:` nella `Note`): il revisore cieco ([review.md](review.md)) controlla che non ne resti uno vecchio. Prima che una pagina o un'immagine del repository vada al proprietario si confronta con `DECISIONI.md`: ciò che è superato si toglie, non si mostra.
+
 ## Avanzamento dei worker
 
 Ogni worker tiene `.gds/progress/<PHASE>-<TASK>.md` ([template](../templates/progress-checkpoint.md)) aggiornato dopo ogni passo. Se un worker muore (rate limit, chat chiusa), si rilancia con lo stesso prompt + `RIPRENDI da PROGRESS`: legge il file per primo e continua dal "Prossimo passo".

@@ -22,3 +22,5 @@ Ledger row:
 ```
 
 Strip imported lights/cameras in Unity if a tool added them anyway.
+
+Numbers (scale, collision, sizes, budgets) live once in the asset's spec and are read by scripts, models and tests, never retyped: [single-source.md](single-source.md).

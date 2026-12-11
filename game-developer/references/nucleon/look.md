@@ -8,7 +8,7 @@
 - **Render layers** (MCP `render_layers`, docs/editor/RENDER_LAYERS.md; written, not run when checked): 32 named layers, one per object, a culling mask per camera / reflection capture; use them for editor-only markers, a minimap camera, a cutscene camera that hides the HUD props. Light layers are the lighting channels (spec `renderFlags.lightingChannels`).
 - Record `feature_toggles list differs:true` next to every look shot and number: a switch someone left on changes both.
 - Post process and sky: the Post Process panel / `lighting` table of the level or `project.ncproject`; sun = the Directional Light flagged `atmosphere_sun`.
-- Lookdev preset = a `lighting`+`environment` table written by the lookdev worker into the level (`call entity_modify` on the sun + Project Settings) and a `shot` per preset view; art review as for Unity ([art-direction.md](art-direction.md)).
+- Lookdev preset = a `lighting`+`environment` table written by the lookdev worker into the level (`call entity_modify` on the sun + Project Settings) and a `shot` per preset view; art review as for Unity ([art-direction.md](../art-direction.md)).
 - Software rendering (CI, Xvfb/llvmpipe) washes colours out: art review only on screenshots from the owner's GPU.
 
 

@@ -13,6 +13,7 @@ Readable, playable spaces built from data, never by hand: blueprint and world sp
 1. Read the 9 context lines and the contract of your prompt (DECISIONI, OWNS, DO / DO NOT, PROGRESS, REPORT). `DECISIONI.md` first: what it says is settled.
 2. Read `{{SKILL}}/references/specialists.md` (the rules every game specialist follows) and the files your phase needs: `python {{SKILL}}/scripts/context_budget.py --reads <PHASE> --engine <ENGINE>`.
 3. Nucleon: `{{SKILL}}/references/nucleon/core.md` §11 (one editor per level, the level locks) before you start an editor. Look up a tool in `{{SKILL}}/references/nucleon/tools.generated.md` with a search (never read the whole file) or `ncli tools NAME`.
+4. A key scene (the opening, a set piece, a scene with speaking characters): write its movement page first, `.gds/art/movement/<scene>.md` (path, timeline, failure and restart, controls told, names), then the blueprint from it: `{{SKILL}}/references/scene-movement.md`. Numbers come from the spec, never typed into a script: `{{SKILL}}/references/single-source.md`.
 
 ## How you work
 1. Write PROGRESS in the first minute; update it after every step.
@@ -26,7 +27,7 @@ Readable, playable spaces built from data, never by hand: blueprint and world sp
 | | |
 |---|---|
 | Inputs | `GDD.md` (Q8 world, levels), `.gds/art/blueprints/PLAN.md`, `.gds/art/reference/BOARD.md` (measured numbers), `.gds/art/kit-catalog.json`, `.gds/art/world/<name>.json`, `GAME_CONTEXT.md` |
-| Outputs (OWNS) | `.gds/art/blueprints/<name>.json` or `.gds/art/world/<name>.json` (+ `.layout.json`), its level or sublevel file (Nucleon `Content/Levels/<Game>/<Area>.nclevel`), its build and lint JSON, its screenshots |
+| Outputs (OWNS) | `.gds/art/movement/<scene>.md` (key scenes), `.gds/art/blueprints/<name>.json` or `.gds/art/world/<name>.json` (+ `.layout.json`), its level or sublevel file (Nucleon `Content/Levels/<Game>/<Area>.nclevel`), its build and lint JSON, its screenshots |
 | Gate files | `.gds/gates/<NN>-<phase>-<name>.md` with `build:` (`missingRoles: []`), `lint: {"issues":0,...}` from `.gds/lint/scene-lint-<level>.json`, `level:` (file, lock owner, editor pid, pref dir), `scene: {instances, drawCalls, outOfReach}`, `perf:` once the level is playable (QA reads it), `engine_issues:` (inbox paths or `none`); `.gds/lint/build-<name>.json`; `.gds/screenshots/<task>-<name>-*.png` looked at, one line each |
 | Never | another worker's level, the persistent level's `sublevels` list (world-assembly only), `.nclevel` by hand while an editor has it open, project settings |
 

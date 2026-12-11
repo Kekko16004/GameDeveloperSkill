@@ -114,6 +114,7 @@ Le run lunghe si rompono così: un sistema nuovo rompe un verbo vecchio, oppure 
 4. Scansione degli script `Assets/Game/Scripts/`: `TODO`, `NotImplementedException`, metodi vuoti in classi registrate in `GAME_CONTEXT.md`, script del registro non più su disco. Ognuno diventa un task di fix o viene giustificato nel report.
 5. `unity command gds_scene_map` → `.gds/scene-map.md` aggiornata (Nucleon: `ncli call scene_list` → stessa tabella).
 6. **Solo prima di art-review / playtest / slice:** confronto con il GDD (verbi, win/fail, schermate UI, stile, mondo) → differenze in `.gds/gates/drift-<n>.md`. Ogni differenza non voluta = task di fix.
+6b. **Revisione cieca** ([review.md](review.md)): prima di art-review / playtest / slice (e dopo 3 checkpoint senza revisione) il parent lancia `gd-reviewer` in background sul diff dall'ultimo checkpoint, **senza** i report dei worker; verifica ogni risultato `sicuro` / `probabile` prima di correggerlo; un `sicuro` confermato e aperto tiene il checkpoint rosso. Non prende lock dell'editor.
 7. Tutto verde → `tasks.py summary`, poi `git add -A && git commit -m "checkpoint TASK-<ultimo>: <n> task, tests <passati>/<totali>, lint 0"`. Rosso → task di fix prima di qualsiasi altro task (stessa fase del colpevole), poi si rifà il checkpoint.
 
 Report in `.gds/gates/checkpoint-<n>.md` (JSON e conteggi, niente prosa). Se qualcosa si rompe dopo, `git diff` contro l'ultimo checkpoint mostra cosa è cambiato; nel caso peggiore `git restore` riporta gli asset a uno stato buono (prima chiedere all'utente).

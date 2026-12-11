@@ -4,6 +4,8 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
 
 ## Flow (worker `level-build`; Unity commands, Nucleon below)
 
+0. Scena chiave (apertura, set piece, personaggi che parlano)? Prima la pagina del movimento `.gds/art/movement/<scena>.md` ([scene-movement.md](scene-movement.md)); il blueprint si scrive da lì.
+
 1. `GDS.KitCatalog.BuildJson(kitFolder)` → read `.gds/art/kit-catalog.json`. Pick files for roles `floor wall wallDoor wallWindow corner roof stair`. Check `suggestedModule` (Kenney castle/dungeon ≈ 1.0–4.0, KayKit ≈ 2–4). If `notes` says the kit is not metric → `SetImportScale` once.
 2. Write `.gds/art/blueprints/<name>.json` (schema below). One file per building / room / area.
 3. `return GDS.LevelBuilder.BuildFromFile(".gds/art/blueprints/<name>.json");` → read result: `pieces`, `missingRoles`, `warnings`.

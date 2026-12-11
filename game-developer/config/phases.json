@@ -462,6 +462,17 @@
     "references/design-review.md"
    ]
   },
+  "review": {
+   "engine": false,
+   "prompt": [
+    "references/workers.md#PHASE review"
+   ],
+   "reads": [
+    "references/review.md",
+    "references/single-source.md"
+   ],
+   "agent": "gd-reviewer"
+  },
   "iterate-gate": {
    "prompt": [
     "references/workers.md#PHASE iterate-gate"

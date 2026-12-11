@@ -82,6 +82,32 @@ Lezione Buffet Panic! (gate 48 → 50): lo script di cattura teneva fermo il tim
 - Prima che le catture vadano al playtest, a un focus group o allo store: controllo **"catture vs regole"**, una riga per immagine: HUD coerente (orologio, numeri, quota), eventi possibili con le regole, niente prompt se il modo è `minimal/none`. Una `staged` non va allo store senza ok del proprietario.
 - Un "bug" visto solo in una cattura si riproduce in Play prima di aprire un task.
 
+## Cosa espone il gioco per essere giocato da fuori
+
+Dal primo tratto giocabile (idea ripresa dal metodo di mango-gamedev, MIT, [docs/PROVENANCE.md](../PROVENANCE.md)); un gioco che si può giocare solo con una mano umana non si testa due volte uguale.
+
+- **Lo stato come testo**: una funzione, un comando di console o una riga di log (Nucleon: nello stesso formato di `GDS-FEEL`, letta con `ncli play-test --grep`) che dà in JSON dove è il giocatore, cosa tiene, punteggio, tempo, fase. Un test che legge solo numeri non vede una cosa che fluttua o uno schermo rimasto nero: gli screenshot si guardano comunque.
+- **Un orologio che lo script comanda**: passo fisso e seme; da un certo punto il gioco avanza solo quando lo script lo fa avanzare, così un test porta il gioco a un momento noto e lo legge lì. I millisecondi che non riempiono un passo si tengono per la chiamata dopo. Stessi input, stessa partita.
+- **Un segnale di pronto**, emesso una volta dopo il primo frame davvero disegnato: le misure partono tutte dallo stesso punto.
+- **Interruttori da riga di comando** per ciò che serve ai test: seme, punto di partenza, un pilota automatico che percorre un tracciato fisso, la vista di una foto (come già `NC_GDS_TEST=1` e `--seed`).
+- Senza finestra i frame girano molto più veloci del gioco: uno script che guida il giocatore si pianifica sul **tempo di gioco** che somma, mai sul numero di frame. Chi gioca al posto del giocatore segue ciò che la scena indica (il percorso segnato), non una linea retta verso l'obiettivo.
+
+## Quando qualcosa non sembra giusto
+
+Quando il proprietario dice che una cosa è innaturale, galleggia o è ridicola, **si confronta con la realtà in numeri prima di toccarla**: lunghezza e rimbalzo di un passo contro una persona alla stessa velocità, una caduta contro la gravità, il tempo di apertura di una porta contro una porta vera, il tempo di un'arma contro il suo riferimento. Gli si dice la causa in una riga, poi si cambia la causa. Un ritocco che lascia la causa dov'è, per lui, è "non è cambiato niente".
+
+## Il proprietario che gioca
+
+- Gioca un tratto **intero**, uguale a quello approvato, mai un pezzo a metà; lo giochiamo prima noi, nello stesso programma e sullo stesso tipo di dispositivo, e lo mostriamo in una foto prima di aprirlo a lui.
+- Una riga su cosa la prova deve decidere; se non decide niente di suo, non si chiede.
+- I difetti noti si dicono prima; si apre **già pronto** (il gioco sul suo schermo, il suono sul dispositivo da cui ascolta, niente da configurare).
+- Dopo la partita si **legge cosa ha fatto** (il log di sessione, la telemetria opt-in) prima di fargli domande.
+- Un tratto si rigioca solo per controllare una correzione, mai come giro a vuoto.
+
+## La carta onesta
+
+Ogni consegna che include qualcosa da giocare dice in una riga se una persona l'ha giocato: **«Giocato dal proprietario»**, **«Giocato da noi nel gioco»** (parent o worker con input veri, foto lette: la passeggiata) oppure **«Non ancora giocato da una persona»**. Test verdi e lint 0 non sono "giocato". La riga va nel gate `slice`, nella passeggiata (`playthrough-NN.md`) e nel messaggio al proprietario.
+
 ## Report
 
 `.gds/playtest.md` tabella verb / test / result / screenshot / console.

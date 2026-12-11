@@ -70,3 +70,10 @@ ESSENTIAL from the first menu, checked again after every redesign ([design-revie
 - Important features get **two** entry points, or one entry the game shows the first time it matters (contextual hint). A single entry point is fragile: one redesign and the feature is gone.
 - **Orphaned-feature check** after any change to menus, shops, flow or progression: `design_review.py screens --before` on the screen map. Buffet Panic!: the most liked shop screen of the game stopped opening in a real run after the van was redesigned; only the full screen map of wave 9 found it.
 - One door per screen where possible; the same screen reached from three places with three different layouts confuses more than it helps.
+
+## 8. Saves and shared data (when the game saves anything)
+
+ESSENTIAL as soon as the game writes a save, a profile or a user-made creation (idea from mango-gamedev's start-of-project rules, MIT, [docs/PROVENANCE.md](../PROVENANCE.md)).
+- Saved games, settings and shared creations are **plain data with a version number**, never engine objects (no serialized scene or blueprint instance as a save).
+- One **migration function per old version** brings a save to the current one, in code with a test: a fixture of each released version is loaded and migrated. A save from a newer version is refused with a clear message, not half-read.
+- The test lives with the other verb tests and runs in the checkpoint; the owner's own saves are backed up and restored identical during any Play ([workers.md](workers.md) contract, rule 9).
