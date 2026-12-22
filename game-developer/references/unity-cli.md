@@ -23,10 +23,10 @@ unity command gds_ping --project-path <P>        # {"gds":..,"probuilder":true,"
 | `unity command gds_build --blueprint .gds/art/blueprints/<n>.json` | `GDS.LevelBuilder.BuildFromFile` |
 | `unity command gds_village --spec .gds/art/blueprints/village_<n>.json` | `GDS.Village.BuildFromFile` |
 | `unity command gds_lint --autofix true` | `GDS.SceneLint.RunJson` — gate `issues: 0` |
-| `unity command gds_scene_map [--depth 2] [--scene Assets/Game/Scenes/MainGame.unity]` | `GDS.SceneMap.WriteJson` → `.gds/scene-map.md` (oggetti, posizioni, script per GameObject; generata, mai a mano) |
+| `unity command gds_scene_map [--depth 2] [--scene <levels>/MainGame.unity]` | `GDS.SceneMap.WriteJson` → `.gds/scene-map.md` (oggetti, posizioni, script per GameObject; generata, mai a mano) |
 | `unity command gds_lookdev --preset <p> [--hdri <asset>]` | `GDS.LookDev.Apply` |
 | `unity command gds_palette --colors "#..,#.."` | `GDS.LookDev.ApplyPalette` |
-| `unity command gds_catalog --folder Assets/Game/Art/Kits/<f>/<pack>` | `GDS.KitCatalog.BuildJson` |
+| `unity command gds_catalog --folder <meshes>/Kits/<f>/<pack>` | `GDS.KitCatalog.BuildJson` |
 | `unity command gds_kit_scale --folder <kit> --scale <catalog suggestedScale>` | `GDS.KitCatalog.SetImportScale` (relative, batched reimport; rebuild the catalog after) |
 | `unity command gds_recolor --folder <kit> --material <name from catalog materials> --hex "#RRGGBB"` | `GDS.LookDev.Recolor` (palette coherence without touching source files) |
 | `unity command gds_vfx` | `GDS.VFX.CreateAll` |

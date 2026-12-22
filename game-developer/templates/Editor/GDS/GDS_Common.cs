@@ -22,28 +22,53 @@ namespace GDS
 
     public static class Common
     {
-        /// <summary>The game's content root, chosen by the owner at Q0 and stored in .gds/project.json "contentRoot"
-        /// (gds_paths.py): Assets/Game (default), an old Assets/_Game kept as it is, or Assets itself (no wrapper folder).</summary>
+        /// <summary>The game's content root, chosen by the owner and stored in .gds/project.json (gds_paths.py content): normally Assets
+        /// itself. Old projects keep their Assets/Game or Assets/_Game. The skill never creates a Game folder.</summary>
+        static readonly string ProjectJson = ReadProjectJson();
+        /// <summary>true = each kind has its own folder in "layout"; false = an old project with the fixed sub-folders (Art/Materials, Animation...).</summary>
+        static readonly bool ByKind = JsonText("contentMode") == "project" || (JsonText("contentMode") == null && ResolveGameRoot() == "Assets");
         public static readonly string GameRoot = ResolveGameRoot();
-        public static readonly string ArtRoot = GameRoot + "/Art";
-        public static readonly string KitsRoot = GameRoot + "/Art/Kits";
-        public static readonly string PrefabsRoot = GameRoot + "/Prefabs";
+        /// <summary>Where models, prefabs and textures are SEARCHED: the whole content when the owner has his own folders.</summary>
+        public static readonly string ArtRoot = ByKind ? GameRoot : GameRoot + "/Art";
+        public static readonly string MeshesRoot = Folder("meshes", "Meshes", "Art");
+        public static readonly string KitsRoot = MeshesRoot + "/Kits";
+        public static readonly string PrefabsRoot = Folder("prefabs", "Prefabs", "Prefabs");
         public static readonly string SettingsRoot = GameRoot + "/Settings";
-        public static readonly string MaterialsRoot = GameRoot + "/Art/Materials";
+        public static readonly string MaterialsRoot = Folder("materials", "Materials", "Art/Materials");
+        public static readonly string AnimationsRoot = Folder("animations", "Animations", "Animation");
+        public static readonly string VfxRoot = Folder("vfx", "VFX", "Prefabs/VFX");
 
-        static string ResolveGameRoot()
+        static string ReadProjectJson()
         {
             try
             {
-                var json = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), ".gds", "project.json");
-                if (System.IO.File.Exists(json))
-                {
-                    var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(json), "\"contentRoot\"\\s*:\\s*\"([^\"]*)\"");
-                    if (m.Success && m.Groups[1].Value.StartsWith("Assets")) return m.Groups[1].Value.TrimEnd('/');
-                }
+                var json = Path.Combine(Directory.GetCurrentDirectory(), ".gds", "project.json");
+                return File.Exists(json) ? File.ReadAllText(json) : "";
             }
-            catch (System.Exception) { }
-            return System.IO.Directory.Exists("Assets/_Game") ? "Assets/_Game" : "Assets/Game";
+            catch (Exception) { return ""; }
+        }
+
+        static string JsonText(string key, string text = null)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(text ?? ProjectJson, "\"" + key + "\"\\s*:\\s*\"([^\"]*)\"");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        static string ResolveGameRoot()
+        {
+            var root = JsonText("contentRoot");
+            if (root != null && root.StartsWith("Assets")) return root.TrimEnd('/');
+            foreach (var old in new[] { "Assets/_Game", "Assets/Game" }) if (Directory.Exists(old)) return old;
+            return "Assets";
+        }
+
+        /// <summary>The folder of one kind of content: the owner's ("layout" in project.json), else the standard name, else the old sub-folder.</summary>
+        static string Folder(string kind, string standard, string oldSub)
+        {
+            if (!ByKind) return ResolveGameRoot() + "/" + oldSub;
+            var layout = System.Text.RegularExpressions.Regex.Match(ProjectJson, "\"layout\"\\s*:\\s*\\{([^}]*)\\}");
+            var chosen = layout.Success ? JsonText(kind, layout.Groups[1].Value) : null;
+            return !string.IsNullOrEmpty(chosen) && chosen.StartsWith("Assets") ? chosen.TrimEnd('/') : ResolveGameRoot() + "/" + standard;
         }
 
         /// <summary>Combined world bounds of MeshRenderer + SkinnedMeshRenderer under go. False if none.</summary>

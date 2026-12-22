@@ -10,7 +10,7 @@ Headless (no MCP, no GUI — the robust path):
 ```
 powershell -File SKILL/scripts/gds-building.ps1 -Spec PROJECT/art/specs/inn.json -ProjectPath PROJECT
 ```
-→ `GDS_RESULT {"name","tris","materials","dims","glb","fbx","bytes","preview"}`; FBX/GLB copied to `Assets/Game/Art/Exports/`, preview PNG in `.gds/screenshots/`.
+→ `GDS_RESULT {"name","tris","materials","dims","glb","fbx","bytes","preview"}`; FBX/GLB copied to `<meshes>/Exports/`, preview PNG in `.gds/screenshots/`.
 
 Via Blender MCP (when the scene is already open, e.g. to add Poly Haven PBR materials first):
 ```
@@ -62,7 +62,7 @@ The exported FBX is a normal model: `props` row in a blueprint (`"collider": "me
 
 - `GDS_RESULT` JSON line (tris between 2 k and 40 k, `bytes` > 50 k)
 - `.gds/screenshots/blender-building-<name>.png` (the Workbench preview) — parent reads it only for style coherence with the kit family
-- `Assets/Game/Art/Exports/building_<name>.fbx` present, then the blueprint/village rebuild + lint 0
+- `<meshes>/Exports/building_<name>.fbx` present, then the blueprint/village rebuild + lint 0
 
 ## Limits (say them, do not hide them)
 

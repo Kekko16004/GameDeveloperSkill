@@ -293,8 +293,8 @@ def scan_project(path_str: str) -> dict:
         info["glbs"] = "art/exports assente"
 
     info["assets"] = "Assets/ presente" if (path / "Assets").is_dir() else "Assets/ assente"
-    gds = path / "Assets" / "_Game" / "Editor" / "GDS" / "GDS.Editor.asmdef"
-    info["gds"] = "installato nel progetto" if gds.is_file() else "non installato"
+    gds = [path / "Assets" / d / "Editor" / "GDS" / "GDS.Editor.asmdef" for d in ("", "_Game", "Game")]
+    info["gds"] = "installato nel progetto" if any(g.is_file() for g in gds) else "non installato"
     return info
 
 

@@ -2,7 +2,7 @@
   "_note": "Baseline of the core-verb feel sims, measured in the REAL level geometry. Copy to <game>/docs/tests/feel-baseline.json. Every gate re-runs the sims and compares: a metric worse than baseline beyond 'tolerance' = gate FAIL unless the owner approves (then update the baseline and add a DECISIONI.md row).",
   "updated": "2026-10-10",
   "gate": "docs/gates/49-tray-regression-spills.md",
-  "scene": "Assets/_Game/Scenes/Villa.unity",
+  "scene": "Assets/Scenes/Villa.unity",
   "command": "unity command bp_carrysim --scene Villa --suite real --seed 42 --format json",
   "build": "editor",
   "cases": [

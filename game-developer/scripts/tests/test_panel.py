@@ -14,6 +14,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import panel  # noqa: E402
+import showcase as sc  # noqa: E402
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001"
                     "e221bc330000000049454e44ae426082")
@@ -503,12 +504,12 @@ class Page(unittest.TestCase):
         self.assertIn("__TOKEN__", self.page)
         self.assertFalse(re.search(r"https?://", self.page))  # no outside request of any kind
 
-    def test_theme_toggle_without_flash(self):
+    def test_theme_and_language_without_flash(self):
         head = self.page[:self.page.index("<style>")]
         self.assertIn("localStorage.getItem('panel-theme')", head)  # applied before the CSS and the body: no flash
-        self.assertIn("prefers-color-scheme:dark", self.page)
-        self.assertIn(":root[data-theme=dark]", self.page)
-        self.assertIn("data-theme-cycle", self.page)
+        self.assertIn("localStorage.getItem('panel-lang')", head)
+        for needle in (":root[data-theme=light]", "data-theme-toggle", "data-lang"):
+            self.assertIn(needle, self.page)
 
     def test_escape_helper_and_single_sink(self):
         self.assertIn("const h=v=>String(v==null?'':v).replace(/[&<>\"']/g", self.page)
@@ -521,20 +522,116 @@ class Page(unittest.TestCase):
         self.assertIn("fetch('/api/sig')", self.page)
         self.assertNotIn("setInterval(load", self.page)
 
-    def test_sections_and_status_icons(self):
-        for needle in ("SECTIONS=['overview','waiting','game','todo','media','performance','launch']", "done:['ok','✓'", "active:['run','◐'",
-                       "open:['todo','○'", "blocked:['blk','⚠'", "Notification.requestPermission", "data-lbstep", "ArrowRight"):
+    def test_sections_old_links_and_status_icons(self):
+        for needle in ("SECTIONS=['home','choices','pictures','game','details']", "waiting:'choices'", "overview:'home'", "done:['ok','✓'",
+                       "active:['run','◐'", "open:['todo','○'", "blocked:['blk','⚠'", "Notification.requestPermission", "data-lbstep", "ArrowRight"):
             self.assertIn(needle, self.page)
 
-    def test_superseded_fail_badge_and_counters_in_page(self):
-        self.assertIn("'FAIL, superseded by '+g.supersededBy", self.page)
-        self.assertIn("g.verdict==='FAIL'&&!g.supersededBy", self.page)  # not among the alerts
+    def test_superseded_fail_is_not_an_alert(self):
+        self.assertIn("'FAIL, superseded by '", self.page)
+        self.assertIn("g.verdict==='FAIL'&&!g.supersededBy", self.page)
         self.assertIn("Y.superseded", self.page)
 
+    def test_every_map_and_stage_has_its_drawing(self):
+        for name in sc.MAPS:
+            self.assertIn("\n %s:{a:" % name, self.page)
+            self.assertTrue(name == "island" or ".world.%s{" % name in self.page, name)
+        for stage in sc.STAGES:
+            self.assertEqual(len(re.findall(r"[{,]%s:\['" % stage, self.page)), 2, stage)   # its name and its default text
+
     def test_owner_loop_parts_in_page(self):
-        for needle in ("function waitingPage()", "function todoTimeline()", "function gantt(", "function baView(", "function verdict(",
-                       "type:'ask_answer'", "type:'approve'", "type:'gdd_decide'", "type:'rerun'", "S.lan?", "S.manual.length"):
+        for needle in ("function choicesPage()", "function world()", "function models()", "function gantt(", "id=\"cmpX\"", "type:'ask_answer'",
+                       "type:'approve'", "type:'asset'", "type:'gdd_decide'", "type:'rerun'", "S.lan?", "S.manual.length"):
             self.assertIn(needle, self.page)
+
+
+class Showcase(unittest.TestCase):
+    """The first screen: recorded shot, journey and models, their fallbacks, and the owner's approve / redo."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        for n in ("look_beach.png", "g_beach.png", "ui_a.png", "ui_b.png", "model_lamp.png"):
+            write(self.root, ".gds/screenshots/" + n, PNG, "wb")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def show(self):
+        return panel.build_state(self.root)["show"]
+
+    def test_empty_project_starts_at_the_idea(self):
+        with tempfile.TemporaryDirectory() as empty:
+            s = panel.build_state(empty)["show"]
+            self.assertEqual((s["shot"], s["before"], s["assets"], s["map"]), (None, None, [], "island"))
+            self.assertEqual([x["status"] for x in s["stages"]], ["active", "todo", "todo", "todo", "todo"])
+
+    def test_old_project_gets_a_journey_and_a_shot_without_a_record(self):
+        write(self.root, "GAME_TASKS.md", REGISTRY)
+        write(self.root, "GDD.md", "# GDD: Lantern Isle\n")
+        now = time.time()
+        for i, n in enumerate(("g_beach.png", "look_beach.png", "model_lamp.png", "ui_a.png", "ui_b.png")):
+            os.utime(os.path.join(self.root, ".gds", "screenshots", n), (now - 100 + i, now - 100 + i))
+        s = self.show()
+        self.assertEqual(s["title"], "Lantern Isle")
+        self.assertEqual([x["status"] for x in s["stages"]], ["done", "skipped", "active", "todo", "todo"])
+        self.assertTrue(all(x["inferred"] for x in s["stages"]))
+        self.assertEqual(s["shot"]["p"], ".gds/screenshots/model_lamp.png")         # the newest one that is not a menu
+        os.utime(os.path.join(self.root, ".gds", "screenshots", "look_beach.png"), (now, now))
+        s = self.show()
+        self.assertEqual((s["shot"]["p"], s["before"]["p"]), (".gds/screenshots/look_beach.png", ".gds/screenshots/g_beach.png"))
+
+    def test_record_wins_and_the_signature_notices(self):
+        before = panel.signature(self.root)
+        sc.set_shot(self.root, ".gds/screenshots/look_beach.png", "The beach", ".gds/screenshots/g_beach.png")
+        sc.set_stage(self.root, "idea", "done", "Light is the weapon")
+        sc.set_stage(self.root, "idea", "done", path=".gds/screenshots/ui_a.png")   # the text stays
+        sc.set_map(self.root, "night")
+        self.assertNotEqual(before, panel.signature(self.root))
+        s = self.show()
+        self.assertEqual((s["caption"], s["before"]["p"], s["map"]), ("The beach", ".gds/screenshots/g_beach.png", "night"))
+        self.assertEqual((s["stages"][0]["text"], s["stages"][0]["picture"]["p"]), ("Light is the weapon", ".gds/screenshots/ui_a.png"))
+        self.assertEqual(s["stages"][2]["status"], "todo")                          # nothing is guessed once a record exists
+
+    def test_only_pictures_the_panel_can_serve(self):
+        write(self.root, "secret.png", PNG, "wb")
+        for bad in ("secret.png", ".gds/screenshots/../../secret.png", ".gds/screenshots/missing.png", ".gds/screenshots/notes.txt"):
+            with self.assertRaises(ValueError):
+                sc.set_shot(self.root, bad)
+            with self.assertRaises(ValueError):
+                panel.ask(self.root, "Which?", ["A"], images=[bad])
+        write(self.root, ".gds/showcase.json", json.dumps({"shot": {"image": "../secret.png"}, "assets": {"x": {"image": "secret.png"}}, "stages": []}))
+        s = self.show()                                                             # a hand-edited record cannot open another folder
+        self.assertNotEqual((s["shot"] or {}).get("p"), "../secret.png")
+        self.assertIsNone(s["assets"][0]["picture"])
+
+    def test_question_with_a_picture_for_each_choice(self):
+        with self.assertRaises(ValueError):
+            panel.ask(self.root, "Which?", ["A", "B"], images=[".gds/screenshots/ui_a.png"])
+        panel.ask(self.root, "Which?", ["A", "B"], images=[".gds/screenshots/ui_a.png", ".gds/screenshots/ui_b.png"])
+        item = panel.build_state(self.root)["waiting"]["items"][0]
+        self.assertEqual([i["p"] for i in item["images"]], [".gds/screenshots/ui_a.png", ".gds/screenshots/ui_b.png"])
+
+    def test_owner_approves_or_sends_back_a_model(self):
+        with self.assertRaises(ValueError):
+            sc.set_asset(self.root, "lamp", "review")                               # nothing to look at yet
+        sc.set_asset(self.root, "lamp", "review", "Lamp", ".gds/screenshots/model_lamp.png")
+        self.assertEqual([(w["kind"], w["id"]) for w in panel.build_state(self.root)["waiting"]["items"]], [("asset", "lamp")])
+        send = lambda **b: panel.validate_command(self.root, dict(b, type="asset"))
+        self.assertIsNone(send(id="lamp", decision="approve")[0])                   # not listening
+        panel.touch_heartbeat(self.root)
+        self.assertIsNone(send(id="lamp", decision="maybe")[0])
+        self.assertIsNone(send(id="other", decision="approve")[0])
+        command = send(id="lamp", decision="redo", note=" darker ")[0]
+        self.assertEqual((command["asset"], command["decision"], command["note"]), ("lamp", "redo", "darker"))
+        panel.apply_drained(self.root, command)
+        a = self.show()["assets"][0]
+        self.assertEqual((a["status"], a["note"], a["name"]), ("redo", "darker", "Lamp"))
+        self.assertIsNone(send(id="lamp", decision="approve")[0])                   # no longer waiting
+
+    def test_a_label_and_a_name_are_not_cut(self):
+        self.assertEqual(panel.short_title("Verb: grapple"), "Verb: grapple")
+        self.assertEqual(panel.short_title("First thing: long tail"), "First thing")
 
 
 PACE = """| ID | Fase | Descrizione | Spec | Evidenza | Dipende | Ed | Stato | Inizio | Durata | Note |
@@ -579,7 +676,9 @@ class OwnerLoop(unittest.TestCase):
         self.assertEqual([(b["id"], b["end"]) for b in tl["bars"]], [("001", "done"), ("006", "blocked"), ("004", "running")])   # older than 24 h left out
         self.assertEqual((tl["bars"][0]["min"], tl["bars"][2]["b"], tl["bars"][2]["min"]), (30, None, None))
         os.remove(os.path.join(self.root, panel.JOURNAL))
-        tl = panel.timeline_bars(self.root, self.rows)
+        noon = panel.midnight(now) + 18 * 3600            # a fixed hour: the rows say 9-12, the test must pass after midnight too
+        os.utime(panel.gp.read_path(self.root, "GAME_TASKS.md"), (noon, noon))
+        tl = panel.timeline_bars(self.root, self.rows, now=noon)
         self.assertEqual(tl["source"], "registry")       # registry written today: Inizio + Durata
         self.assertEqual({b["id"]: b["end"] for b in tl["bars"]}, {"001": "done", "002": "done", "003": "done", "004": "running"})
 

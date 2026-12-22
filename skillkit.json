@@ -2,12 +2,12 @@
   "$comment": "Manifest of the skillkit installer (installer/install.mjs). Skills are installed once in ~/.agents/skills, hosts that do not read that folder get a link, external dependencies come from their GitHub repos at the latest commit.",
   "id": "game-developer",
   "name": "game-developer",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "repo": "https://github.com/Kekko16004/GameDeveloperSkill.git",
   "brand": {
     "mark": "[▲]",
     "accent": "#3fc98a",
-    "tagline": { "it": "dall'idea alla vertical slice", "en": "idea to vertical slice" }
+    "tagline": { "it": "dall'idea a un gioco che si vuole rigiocare", "en": "from an idea to a game people replay" }
   },
   "hooks": "installer/hooks.mjs",
   "requires": [
@@ -37,7 +37,8 @@
     { "name": "game", "file": "game-developer/command/game.md" },
     { "name": "gdd", "file": "game-developer/command/gdd.md" },
     { "name": "playtest", "file": "game-developer/command/playtest.md" },
-    { "name": "resumegame", "file": "game-developer/command/resumegame.md" }
+    { "name": "resumegame", "file": "game-developer/command/resumegame.md" },
+    { "name": "panel", "file": "game-developer/command/panel.md" }
   ],
   "commandMarker": "game-developer|GDD|Unity|Nucleon|playtest",
   "components": [
@@ -46,7 +47,7 @@
       "kind": "skillkit",
       "repo": "https://github.com/Kekko16004/DesignerSkill.git",
       "label": { "it": "designer", "en": "designer" },
-      "hint": { "it": "UI di gioco anti-slop + Variant Studio (obbligatoria per HUD e menu)", "en": "anti-slop game UI + Variant Studio (required for HUD and menus)" },
+      "hint": { "it": "UI di gioco anti-slop + Variant Studio (consigliata per interfaccia e menu)", "en": "anti-slop game UI + Variant Studio (recommended for interface and menus)" },
       "recommended": true
     },
     {

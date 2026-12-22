@@ -99,6 +99,10 @@
   },
   {
    "file": "references/gates.md",
+   "phrase": "Engine bugs to the engine inbox: a"
+  },
+  {
+   "file": "references/gates.md",
    "phrase": "Hand-off (when launch/ exists): after PASS the"
   },
   {
@@ -116,6 +120,34 @@
   {
    "file": "references/gates.md",
    "phrase": "Owner hand-off: before the owner is told"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Folders (every gate that writes game files):"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Never stuck (greybox, level-build, playtest, any change"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Always visible (third person, top-down, any camera"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Bots finish: careful, normal and clumsy play"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Slop (visual-identity, ui, slice, full-game, any store"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Kit (kit-build): checkglb: errors 0 per piece,"
+  },
+  {
+   "file": "references/gates.md",
+   "phrase": "Polish: each pass has its line in"
   },
   {
    "file": "references/workers.md",
@@ -155,6 +187,18 @@
   },
   {
    "file": "references/workers.md",
+   "phrase": "Test rosso: dire cosa si e' cambiato."
+  },
+  {
+   "file": "references/workers.md",
+   "phrase": "enginegap:. Cio' che il motore non fa"
+  },
+  {
+   "file": "references/workers.md",
+   "phrase": "Un editor per livello, per run. Nucleon:"
+  },
+  {
+   "file": "references/workers.md",
    "phrase": "Pronti = righe [ ] di GAMETASKS.md"
   },
   {
@@ -167,7 +211,7 @@
   },
   {
    "file": "references/workers.md",
-   "phrase": "A ogni chiusura (notifica): tasks.py verify (exit 2 ="
+   "phrase": "A ogni chiusura (notifica): tasks.py verify (exit"
   },
   {
    "file": "references/workers.md",
@@ -175,7 +219,7 @@
   },
   {
    "file": "references/workers.md",
-   "phrase": "Scelte dell'utente raggruppate: le varianti UI di"
+   "phrase": "Scelte dell'utente raggruppate: le varianti di tutte"
   },
   {
    "file": "references/workers.md",
@@ -183,103 +227,107 @@
   },
   {
    "file": "references/workers.md",
-   "phrase": "Prima: misura il problema nel gioco vero"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Causa vera, poi fix. Bilanciamento, tuning e"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Verifica la meccanica vera nel gioco normale,"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Foto guardate, una per una, con una"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Salvataggi: backup e ripristino identici (Contratto 9)."
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Niente build se il proprietario non l'ha"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "Dopo: review \"dopo\" sulle run toccate; dopo"
+   "phrase": "Igiene delle ondate (idea dalle regole di"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Deterministico — Unity: C# in Assets/Game/Editor/GDS/ +"
+   "phrase": "python SKILL/scripts/gdspaths.py resolve PROJECT se la cartella"
   },
   {
    "file": "SKILL.md",
-   "phrase": "LLM (worker) — decide cosa (spec, blueprint,"
+   "phrase": "Pannello, senza chiederlo: python SKILL/scripts/panel.py --project PROJECT"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Wipe scena prima di ogni import. 1."
+   "phrase": "Leggi solo la guida della tappa. Le"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Doctor (scripts/doctor.ps1)."
+   "phrase": "Lancio dei lavori: [workers.md](references/workers.md) (contratto, scheduler, elenco"
   },
   {
    "file": "SKILL.md",
-   "phrase": "GDD.md non locked → intervista (unica fase"
+   "phrase": "Quanto vuole essere coinvolto: solo i momenti"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker project (Unity: create/attach + install-gds-editor.ps1 +"
+   "phrase": "Motore: Nucleon, Unity o Web. Unreal e"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker task-decomposition → GAMETASKS.md, GAMECONTEXT.md (genre, style),"
+   "phrase": "Cartelle: vedi sotto."
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker greybox (ground top Y=0, controller del"
+   "phrase": "Oggetti: kit originale (consigliato), gratuito o misto:"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Da qui in poi tutto in parallelo"
+   "phrase": "Giocabile prima che bello (consigliato: sì): [workflow-modes.md](references/workflow-modes.md)."
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker lookdev → art-review (media ≥ 4,"
+   "phrase": "I contenuti del gioco vanno nelle cartelle"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker characters (+ NavMesh se nemici) →"
+   "phrase": "Se il proprietario nomina una cartella, vince"
   },
   {
    "file": "SKILL.md",
-   "phrase": "ui-tokens → worker variants di tutte le"
+   "phrase": "Prima di creare, mostra l'albero che nascerà"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Worker baseline- (essenziali sempre, opzionali dal blocco"
+   "phrase": "Nessuna guida e nessun worker scrive un"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Dopo la slice: iterazione (ondate del focus"
+   "phrase": "gdspaths.py snapshot PROJECT prima di ogni ondata,"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Frame solo dove il giocatore può andare:"
+   "phrase": "I nostri file di lavoro (registro, contesto,"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Performance dal primo giocabile, a ogni gate,"
+   "phrase": "Lavori pronti: tasks.py ready --json. Lancia insieme,"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Ogni input della tabella controlli è provato"
+   "phrase": "A chi: lo specialista del lavoro (agents/gd-.md,"
   },
   {
    "file": "SKILL.md",
-   "phrase": "Prima di dire al proprietario che la"
+   "phrase": "Un motore, un guidatore: l'editor si usa"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Chiusura: leggi le prove in .gds/gates/, guarda"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Fai vedere: a ogni passo visibile showcase.py"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Ascolta: panel.py --heartbeat e --drain; quello che"
+  },
+  {
+   "file": "SKILL.md",
+   "phrase": "Ogni 10 lavori: tutti i test, controllo"
+  },
+  {
+   "file": "references/playtest.md",
+   "phrase": "stuck: contro ogni tipo di ostacolo, negli"
+  },
+  {
+   "file": "references/playtest.md",
+   "phrase": "hidden: lungo il percorso, dalla camera di"
+  },
+  {
+   "file": "references/playtest.md",
+   "phrase": "secondstorule: quanto passa prima che il bot"
   },
   {
    "file": "references/playtest.md",
@@ -302,44 +350,20 @@
    "phrase": "uno screenshot per passo, letto (una riga"
   },
   {
-   "file": "references/task-decomposition.md",
-   "phrase": "Lo Stato non si scrive mai a mano:"
+   "file": "references/playtest.md",
+   "phrase": "Lo stato come testo: una funzione, un"
   },
   {
-   "file": "references/task-decomposition.md",
-   "phrase": "Avanzamento visibile, sempre:"
+   "file": "references/playtest.md",
+   "phrase": "Un orologio che lo script comanda: passo"
   },
   {
-   "file": "SKILL.md",
-   "phrase": "Pannello automatico:"
+   "file": "references/playtest.md",
+   "phrase": "Un segnale di pronto, emesso una volta"
   },
   {
-   "file": "SKILL.md",
-   "phrase": "Lista dei task del client con le spunte:"
-  },
-  {
-   "file": "references/launch-link.md",
-   "phrase": "Il dev applica le accettate"
-  },
-  {
-   "file": "SKILL.md",
-   "phrase": "Lo Stato di GAMETASKS.md lo cambia solo tasks.py"
-  },
-  {
-   "file": "SKILL.md",
-   "phrase": "Riassunto di sessione con tasks.py summary"
-  },
-  {
-   "file": "references/task-decomposition.md",
-   "phrase": "Guardia: ogni scrittura di tasks.py"
-  },
-  {
-   "file": "references/task-decomposition.md",
-   "phrase": "Riassunto di sessione: tasks.py summary scrive"
-  },
-  {
-   "file": "references/workers.md",
-   "phrase": "SEMPRE: non toccare la colonna Stato di GAMETASKS.md"
+   "file": "references/playtest.md",
+   "phrase": "Interruttori da riga di comando per ciò"
   }
  ]
 }

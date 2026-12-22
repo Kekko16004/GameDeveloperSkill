@@ -7,19 +7,18 @@ param(
 )
 # Copies the GDS layer into a Unity project:
 #   <content root>/Editor/GDS   (LevelBuilder, Village, World, SceneLint, SceneMap, LookDev, Shots, KitCatalog, VFX, Characters, PB, CLI commands)
-#   <content root>/Scripts/GDS  (runtime: Noise, VoxelWorld, VoxelInteractor)
+#   <scripts folder>/GDS        (runtime: Noise, VoxelWorld, VoxelInteractor)
 # Adds ProBuilder + glTFast (+ optional toon/outline/volumetric) to the manifest and the Unity CLI Pipeline package,
 # so `unity command eval` and the gds_* commands work against the open Editor.
 $ErrorActionPreference = "Stop"
 $SkillRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-# content root of the game (.gds/project.json "contentRoot", asked at Q0; gds_paths.py): Assets\Game, an old Assets\_Game, or Assets
-function Get-GdsContentRoot([string]$P) { $j = Join-Path $P ".gds\project.json"; if (Test-Path -LiteralPath $j) { try { $r = (Get-Content -Raw -LiteralPath $j | ConvertFrom-Json).contentRoot; if ($r -and $r.StartsWith("Assets")) { return ($r -replace '/', '\') } } catch {} }; if (Test-Path -LiteralPath (Join-Path $P "Assets\_Game")) { return "Assets\_Game" }; return "Assets\Game" }
+. (Join-Path $PSScriptRoot "gds-folders.ps1")   # the folders the owner chose (.gds/project.json)
 if (-not (Test-Path -LiteralPath (Join-Path $ProjectPath "ProjectSettings"))) { Write-Host "FAIL: not a Unity project: $ProjectPath"; exit 1 }
-$GameRoot = Get-GdsContentRoot $ProjectPath   # the owner's answer at Q0 (.gds/project.json), else an old Assets\_Game, else Assets\Game
+$GameRoot = Get-GdsContentRoot $ProjectPath
 
 $pairs = @(
   @{ Src = "templates\Editor\GDS";  Dst = "$GameRoot\Editor\GDS" },
-  @{ Src = "templates\Runtime\GDS"; Dst = "$GameRoot\Scripts\GDS" }
+  @{ Src = "templates\Runtime\GDS"; Dst = "$(Get-GdsFolder $ProjectPath scripts)\GDS" }
 )
 foreach ($p in $pairs) {
   $dst = Join-Path $ProjectPath $p.Dst
@@ -27,7 +26,7 @@ foreach ($p in $pairs) {
   Copy-Item -Path (Join-Path $SkillRoot "$($p.Src)\*") -Destination $dst -Recurse -Force
   Write-Host "OK $($p.Src) -> $dst"
 }
-foreach ($d in @(".gds\art\blueprints", ".gds\art\world", ".gds\art\specs", ".gds\lint", ".gds\gates", ".gds\screenshots\review", "$GameRoot\Settings", "$GameRoot\Art\Materials", "$GameRoot\Prefabs\VFX", "$GameRoot\Animation")) {
+foreach ($d in @(".gds\art\blueprints", ".gds\art\world", ".gds\art\specs", ".gds\lint", ".gds\gates", ".gds\screenshots\review", "$GameRoot\Settings", (Get-GdsFolder $ProjectPath materials), (Get-GdsFolder $ProjectPath vfx), (Get-GdsFolder $ProjectPath animations))) {
   New-Item -ItemType Directory -Force -Path (Join-Path $ProjectPath $d) | Out-Null
 }
 # world spec examples next to the blueprints, so a worker edits a copy instead of inventing the schema

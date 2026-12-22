@@ -347,6 +347,7 @@ def load_catalog_roles(path):
 def cmd_auto(a):
     proj = os.path.abspath(a.project)
     roles = load_catalog_roles(a.catalog)
+    a.folder = a.folder or gds_paths.content_rel(proj, "meshes", "nucleon")
     folder = os.path.join(proj, a.folder)
     assets = sorted(set(glob.glob(os.path.join(folder, "**", "*.gltf"), recursive=True) + glob.glob(os.path.join(folder, "**", "*.glb"), recursive=True)))
     if not assets:
@@ -363,7 +364,7 @@ def cmd_auto(a):
         for s in infos[rel]:
             if s["textures"]["base"]:
                 tex_users.setdefault(tex_id(proj, s["textures"]["base"]), set()).add(rel)
-    mat_dir = os.path.relpath(gds_paths.content_dir(proj, "materials", "nucleon"), proj).replace(os.sep, "/")   # the recorded layout
+    mat_dir = gds_paths.content_rel(proj, "materials", "nucleon")   # the recorded layout
     out_dir_rel = "%s/Auto/%s" % (mat_dir, a.name)
     mats, mapping, wind, stats, notes = {}, {}, {}, {}, []
     for rel, slots in infos.items():
@@ -493,7 +494,7 @@ def cmd_assign(a):
     if not level:
         pj = open(os.path.join(proj, "project.ncproject"), encoding="utf-8").read()
         m = re.search(r'startupLevel\s*=\s*"([^"]+)"', pj)
-        level = m.group(1) if m else "Content/Levels/Main.nclevel"
+        level = m.group(1) if m else gds_paths.content_rel(proj, "levels", "nucleon") + "/Main.nclevel"
     path = os.path.join(proj, level)
     text = open(path, encoding="utf-8").read()
     lock = os.path.join(proj, "Saved", "ncli-session.json")
@@ -624,7 +625,7 @@ def main():
     c.add_argument("--set", action="append", help="key=json value, e.g. baseColor=[0.5,0.4,0.3]")
     c = sub.add_parser("auto")
     c.add_argument("--project", required=True)
-    c.add_argument("--folder", default="Content/Models")
+    c.add_argument("--folder", help="default: the project's folder for models (gds_paths.py content)")
     c.add_argument("--catalog", help="art/kits/<kit>.catalog.json of nc_gds.py (asset roles)")
     c.add_argument("--style", default="lowpoly", choices=styles)
     c.add_argument("--name", default="kit")

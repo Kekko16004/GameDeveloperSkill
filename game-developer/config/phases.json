@@ -1,12 +1,10 @@
 {
- "_doc": "Per phase: the files a worker loads. engineFiles = the engine files that phase needs (listed in its prompt); engineOptional = read only when the GDD needs it (first-person game, streaming, weather...). Used by scripts/context_budget.py; --check fails on a missing file. backendOptional = read only when the GDD's modelBackend is nmodeller or auto (references/nmodeller.md), not counted in the numbers.",
+ "_doc": "Per phase (its brief is references/phases/<phase>.md): the files a worker loads. engineFiles = the engine files that phase needs (listed in its prompt); engineOptional = read only when the GDD needs it (first-person game, streaming, weather...). Used by scripts/context_budget.py; --check fails on a missing file. backendOptional = read only when the GDD's modelBackend is nmodeller or auto (references/nmodeller.md), not counted in the numbers.",
  "parent": [
   "SKILL.md",
   "references/workers.md",
   "references/pipeline.md",
-  "references/engines.md",
-  "command/game.md",
-  "references/specialists.md"
+  "command/game.md"
  ],
  "prompt": [
   "references/workers.md#Contesto minimo",
@@ -61,25 +59,44 @@
   "gdd": {
    "engine": false,
    "prompt": [
-    "references/workers.md#PHASE gdd"
+    "references/phases/gdd.md"
    ],
    "reads": [
+    "references/creative.md",
     "references/gdd-interview.md",
     "references/genres.md",
     "references/styles.md",
-    "references/world-gen.md",
-    "references/tool-stack.md",
-    "references/gdd-template.md",
-    "references/gen3d.md",
-    "references/lookdev.md",
-    "references/quality-baseline.md",
-    "references/nmodeller.md#La domanda"
+    "references/gdd-template.md"
    ]
+  },
+  "prototype": {
+   "engine": false,
+   "prompt": [
+    "references/prototype.md#PHASE prototype"
+   ],
+   "reads": [
+    "references/prototype.md",
+    "references/game-feel.md",
+    "references/web-loop.md#The stack and why"
+   ],
+   "agent": "gd-gameplay-programmer"
+  },
+  "visual-identity": {
+   "engine": false,
+   "prompt": [
+    "references/phases/visual-identity.md"
+   ],
+   "reads": [
+    "references/visual-identity.md",
+    "references/art-direction.md",
+    "references/styles.md"
+   ],
+   "agent": "gd-concept-designer"
   },
   "project": {
    "engineSections": "project",
    "prompt": [
-    "references/workers.md#PHASE project"
+    "references/phases/project.md"
    ],
    "reads": [
     "references/project-attach.md"
@@ -95,7 +112,7 @@
   "task-decomposition": {
    "engine": false,
    "prompt": [
-    "references/workers.md#PHASE task-decomposition"
+    "references/phases/task-decomposition.md"
    ],
    "reads": [
     "references/task-decomposition.md",
@@ -112,7 +129,7 @@
   },
   "greybox": {
    "prompt": [
-    "references/workers.md#PHASE greybox"
+    "references/phases/greybox.md"
    ],
    "reads": [
     "references/greybox.md",
@@ -129,9 +146,41 @@
    },
    "agent": "gd-level-designer"
   },
+  "fun-gate": {
+   "engine": false,
+   "prompt": [
+    "references/workflow-modes.md#PHASE fun-gate"
+   ],
+   "reads": [
+    "references/workflow-modes.md#Gameplay first e il fun gate",
+    "references/playtest.md"
+   ],
+   "agent": "gd-qa-performance"
+  },
+  "kit-build": {
+   "prompt": [
+    "references/phases/kit-build.md"
+   ],
+   "reads": [
+    "references/original-kit.md",
+    "references/asset-contract.md",
+    "references/geometra.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md"
+    ]
+   },
+   "backendOptional": [
+    "references/nmodeller.md",
+    "references/hero-procedural.md"
+   ],
+   "agent": "gd-kit-modeller"
+  },
   "kit-fetch": {
    "prompt": [
-    "references/workers.md#PHASE kit-fetch"
+    "references/phases/kit-fetch.md"
    ],
    "reads": [
     "references/cc0-sources.md",
@@ -148,7 +197,7 @@
   },
   "world-gen": {
    "prompt": [
-    "references/workers.md#PHASE world-gen"
+    "references/phases/world-gen.md"
    ],
    "reads": [
     "references/world-gen.md",
@@ -166,7 +215,7 @@
   "building-gen": {
    "engine": false,
    "prompt": [
-    "references/workers.md#PHASE building-gen"
+    "references/phases/building-gen.md"
    ],
    "reads": [
     "references/blender-building.md",
@@ -178,7 +227,7 @@
   },
   "level-build": {
    "prompt": [
-    "references/workers.md#PHASE level-build"
+    "references/phases/level-build.md"
    ],
    "reads": [
     "references/level-builder.md",
@@ -202,7 +251,7 @@
   "world-assembly": {
    "agent": "gd-level-designer",
    "prompt": [
-    "references/workers.md#PHASE world-assembly"
+    "references/phases/world-assembly.md"
    ],
    "reads": [
     "references/level-builder.md#Nucleon",
@@ -219,7 +268,7 @@
   },
   "village": {
    "prompt": [
-    "references/workers.md#PHASE village"
+    "references/phases/village.md"
    ],
    "reads": [
     "references/village.md",
@@ -233,254 +282,6 @@
     ]
    },
    "agent": "gd-level-designer"
-  },
-  "hero-asset": {
-   "prompt": [
-    "references/workers.md#PHASE hero-asset"
-   ],
-   "reads": [
-    "references/hero-procedural.md",
-    "references/asset-contract.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
-    ]
-   },
-   "backendOptional": [
-    "references/nmodeller.md"
-   ]
-  },
-  "import-art": {
-   "prompt": [
-    "references/workers.md#PHASE import-art"
-   ],
-   "reads": [],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md"
-    ]
-   }
-  },
-  "lookdev": {
-   "prompt": [
-    "references/workers.md#PHASE lookdev"
-   ],
-   "reads": [
-    "references/lookdev.md",
-    "references/gds-editor.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md",
-     "references/nucleon/look.md"
-    ]
-   },
-   "engineOptional": {
-    "nucleon": [
-     "references/nucleon/bridge-extra.md"
-    ]
-   },
-   "agent": "gd-lookdev-lighting"
-  },
-  "art-review": {
-   "engine": false,
-   "prompt": [
-    "references/workers.md#PHASE art-review"
-   ],
-   "reads": [
-    "references/art-direction.md",
-    "references/styles.md"
-   ]
-  },
-  "characters": {
-   "prompt": [
-    "references/workers.md#PHASE characters"
-   ],
-   "reads": [
-    "references/characters.md",
-    "references/gds-editor.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/gameplay.md"
-    ]
-   },
-   "engineOptional": {
-    "nucleon": [
-     "references/nucleon/first-person.md"
-    ]
-   },
-   "agent": "gd-character-artist",
-   "backendOptional": [
-    "references/nmodeller.md"
-   ]
-  },
-  "systems": {
-   "prompt": [
-    "references/workers.md#PHASE systems"
-   ],
-   "reads": [],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/gameplay.md"
-    ]
-   },
-   "engineOptional": {
-    "nucleon": [
-     "references/nucleon/first-person.md",
-     "references/nucleon/gameplay-extra.md"
-    ]
-   },
-   "agent": "gd-gameplay-programmer"
-  },
-  "feel-baseline": {
-   "prompt": [
-    "references/workers.md#PHASE feel-baseline"
-   ],
-   "reads": [
-    "references/playtest.md#Feel in scena reale",
-    "templates/feel-baseline.json"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/tests.md"
-    ]
-   },
-   "agent": "gd-gameplay-programmer"
-  },
-  "baseline-item": {
-   "prompt": [
-    "references/workers.md#PHASE baseline"
-   ],
-   "reads": [
-    "references/quality-baseline.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/tests.md"
-    ]
-   }
-  },
-  "ui-main-menu": {
-   "prompt": [
-    "references/workers.md#PHASE ui-*",
-    "references/workers.md#PHASE ui-main-menu"
-   ],
-   "reads": [
-    "references/ui-bridge.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/ui.md"
-    ]
-   },
-   "agent": "gd-game-ui"
-  },
-  "ui-hud": {
-   "prompt": [
-    "references/workers.md#PHASE ui-*",
-    "references/workers.md#PHASE ui-hud"
-   ],
-   "reads": [
-    "references/ui-bridge.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/ui.md"
-    ]
-   },
-   "agent": "gd-game-ui"
-  },
-  "juice": {
-   "prompt": [
-    "references/workers.md#PHASE juice"
-   ],
-   "reads": [
-    "references/vfx.md",
-    "references/audio-pipeline.md",
-    "references/juice.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/tests.md"
-    ]
-   },
-   "engineOptional": {
-    "nucleon": [
-     "references/nucleon/gameplay-extra.md"
-    ]
-   }
-  },
-  "playtest": {
-   "prompt": [
-    "references/workers.md#PHASE playtest"
-   ],
-   "reads": [
-    "references/playtest.md",
-    "references/scene-lint.md",
-    "references/optimization.md"
-   ],
-   "engineFiles": {
-    "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/tests.md",
-     "references/nucleon/perf.md"
-    ]
-   },
-   "engineOptional": {
-    "nucleon": [
-     "references/nucleon/first-person.md"
-    ]
-   },
-   "agent": "gd-qa-performance"
-  },
-  "slice": {
-   "engine": false,
-   "prompt": [
-    "references/workers.md#PHASE slice"
-   ],
-   "reads": []
-  },
-  "design-review": {
-   "engine": false,
-   "prompt": [
-    "references/workers.md#PHASE design-review"
-   ],
-   "reads": [
-    "references/design-review.md"
-   ]
-  },
-  "review": {
-   "engine": false,
-   "prompt": [
-    "references/workers.md#PHASE review"
-   ],
-   "reads": [
-    "references/review.md",
-    "references/single-source.md"
-   ],
-   "agent": "gd-reviewer"
   },
   "asset-design": {
    "engine": false,
@@ -514,20 +315,269 @@
    ],
    "agent": "gd-reviewer"
   },
-  "fun-gate": {
-   "engine": false,
+  "hero-asset": {
    "prompt": [
-    "references/workflow-modes.md#PHASE fun-gate"
+    "references/phases/hero-asset.md"
    ],
    "reads": [
-    "references/workflow-modes.md#Gameplay first e il fun gate",
-    "references/playtest.md"
+    "references/hero-procedural.md",
+    "references/asset-contract.md"
    ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/spec.md"
+    ]
+   },
+   "backendOptional": [
+    "references/nmodeller.md"
+   ],
+   "agent": "gd-kit-modeller"
+  },
+  "import-art": {
+   "prompt": [
+    "references/phases/import-art.md"
+   ],
+   "reads": [],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md"
+    ]
+   }
+  },
+  "characters": {
+   "prompt": [
+    "references/phases/characters.md"
+   ],
+   "reads": [
+    "references/characters.md",
+    "references/gds-editor.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/gameplay.md"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/first-person.md"
+    ]
+   },
+   "agent": "gd-character-artist",
+   "backendOptional": [
+    "references/nmodeller.md"
+   ]
+  },
+  "lookdev": {
+   "prompt": [
+    "references/phases/lookdev.md"
+   ],
+   "reads": [
+    "references/lookdev.md",
+    "references/gds-editor.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/spec.md",
+     "references/nucleon/look.md"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/bridge-extra.md"
+    ]
+   },
+   "agent": "gd-lookdev-lighting"
+  },
+  "art-review": {
+   "engine": false,
+   "prompt": [
+    "references/phases/art-review.md"
+   ],
+   "reads": [
+    "references/art-direction.md",
+    "references/visual-identity.md"
+   ]
+  },
+  "systems": {
+   "prompt": [
+    "references/phases/systems.md"
+   ],
+   "reads": [],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/gameplay.md"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/first-person.md",
+     "references/nucleon/gameplay-extra.md"
+    ]
+   },
+   "agent": "gd-gameplay-programmer"
+  },
+  "feel-baseline": {
+   "prompt": [
+    "references/phases/feel-baseline.md"
+   ],
+   "reads": [
+    "references/playtest.md#Feel in scena reale",
+    "templates/feel-baseline.json"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/tests.md"
+    ]
+   },
+   "agent": "gd-gameplay-programmer"
+  },
+  "ui": {
+   "prompt": [
+    "references/phases/ui.md"
+   ],
+   "reads": [
+    "references/visual-identity.md",
+    "references/ui-bridge.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/ui.md"
+    ]
+   },
+   "agent": "gd-game-ui"
+  },
+  "baseline-item": {
+   "prompt": [
+    "references/phases/baseline.md"
+   ],
+   "reads": [
+    "references/quality-baseline.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/tests.md"
+    ]
+   }
+  },
+  "juice": {
+   "prompt": [
+    "references/phases/juice.md"
+   ],
+   "reads": [
+    "references/game-feel.md",
+    "references/vfx.md",
+    "references/audio-pipeline.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/tests.md"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/gameplay-extra.md"
+    ]
+   }
+  },
+  "playtest": {
+   "prompt": [
+    "references/phases/playtest.md"
+   ],
+   "reads": [
+    "references/playtest.md",
+    "references/scene-lint.md",
+    "references/optimization.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/tests.md",
+     "references/nucleon/perf.md"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/first-person.md"
+    ]
+   },
    "agent": "gd-qa-performance"
+  },
+  "polish": {
+   "prompt": [
+    "references/phases/polish.md"
+   ],
+   "reads": [
+    "references/polish-loop.md",
+    "references/game-feel.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/core.md",
+     "references/nucleon/bridge.md",
+     "references/nucleon/tests.md"
+    ]
+   },
+   "agent": "gd-qa-performance"
+  },
+  "slice": {
+   "engine": false,
+   "prompt": [
+    "references/phases/slice.md"
+   ],
+   "reads": []
+  },
+  "full-game": {
+   "engine": false,
+   "prompt": [
+    "references/phases/full-game.md"
+   ],
+   "reads": [
+    "references/full-game.md",
+    "references/single-source.md"
+   ],
+   "agent": "gd-level-designer"
+  },
+  "design-review": {
+   "engine": false,
+   "prompt": [
+    "references/phases/design-review.md"
+   ],
+   "reads": [
+    "references/design-review.md"
+   ]
+  },
+  "review": {
+   "engine": false,
+   "prompt": [
+    "references/phases/review.md"
+   ],
+   "reads": [
+    "references/review.md",
+    "references/single-source.md"
+   ],
+   "agent": "gd-reviewer"
   },
   "iterate-gate": {
    "prompt": [
-    "references/workers.md#PHASE iterate-gate"
+    "references/phases/iterate-gate.md"
    ],
    "reads": [
     "references/launch-link.md#3. Chi possiede",
@@ -537,7 +587,10 @@
     "references/launch-link.md#8. Il giro di regressione",
     "references/design-review.md",
     "templates/gate.md",
-    "references/playtest.md",
+    "references/playtest.md#I bot",
+    "references/playtest.md#Feel in scena reale",
+    "references/playtest.md#Catture fedeli alle regole",
+    "references/playtest.md#Quando qualcosa non sembra giusto",
     "references/gates.md"
    ],
    "engineFiles": {

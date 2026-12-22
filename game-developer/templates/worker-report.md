@@ -31,7 +31,7 @@ progress: .gds/progress/<PHASE>-<TASK-id>.md
 ## File cambiati (every file written; owned = listed in OWNS)
 | file | owned | action |
 |---|---|---|
-| Assets/Game/Scripts/Interaction/DoorInteractable.cs | yes | created |
+| <scripts>/Interaction/DoorInteractable.cs | yes | created |
 
 ## Stop sui file (files it did NOT write because not owned or changed since read)
 - none

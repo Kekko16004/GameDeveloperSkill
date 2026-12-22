@@ -2,7 +2,7 @@
 // Sun + ambient + fog + procedural/HDRI skybox + URP Volume (ACES, bloom, color, vignette) + camera post + URP asset quality + SSAO.
 // Usage (execute_code):
 //   return GDS.LookDev.Apply("stylized-day");                // presets: stylized-day | stylized-sunset | dungeon-torch | night-moon | pastel-bright | scifi-cold
-//   return GDS.LookDev.Apply("stylized-day", hdriPath:"Assets/Game/Art/HDRI/kloofendal_48d_partly_cloudy_2k.hdr");
+//   return GDS.LookDev.Apply("stylized-day", hdriPath:"Assets/Textures/HDRI/kloofendal_48d_partly_cloudy_2k.hdr");
 //   return GDS.LookDev.ApplyPalette(new[]{"#8C5A3C","#B8B0A0","#5A6B4A","#C9A227"});
 //   return GDS.LookDev.ConvertMaterials("Universal Render Pipeline/Lit", "Toon Shader");   // if a toon shader package is installed
 using System;
@@ -182,7 +182,7 @@ namespace GDS
         }
 #endif
 
-        /// <summary>Create flat URP/Lit palette materials from GDD hex colors → <content root>/Art/Materials/Mat_Palette_N.mat</summary>
+        /// <summary>Create flat URP/Lit palette materials from GDD hex colors → the materials folder/Mat_Palette_N.mat</summary>
         public static string ApplyPalette(string[] hex, float smoothness = 0.25f, string shaderName = "Universal Render Pipeline/Lit")
         {
             Common.EnsureFolder(Common.MaterialsRoot);

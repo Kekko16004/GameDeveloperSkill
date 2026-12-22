@@ -1,6 +1,6 @@
 # Hero props: procedural Blender build (default path, every engine)
 
-> **Backend (Q19b).** This file is the **Blender** path and stays valid whenever Blender is chosen, or `auto` routes the asset to Blender. When the owner chose `nmodeller` (or `auto` routes the asset there) the worker follows [nmodeller.md](nmodeller.md): same spirit (a script rebuilds the asset from zero, never hand modelling), `.forma` / CLI sessions instead of `blender -b`, gate = renders + GLB + `check-glb` + job meter report. Hero assets, characters, reference matches, a chosen art style and modular kits use the `master-modeller` skill when it is installed.
+> **Backend (D5).** This file is the **Blender** path and stays valid whenever Blender is chosen, or `auto` routes the asset to Blender. When the owner chose `nmodeller` (or `auto` routes the asset there) the worker follows [nmodeller.md](nmodeller.md): same spirit (a script rebuilds the asset from zero, never hand modelling), `.forma` / CLI sessions instead of `blender -b`, gate = renders + GLB + `check-glb` + job meter report. Hero assets, characters, reference matches, a chosen art style and modular kits use the `master-modeller` skill when it is installed.
 
 A hero prop (a unique object no kit has: a medal, a clock, a statue, a weapon, a sign, a machine) is **built by a deterministic
 Python script run by headless Blender**, not by MCP clicks, not downloaded, not generated. The owner approved this path on
@@ -72,11 +72,11 @@ Examples to start from: `templates/blender/hero/medal_build.py` (flat badge: lay
 
 ## Engine step
 
-- **Nucleon** ([nucleon-loop.md](nucleon-loop.md)): `ncli call asset_import '{"sources":["<abs>/art/exports/<Asset>.glb"],"folder":"Content/Models/Hero"}'`
+- **Nucleon** ([nucleon-loop.md](nucleon-loop.md)): `ncli call asset_import '{"sources":["<abs>/art/exports/<Asset>.glb"],"folder":"<meshes>/Hero"}'`
   → a spec `.gds/art/blueprints/<asset>_showcase.json` (`pieces` row with `rotation [0,0,180]`, a pedestal or wall `shapes` row, a point
   light) → `ncli build <spec> --save current` → `ncli shot .gds/screens/<asset>_engine.png --pos ... --target ...`.
   In a game: the `pieces` row goes into the right level blueprint instead.
-- **Unity**: GLB to `Assets/Game/Art/Hero/`, `props` row of the blueprint, `GDS.LevelBuilder` rebuild + lint.
+- **Unity**: GLB to `<meshes>/Hero/`, `props` row of the blueprint, `GDS.LevelBuilder` rebuild + lint.
 - **Unreal / Godot**: import the GLB with the engine's importer, same placement rule.
 
 ## Gate (`.gds/gates/07-hero-<ID>.md`)

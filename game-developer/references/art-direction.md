@@ -1,12 +1,12 @@
 # Art direction — reference board + scored screenshot review
 
-Gates prove the scene is *correct* (lint 0, tests green). This loop proves it looks *good*. It runs as `PHASE art-review` after lookdev, after juice and before the slice. Worker = fresh eyes: it only sees the board, the rubric and the PNGs.
+Gates prove the scene is *correct* (lint 0, tests green). This loop proves it looks *good*. It runs as the phase `art-review` after lookdev, after juice and before the slice. Worker = fresh eyes: it only sees the board, the rubric and the PNGs.
 
 ## 1. Reference board (once, in task-decomposition)
 
 `.gds/art/reference/BOARD.md` + 4-8 images in `.gds/art/reference/`:
 
-- 2-3 shots of the named reference games from GDD Q1 (web image search, store pages, press kits). Save the file, note the URL.
+- 2-3 shots of the named reference games from the GDD (web image search, store pages, press kits). Save the file, note the URL.
 - 1 palette strip (GDD hex) and 1 lighting reference for the lookdev preset.
 - One line per image: *what to copy* (e.g. "silhouette density of trees on the horizon", "warm key + cold fill", "outline weight 2 px").
 - No image generation required (zero cost). If the user gives images, they win.
@@ -32,7 +32,10 @@ unity command gds_sheet --prefix .gds/screenshots/review/<phase>
 | R6 | Style consistency | one family, one shading model (styles.md row) | mixed kits, PBR next to flat |
 | R7 | Polish | no z-fighting, seams, floating/buried props, pink, stretched textures | visible defects |
 
-**PASS = every criterion ≥ 3 and average ≥ 4.** Otherwise write a fix list.
+**PASS = every criterion ≥ 3 and average ≥ 4, and the two questions below answered well.** Otherwise write a fix list.
+
+- **Which game is this?** Cover the title and look at the picture: name one thing in it that no other game would have. "Nothing" = FAIL whatever the scores: the fix goes to the kit, the light or the landmark, not to more objects.
+- **Does it follow [visual-identity.md](visual-identity.md)?** One line for each of the six rules of `.gds/art/IDENTITY.md`: kept, bent on purpose, or broken.
 
 ## 4. Fix list → spec, never the scene
 

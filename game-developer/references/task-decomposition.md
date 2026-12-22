@@ -15,13 +15,15 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 | Up to 5 Blender building specs | building-gen batch |
 | A verb's script + its test + its prompt hook (`DoorInteractable` + `Interact_OpensDoor` + `[E] Apri`) | same worker, same compile, same test run |
 | Small related settings (tags/layers + input actions + quality) | one project-setup task |
-| Palette + lookdev preset + torches | one lookdev task |
+| Palette + lookdev preset + local lights | one lookdev task |
 | All SFX wiring for one system (door open/close/locked) | one audio task |
 
 ## Keep separate (never merge)
 
 - Different gates: greybox ≠ world ≠ blueprint ≠ lookdev ≠ UI screen ≠ playtest.
-- Each UI screen (the user picks a variant per screen).
+- UI: one row for tokens and variants of all screens (one question), one row per screen to build.
+- The golden pair of the kit and the first batch: no batch before the pair is approved.
+- Each polish pass: one weakness, one row.
 - Each blueprint that another worker could build in parallel (the scheduler runs up to `parallel.maxWorkers` at once).
 - Anything with a `[WAIT-USER-ASSET]` or user choice.
 - Each art-review pass.
@@ -31,9 +33,9 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 | Block | Tasks |
 |---|---|
 | Setup (project, packages, GDS, input, scenes) | 4-5 |
-| Reference board + world spec + PLAN | 2-3 |
+| Identity (three directions, sheet) + reference board + world spec + PLAN | 3-4 |
 | Greybox + movement test | 3 |
-| Kit fetch + catalog | 2 |
+| Kit: original = plan, golden pair, 4-6 batches, family photo; free = fetch + repaint + catalog | 7-9 or 3 |
 | World-gen (1) + building-gen batches (1-2) | 2-4 |
 | Blueprints (buildings/rooms/areas) | 6-12 |
 | Hero props (batches of 3) | 2-4 |
@@ -43,7 +45,8 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 | UI (4 screens + inventory/dialogue if any) | 4-6 |
 | Audio + VFX + juice | 5-7 |
 | Quality baseline (a11y, ui-quality, onboarding, loc, playtest kit, store capture) + feel baseline | 4-7 |
-| Playtest + fixes + slice recap | 4-6 |
+| Playtest with bots + fixes | 3-4 |
+| Polish passes (one row each, up to `polishPasses`, chained: the parent stops when a pass finds nothing worth changing) + slice | 4-9 |
 
 If the count goes above 90: merge by the table above. Below 50 for a normal slice: something macro slipped in — split it by deliverable.
 
@@ -68,7 +71,7 @@ Colonne: `ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Stato | I
 
 `Dipende` elenca solo le dipendenze vere (stesso asset, stessa scena, stesso script), così un `[!]` blocca il minimo indispensabile.
 
-**Chi lo fa e dove** (token nella `Note`, letti da `tasks.py ready --json` come `agent` e `level`): `agent:<nome>` = lo specialista ([specialists.md](specialists.md); senza token vale la riga della fase); `lvl:<livello>` = il file di livello o sottolivello che il task modifica nell'editor (`lvl:Content/Levels/Isola/Porto.nclevel`). Con Nucleon e un mondo di più aree, task-decomposition scrive un sottolivello per area, un task `level-build` per area con il suo `lvl:`, e un task `world-assembly` (`lvl:` del livello persistente) che dipende dalle prime aree; i task con lo stesso `lvl:` non girano mai insieme, quelli con `lvl:` diversi sì (fino a N editor, [nucleon/core.md](nucleon/core.md) §11). Le fasi divise per specialista: juice = `juice-vfx` (`gd-lookdev-lighting`) + `juice-audio` (`gd-audio`) + `juice-feel` (`gd-gameplay-programmer`) con `OWNS` disgiunti; ogni gate con scena giocabile ha la sua misura `perf` (il task del gate o un task `perf` di `gd-qa-performance` subito dopo).
+**Chi lo fa e dove** (token nella `Note`, letti da `tasks.py ready --json` come `agent` e `level`): `agent:<nome>` = lo specialista ([specialists.md](specialists.md); senza token vale la riga della fase); `lvl:<livello>` = il file di livello o sottolivello che il task modifica nell'editor (`lvl:<levels>/Isola/Porto.nclevel`). Con Nucleon e un mondo di più aree, task-decomposition scrive un sottolivello per area, un task `level-build` per area con il suo `lvl:`, e un task `world-assembly` (`lvl:` del livello persistente) che dipende dalle prime aree; i task con lo stesso `lvl:` non girano mai insieme, quelli con `lvl:` diversi sì (fino a N editor, [nucleon/core.md](nucleon/core.md) §11). Le fasi divise per specialista: juice = `juice-vfx` (`gd-lookdev-lighting`) + `juice-audio` (`gd-audio`) + `juice-feel` (`gd-gameplay-programmer`) con `OWNS` disgiunti; ogni gate con scena giocabile ha la sua misura `perf` (il task del gate o un task `perf` di `gd-qa-performance` subito dopo).
 
 The description carries every number the worker needs (sizes, origins, counts, names from the catalog), so the worker never re-reads the GDD for it.
 
@@ -120,7 +123,7 @@ Le run lunghe si rompono così: un sistema nuovo rompe un verbo vecchio, oppure 
 1. `unity command recompile` → `console` 0 errori (Nucleon: `ncli exe compile-blueprints` se ci sono `.ncbp`, `ncli log` 0 errori).
 2. **Test incrementali, suite intera ai punti fermi.** Al checkpoint ogni 10 task: solo i test toccati dai file cambiati dall'ultimo checkpoint (Nucleon `ncli affected` → `NC_GDS_TEST=<lista>` + `--expect` già pronto; un file "core" cambiato — input, progetto, pawn, livello, `game.lua` — fa girare tutto; ogni `test_<verbo>.lua` dichiara `-- covers: <glob>`; Unity: le categorie dei test degli asmdef toccati). **Prima di art-review, playtest e slice: sempre la suite intera** (`run_tests` / `NC_GDS_TEST=1` + `ncli play-test --expect "GDS-TEST DONE pass=<tutti> fail=0"`). Nucleon in più, a ogni checkpoint: `ncli lua-check --strict` (chiamate sconosciute, argomenti delle native, sintassi) prima di qualsiasi Play.
 3. `gds_lint` su ogni scena di gioco → `issues: 0`. Se esiste `.gds/tests/feel-baseline.json`: suite di feel nella scena vera → `worse: []` (playtest.md).
-4. Scansione degli script `Assets/Game/Scripts/`: `TODO`, `NotImplementedException`, metodi vuoti in classi registrate in `GAME_CONTEXT.md`, script del registro non più su disco. Ognuno diventa un task di fix o viene giustificato nel report.
+4. Scansione degli script `<scripts>/`: `TODO`, `NotImplementedException`, metodi vuoti in classi registrate in `GAME_CONTEXT.md`, script del registro non più su disco. Ognuno diventa un task di fix o viene giustificato nel report.
 5. `unity command gds_scene_map` → `.gds/scene-map.md` aggiornata (Nucleon: `ncli call scene_list` → stessa tabella).
 6. **Solo prima di art-review / playtest / slice:** confronto con il GDD (verbi, win/fail, schermate UI, stile, mondo) → differenze in `.gds/gates/drift-<n>.md`. Ogni differenza non voluta = task di fix.
 6b. **Revisione cieca** ([review.md](review.md)): prima di art-review / playtest / slice (e dopo 3 checkpoint senza revisione) il parent lancia `gd-reviewer` in background sul diff dall'ultimo checkpoint, **senza** i report dei worker; verifica ogni risultato `sicuro` / `probabile` prima di correggerlo; un `sicuro` confermato e aperto tiene il checkpoint rosso. Non prende lock dell'editor.

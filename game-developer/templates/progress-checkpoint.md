@@ -25,9 +25,9 @@ unity-lock: released       # held | released (if held when the worker dies, the 
 ## File toccati
 | file | owned | sha1 when read | changed |
 |---|---|---|---|
-| Assets/Game/Scripts/Interaction/IInteractable.cs | yes | new | created |
-| Assets/Game/Scripts/Interaction/DoorInteractable.cs | yes | new | created |
-| Assets/Game/Scripts/Player/PlayerController.cs | yes | 3f9a1c… | not yet |
+| <scripts>/Interaction/IInteractable.cs | yes | new | created |
+| <scripts>/Interaction/DoorInteractable.cs | yes | new | created |
+| <scripts>/Player/PlayerController.cs | yes | 3f9a1c… | not yet |
 
 ## Bloccanti / domande
 - none

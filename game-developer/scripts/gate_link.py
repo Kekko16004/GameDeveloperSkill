@@ -17,7 +17,7 @@ A development gate (.gds/gates/NN-slug.md; old projects: docs/gates/NN-slug.md) 
   todo: ["Gate 57 (ondata 9, n. 1)"] # words matching ONE open line of launch/TODO.md
   decisions: [D-012]                 # DECISIONI.md ids applied or respected, or none
   files:
-    - Assets/_Game/Scripts/UI/TonightCard.cs
+    - Assets/Scripts/UI/TonightCard.cs
   screenshots:
     - docs/screens/57/01-tonight.png
   risks:

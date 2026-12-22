@@ -2,7 +2,7 @@
 
 Art comes later. First: a level that already **plays**, built the same way the final level will be built (blueprints), so level-build replaces it in place instead of leaving cubes behind. Do not call the slice done here. Do not open Blender. Do not fetch kits yet. Do not build Main Menu.
 
-1. Create scene `Assets/Game/Scenes/Slice.unity` (fresh, avoid default-object name clashes)
+1. Create scene `<levels>/Slice.unity` (fresh, avoid default-object name clashes)
 2. Ground: Unity Cube named `Ground`, scale `[size, 0.2, size]`, position `[0, -0.1, 0]` → **top face at Y = 0** (never a cube at y=0: that buries everything 10 cm). Keep its BoxCollider. Size from GDD (~20–40 m).
 3. Rooms / buildings: read `.gds/art/blueprints/PLAN.md` (from task-decomposition). For each entry, either
    - `unity command eval`: `return GDS.PB.Room(new Vector3(x,0,z), w, 3, d, "S:1", null, "<name>");` (ProBuilder shell, door gap, colliders), or

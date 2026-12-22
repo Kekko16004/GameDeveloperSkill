@@ -1,20 +1,38 @@
 # Playtest
 
-Una feature non e spedita finche **non gira**. “Dovrebbe funzionare” in chat = 0.
+Una cosa non è finita finché **non gira**. "Dovrebbe funzionare" non conta.
 
 ## FAIL automatici (slice rossa)
 
 - Nessun Main Menu: il giocatore spawna gia nel livello
 - HUD senza frase obiettivo visibile nello screenshot
-- `GDS.SceneLint.RunJson()` con `issues > 0` (sepolti, flottanti, senza collider, materiali rosa)
-- Game View con primitives Unity visibili (cubo/capsula default) o nessun blueprint in `.gds/art/blueprints/`
-- Nessun `Global_Volume` / scena piatta senza fog e ombre (lookdev saltato)
-- Mix di due famiglie kit (Kenney + KayKit) visibile nello stesso shot
+- Il lint della scena con `issues > 0` (sepolti, flottanti, senza collider, materiali rosa)
+- Forme provvisorie visibili nel gioco (cubo, capsula del motore) o nessun blueprint in `.gds/art/blueprints/`
+- Scena piatta, senza luce scelta, profondità e ombre (lookdev saltato)
+- Due famiglie di kit nella stessa inquadratura, o un kit gratuito lasciato com'era
+- Il giocatore resta incastrato da qualche parte (`stuck` diverso da 0), o non si vede (`hidden` diverso da 0, camere non in prima persona)
+- Un bot non finisce il tratto da solo
 - Console errori
 - Test movimento non eseguito (manca job_id / output in `.gds/gates/`)
 - Suite di feel nella scena vera peggiore di `.gds/tests/feel-baseline.json` senza ok del proprietario in `DECISIONI.md`
 - Screenshot di playtest/store prodotti da un helper che ha alterato lo stato (timer fermo, punti aggiunti, eventi piazzati a mano)
 - Manca un ESSENZIALE della baseline (rimappatura, dimensione testo, movimento ridotto, transizioni, hover/focus: [quality-baseline.md](quality-baseline.md))
+
+## I bot (prima di chiedere a una persona)
+
+Tre modi di giocare guidati da uno script, con gli stessi tasti del giocatore e l'orologio del gioco:
+
+| Bot | Come gioca | Cosa scopre |
+|---|---|---|
+| **attento** | cammina, guarda, aspetta, sbaglia poco | il tratto si può finire; quanto dura |
+| **normale** | corre quando può, sbaglia ogni tanto, si riprende | la difficoltà vera, i tempi morti |
+| **maldestro** | tasti a caso per qualche secondo, torna indietro, si ferma nei posti sbagliati | dove ci si perde, cosa si rompe |
+
+Ognuno segue quello che la scena mostra (il percorso, le luci, i segnali), non una linea retta verso l'arrivo: un bot che sa dove andare non prova niente. Se un bot si blocca, prima si sospetta il gioco e poi il bot.
+
+- **`stuck`**: contro ogni tipo di ostacolo, negli angoli e tra due oggetti vicini, il bot corre per 2 s e poi preme ogni altra direzione. Se dopo 1 s non si è mosso, è incastrato. Con decine di ostacoli uguali se ne prova uno per tipo e per misura, più tutte le coppie a meno di un corpo di distanza.
+- **`hidden`**: lungo il percorso, dalla camera di gioco, si conta quando il giocatore o chi lo minaccia è coperto per più di mezzo secondo; una foto guardata per ogni luogo stretto, tetto, balcone, porta.
+- **`seconds_to_rule`**: quanto passa prima che il bot attento veda succedere la regola del gioco (la cosa che nella pagina del gioco lo rende diverso). Oltre 40 secondi si rivede l'inizio.
 
 ## Verbi
 
@@ -28,7 +46,7 @@ Una feature non e spedita finche **non gira**. “Dovrebbe funzionare” in chat
 
 Stesso commit: script + test.
 
-**Ogni input della tabella controlli (verbi del GDD, Q4) è provato dal percorso vero** (`t.hold`/`t.tap`, l'iniezione di input del motore), non chiamando la funzione: la rotella del mouse **e** i tasti numerici cambiano davvero arma (cambia l'arma attiva, non solo un'animazione), la pausa si apre e si chiude, la ricarica parte dal tasto. Se l'harness non sa produrre un input, è un `engine_gap:` nel gate, mai un input non testato. Motivo: un test che chiama la funzione passa anche quando l'input vero non arriva.
+**Ogni input della tabella controlli (verbi del GDD, `verbs`) è provato dal percorso vero** (`t.hold`/`t.tap`, l'iniezione di input del motore), non chiamando la funzione: la rotella del mouse **e** i tasti numerici cambiano davvero arma (cambia l'arma attiva, non solo un'animazione), la pausa si apre e si chiude, la ricarica parte dal tasto. Se l'harness non sa produrre un input, è un `engine_gap:` nel gate, mai un input non testato. Motivo: un test che chiama la funzione passa anche quando l'input vero non arriva.
 
 Unity: `run_tests`. Fallback `unity test <project> --mode EditMode --timeout 300 --format json`.
 Play Mode input: MCP inject, altrimenti TerminalMCP `window: Unity` + `shot: true`.
@@ -47,7 +65,7 @@ Lezione Buffet Panic! (gate 46 → 49): la "body clearance" del gate 46 spingeva
 
 ## Budget di performance (gate)
 
-Il GDD fissa `targetFps` (Q22). **La performance si misura dal primo giocabile e a ogni gate, non alla fine**: ogni gate con una scena che si gioca misura il frame nella scena vera (la camminata del livello), con **vsync spento** (Nucleon `NC_D3D12_VSYNC=0`; Unity `QualitySettings.vsyncCount = 0` e `Application.targetFrameRate = -1`: con vsync un frame da 16 ms nasconde il costo vero) e incolla `perf:` nel gate; ogni gate di scena aggiunge anche `scene: {instances, drawCalls, outOfReach}` ([gates.md](gates.md) 26). **Mai chiamare «giocabile» qualcosa senza un tempo di frame.** Nucleon: il **gate del profiler** ([nucleon/perf.md](nucleon/perf.md)): la camminata di `test_perf.lua` (o il percorso `<livello>.benchmark.txt`) registrata in un `.ncprof`, letta con `profile_read` e spiegata con `perf_check`; nel gate la riga `perf:` con FPS medi, ms medi / p95 / p99, GPU e CPU (main, render), il colpevole principale, risoluzione nativa, upscaler e vsync spenti, e il record `.gds/perf/<gate>.perf.json`; ripiego `ncli play-test --fps` / `ncli bench` se gli strumenti del profiler mancano nella build. p95 sopra `1000/targetFps` = FAIL salvo ok del proprietario (riga in `DECISIONI.md`). Un difetto del motore trovato qui va nella **inbox del motore** con la riproduzione ([nucleon/core.md](nucleon/core.md) §12), e nel gate solo il percorso (`engine_issues:`). Unity: Profiler/`FrameTimingManager` nella stessa camminata (stesso record, stessi campi: [optimization.md](optimization.md)). Solo su GPU vera: con rendering software (CI, Xvfb, llvmpipe) il numero non vale e il gate lo dice (`perf: skipped: software renderer`). Nucleon limita il dt a 100 ms: un p95 di 100 ms vuol dire "≤ 10 fps", non 100 ms esatti.
+Il GDD fissa `targetFps`. **La performance si misura dal primo giocabile e a ogni gate, non alla fine**: ogni gate con una scena che si gioca misura il frame nella scena vera (la camminata del livello), con **vsync spento** (Nucleon `NC_D3D12_VSYNC=0`; Unity `QualitySettings.vsyncCount = 0` e `Application.targetFrameRate = -1`: con vsync un frame da 16 ms nasconde il costo vero) e incolla `perf:` nel gate; ogni gate di scena aggiunge anche `scene: {instances, drawCalls, outOfReach}` ([gates.md](gates.md) 26). **Mai chiamare «giocabile» qualcosa senza un tempo di frame.** Nucleon: il **gate del profiler** ([nucleon/perf.md](nucleon/perf.md)): la camminata di `test_perf.lua` (o il percorso `<livello>.benchmark.txt`) registrata in un `.ncprof`, letta con `profile_read` e spiegata con `perf_check`; nel gate la riga `perf:` con FPS medi, ms medi / p95 / p99, GPU e CPU (main, render), il colpevole principale, risoluzione nativa, upscaler e vsync spenti, e il record `.gds/perf/<gate>.perf.json`; ripiego `ncli play-test --fps` / `ncli bench` se gli strumenti del profiler mancano nella build. p95 sopra `1000/targetFps` = FAIL salvo ok del proprietario (riga in `DECISIONI.md`). Un difetto del motore trovato qui va nella **inbox del motore** con la riproduzione ([nucleon/core.md](nucleon/core.md) §12), e nel gate solo il percorso (`engine_issues:`). Unity: Profiler/`FrameTimingManager` nella stessa camminata (stesso record, stessi campi: [optimization.md](optimization.md)). Solo su GPU vera: con rendering software (CI, Xvfb, llvmpipe) il numero non vale e il gate lo dice (`perf: skipped: software renderer`). Nucleon limita il dt a 100 ms: un p95 di 100 ms vuol dire "≤ 10 fps", non 100 ms esatti.
 
 ## Controllo del look al primo giocabile
 
@@ -66,7 +84,7 @@ Un passo rosso = niente «apri». Un input che non si riesce a produrre si dice 
 
 ## Telemetria del playtest (kit di playtest, opt-in)
 
-Nucleon: `Content/Scripts/gds_telemetry.lua` (`ncli setup`): registra solo con il consenso del giocatore (`exports.gds_telemetry:SetOptIn(true)` da un prompt al primo avvio o dalle opzioni) o con `NC_GDS_TELEMETRY=1` nelle build dei tester; CSV locale in `Saved/telemetry/` (posizione ogni 2 s, idle, quit, eventi del gioco `exports.gds_telemetry:Log("death", {cause = "spikes"})`). I file tornano a mano (canale scelto al Q29). `python SKILL/scripts/telemetry_report.py <cartella> --out .gds/playtest/telemetry.md --json .gds/playtest/telemetry.json`: dove si muore e perché, dove si smette, tempo al primo obiettivo, zone mai visitate. Il JSON è "test reale" per game-launch-strategist (mai mescolato con le critiche simulate).
+Nucleon: `Content/Scripts/gds_telemetry.lua` (`ncli setup`): registra solo con il consenso del giocatore (`exports.gds_telemetry:SetOptIn(true)` da un prompt al primo avvio o dalle opzioni) o con `NC_GDS_TELEMETRY=1` nelle build dei tester; CSV locale in `Saved/telemetry/` (posizione ogni 2 s, idle, quit, eventi del gioco `exports.gds_telemetry:Log("death", {cause = "spikes"})`). I file tornano a mano (canale scelto al `playtestKit`). `python SKILL/scripts/telemetry_report.py <cartella> --out .gds/playtest/telemetry.md --json .gds/playtest/telemetry.json`: dove si muore e perché, dove si smette, tempo al primo obiettivo, zone mai visitate. Il JSON è "test reale" per game-launch-strategist (mai mescolato con le critiche simulate).
 
 ## Catture per store e trailer
 

@@ -154,8 +154,7 @@ if (Test-Path -LiteralPath $kitFetch) { Row "PASS" "cc0-kits" $kitFetch }
 else { Row "WARN" "cc0-kits" "scripts/fetch-cc0-kits.ps1 missing" }
 
 Row "PASS" "playwright" "Use existing Kilo MCP playwright if configured"
-# content root of the game (.gds/project.json "contentRoot", asked at Q0; gds_paths.py): Assets\Game, an old Assets\_Game, or Assets
-function Get-GdsContentRoot([string]$P) { $j = Join-Path $P ".gds\project.json"; if (Test-Path -LiteralPath $j) { try { $r = (Get-Content -Raw -LiteralPath $j | ConvertFrom-Json).contentRoot; if ($r -and $r.StartsWith("Assets")) { return ($r -replace '/', '\') } } catch {} }; if (Test-Path -LiteralPath (Join-Path $P "Assets\_Game")) { return "Assets\_Game" }; return "Assets\Game" }
+. (Join-Path $PSScriptRoot "gds-folders.ps1")   # the folders the owner chose (.gds/project.json)
 
 $gds = Join-Path $SkillRoot "templates\Editor\GDS\GDS.Editor.asmdef"
 if (Test-Path -LiteralPath $gds) { Row "PASS" "gds-editor" "templates/Editor/GDS present (install-gds-editor.ps1 -ProjectPath <project>)" }

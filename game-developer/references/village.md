@@ -9,7 +9,7 @@ Template: `templates/blueprints/village_example.json`.
   "name": "Hamlet", "group": "Level/Village", "origin": {"x":0,"y":0,"z":0}, "seed": 7,
   "terrain": { "enabled": true, "size": 220, "height": 14, "noiseScale": 0.018, "flattenRadius": 50, "layers": ["#6B8E4E", "#8A7B5C"] },
   "roads": [ { "points": [{"x":-60,"z":0},{"x":60,"z":0}], "width": 5 }, { "points": [{"x":0,"z":-50},{"x":0,"z":50}], "width": 4 } ],
-  "roadMaterial": "Assets/Game/Art/Materials/Mat_Palette_3.mat", "roadFile": "",
+  "roadMaterial": "<materials>/Mat_Palette_3.mat", "roadFile": "",
   "plaza": { "x": 0, "z": 0, "w": 18, "d": 18, "enabled": true },
   "lots": { "spacing": 16, "setback": 3, "minDistFromPlaza": 10, "gate": 2.2, "bothSides": true },
   "buildings": [
@@ -27,7 +27,7 @@ Template: `templates/blueprints/village_example.json`.
 - Terrain: flat area (y = 0) inside `flattenRadius`, hills outside; `TerrainCollider` included; URP terrain material when URP is active. Disable for interior-only games.
 - Roads/plaza get URP/Lit slabs (or `roadFile` kit tiles). Names start with `road`/`plaza` → SceneLint treats them as environment.
 - Lots: every `spacing` metres on both sides; a lot is skipped if it overlaps the plaza, another lot or a road. Buildings face the road: their `S` side (door) toward the street.
-- `buildings[]`: `file` = FBX/GLB in `Assets/Game/Art` (Blender generator output or kit building), `blueprint` = LevelBuilder JSON (kit or ProBuilder shell; it is rebuilt per lot with rotation). `weight` = pick probability.
+- `buildings[]`: `file` = FBX/GLB in `<meshes>` (Blender generator output or kit building), `blueprint` = LevelBuilder JSON (kit or ProBuilder shell; it is rebuilt per lot with rotation). `weight` = pick probability.
 - Result JSON: `{ buildings, roads, streetProps, fencePieces, scattered, terrain, warnings }` → `.gds/lint/village-<name>.json`.
 
 ## Protocol (worker `village`)

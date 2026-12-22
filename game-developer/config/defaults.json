@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "paths": {
     "voxelai": "",
     "designerSkill": "",
@@ -14,9 +14,9 @@
     "preferred": [
       "nucleon",
       "unity",
+      "web",
       "unreal",
-      "godot",
-      "web"
+      "godot"
     ],
     "choice": "user",
     "unrealMin": "5.8",
@@ -28,7 +28,11 @@
       "templates": "templates/nucleon",
       "engineInbox": "D:/NucleonTests/engine-inbox"
     },
-    "default": "nucleon"
+    "default": "nucleon",
+    "experimental": [
+      "unreal",
+      "godot"
+    ]
   },
   "modules": {
     "skillFiles": true,
@@ -96,7 +100,7 @@
       "synty-starter"
     ],
     "forbidBpyModelling": true,
-    "polyhavenUserAgent": "GameDeveloperSkill/1.0",
+    "polyhavenUserAgent": "GameDeveloperSkill/5.0",
     "gen3dTiers": [
       "none",
       "local",
@@ -128,7 +132,8 @@
       "voxel",
       "realistic",
       "2d-pixel"
-    ]
+    ],
+    "kitDefault": "original"
   },
   "bridge": {
     "unity": "cli",
@@ -162,5 +167,10 @@
       "_doc": "per-editor costs are ESTIMATES (hwdetect.py --editors, ncli lock max-parallel): measure one editor on the game's level and put the real numbers here"
     }
   },
-  "workDir": ".gds"
+  "workDir": ".gds",
+  "quality": {
+    "polishPasses": 8,
+    "involvement": "key",
+    "contentMode": "project"
+  }
 }

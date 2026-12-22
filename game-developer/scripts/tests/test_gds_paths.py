@@ -63,13 +63,45 @@ class WorkFolder(unittest.TestCase):
 
 
 class ContentRoot(unittest.TestCase):
-    def test_question_when_not_recorded(self):
+    def test_a_new_project_is_never_offered_a_game_folder(self):
         with tempfile.TemporaryDirectory() as d:
             touch(d, "Game.ncproject")
             r = gp.content_root(d)
-            self.assertTrue(r["ask"])
-            self.assertEqual([o["mode"] for o in r["options"]], ["project", "game"])
-            self.assertEqual(r["root"], "Content/Game")
+            self.assertEqual([o["mode"] for o in r["options"]], ["project"])
+            self.assertEqual((r["root"], r["mode"], r["recorded"], r["ask"]), ("Content", "project", False, False))
+            self.assertNotIn("Game", json.dumps(r["layout"]))
+
+    def test_existing_folders_with_an_engine_fixed_one(self):
+        """Nucleon and web fix the scripts folder: an existing Scripts folder used to stop the script with a TypeError."""
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, "Game.ncproject")
+            for f in ("Scripts", "Maps", "Mats"):
+                os.makedirs(os.path.join(d, "Content", f))
+            data = gp.set_content(d, "project")
+            self.assertEqual(data["layoutSource"], "detected")
+            self.assertEqual([data["layout"][k] for k in ("scripts", "levels", "materials", "ui")],
+                             ["Content/Scripts", "Content/Maps", "Content/Mats", "UI"])
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("scripts", "ui", "levels"):
+                os.makedirs(os.path.join(d, "page", "public", f))
+            data = gp.set_content(d, "project", "web")
+            self.assertEqual([data["layout"][k] for k in ("scripts", "ui", "levels")], ["page/src", "page/src/ui", "page/public/levels"])
+
+    def test_folders_named_by_the_owner_win_and_stay(self):
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, "Game.ncproject")
+            os.makedirs(os.path.join(d, "Content", "Levels"))
+            os.makedirs(os.path.join(d, "Content", "Materials"))
+            data = gp.set_content(d, "project", folders={"levels": "Content\\World\\Act1\\"})
+            self.assertEqual(data["layout"]["levels"], "Content/World/Act1")
+            self.assertEqual(gp.set_content(d, "project")["layout"]["levels"], "Content/World/Act1")
+            self.assertEqual(gp.content_dir(d, "levels"), os.path.join(d, "Content", "World", "Act1"))
+            for bad in ("../out", "/tmp/x", "C:/x", ""):
+                with self.assertRaises(ValueError):
+                    gp.set_content(d, "project", folders={"levels": bad})
+            with self.assertRaises(ValueError):
+                gp.set_content(d, "project", folders={"scripts": "Content/Code"})      # Nucleon would never run them
+            gp.set_content(d, "project", folders={"scripts": "Content/Scripts/Act1"})
 
     def test_old_game_folder_offers_keep(self):
         with tempfile.TemporaryDirectory() as d:
@@ -117,6 +149,49 @@ class ContentRoot(unittest.TestCase):
             data = gp.set_content(d, "game")
             self.assertEqual(data["contentRoot"], "Assets/Game")
             self.assertEqual(data["layout"]["levels"], "Assets/Game/Scenes")
+
+
+class Check(unittest.TestCase):
+    def test_new_files_in_the_wrong_folder_are_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, "Game.ncproject")
+            touch(d, "Content", "OldStuff", "mine.fbx")                    # the owner's own file is never judged
+            self.assertFalse(gp.check(d)["ok"])                            # nothing recorded yet
+            gp.set_content(d, "project")
+            self.assertIn("snapshot", gp.check(d)["error"])
+            gp.snapshot(d)
+            touch(d, "Content", "Scripts", "player.lua")
+            touch(d, "Content", "Materials", "sand.ncmat")
+            touch(d, "Content", "Models", "tower.glb")
+            touch(d, "Content", "Models", "tower.png")
+            touch(d, ".gds", "screenshots", "a.png")
+            self.assertEqual(gp.check(d), {"ok": True, "checked": 4, "wrong": []})
+            self.assertEqual(gp.main(["check", d]), 0)
+            touch(d, "Content", "Game", "Materials", "wet.ncmat")
+            touch(d, "Content", "Levels", "boat.glb")
+            touch(d, "Scripts", "enemy.lua")
+            touch(d, "Content", "Game", "thing.xyz")
+            self.assertEqual(gp.check(d)["wrong"], [
+                {"file": "Content/Game/Materials/wet.ncmat", "shouldBeIn": "Content/Materials"},
+                {"file": "Content/Game/thing.xyz", "shouldBeIn": "Content"},
+                {"file": "Content/Levels/boat.glb", "shouldBeIn": "Content/Models"},
+                {"file": "Scripts/enemy.lua", "shouldBeIn": "Content/Scripts"}])
+            self.assertEqual(gp.main(["check", d]), 1)
+
+    def test_unity_meta_files_and_special_folders(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "ProjectSettings"))
+            os.makedirs(os.path.join(d, "Assets"))
+            gp.set_content(d, "project")
+            gp.snapshot(d)
+            for f in ("Assets/Scripts/A.cs", "Assets/Scripts/A.cs.meta", "Assets/Scripts.meta", "Assets/Editor/Build.cs",
+                      "Assets/Scenes/One.unity", "Library/cache/x.png"):
+                touch(d, *f.split("/"))
+            self.assertEqual(gp.check(d)["wrong"], [])
+            touch(d, "Assets", "Stuff", "B.cs")
+            touch(d, "Assets", "Stuff", "B.cs.meta")
+            touch(d, "Assets", "Stuff.meta")
+            self.assertEqual([w["file"] for w in gp.check(d)["wrong"]], ["Assets/Stuff/B.cs", "Assets/Stuff/B.cs.meta"])
 
 
 class ModelBackend(unittest.TestCase):

@@ -1,15 +1,27 @@
 # GameDeveloperSkill
 
-Skill multi-host (Claude Code, Kilo, Codex, Cursor...) che porta un'idea a una **vertical slice giocabile e curata**, di qualsiasi genere e stile: intervista GDD approfondita, poi worker isolati che girano **tutti insieme** (scheduler a ondate, sempre continuo), ognuno chiuso da prove su disco (lint, test, screenshot con voto).
+Una skill per Claude Code, Kilo, Codex, Cursor e altri, che porta un'idea a un **gioco originale che si riconosce da una foto e si vuole rigiocare**. Lunga sulla creatività, corta sulla tecnica: tu parli del gioco, la skill compila la parte tecnica e te la fa confermare.
 
-**L'engine lo sceglie l'utente** (prima domanda del GDD), **Nucleon è proposto per primo** (motore di default dal 2026-11-30); la skill si adatta con lo stesso contratto a 8 verbi (ping, build, lint, shot, test, play, lock, package). Alla stessa domanda si sceglie la cartella dei contenuti (le cartelle del progetto o una cartella `Game`); tutto quello che la skill fa per sé sta in una cartella nascosta `.gds/` del progetto.
+| Tappa | Cosa succede |
+|---|---|
+| **Idea** | intervista creativa e tre idee, ognuna con una regola che cambia il gioco |
+| **Prototipo** | due prove grezze di 60-120 secondi: scegli giocando, non leggendo |
+| **Primo pezzo** | identità visiva, oggetti fatti per quel gioco, interfaccia nata dal suo mondo, poi fino a 8 passaggi di miglioramento con controllo indipendente |
+| **Gioco completo** | solo dopo il tuo sì: dimensione, curva, luoghi a gruppi, finale |
+| **Pubblicazione** | versione pulita e materiale per il negozio; pubblichi tu |
+
+**I motori:** Nucleon (proposto per primo), Unity 6 e Web sono curati. Unreal e Godot sono **sperimentali**.
+
+**Le cartelle:** il gioco si salva nelle cartelle del tuo progetto, o in quelle che dici tu. Non nasce mai una cartella `Game`. Tutto ciò che la skill fa per sé sta in `.gds/`, e `gds_paths.py check` segnala ogni file finito fuori posto.
+
+**Il pannello:** una pagina locale che si apre da sola, con il viaggio illustrato del gioco, le immagini prima e dopo, le domande che aspettano te e lo stato vero dei lavori.
 
 | Engine | Ponte | Layer deterministico |
 |---|---|---|
 | **Nucleon (default)** | `scripts/ncli.py` → MCP integrato dell'editor (HTTP o stdio, ogni tool con `ncli tool`, elenco generato `ncli sync`, lock per livello, PNG su disco) | `ncli build` da spec JSON, Procedural World, terraform, sottolivelli costruiti in parallelo (un editor per livello), test Lua in Play, gate col profiler (`ncli perf-gate`), bug del motore nella inbox, UI come pagina web NUI |
 | Unity 6 URP | Unity CLI (`unity command gds_*`) | C# GDS: mondi procedurali, blueprint, villaggi, lint, lookdev, personaggi, VFX |
-| Unreal 5.8 | MCP ufficiale Epic | `gds_ue.py`, Megascans/Fab, Landscape + PCG |
-| Godot 4 | headless (+ addon MCP se presente) | minimo |
+| Unreal 5.8 (sperimentale) | MCP ufficiale Epic | `gds_ue.py`, Megascans/Fab, Landscape + PCG |
+| Godot 4 (sperimentale) | headless (+ addon MCP se presente) | minimo |
 | **Web** (Babylon.js + Rust/WebAssembly) | `bun` + `cargo`, Playwright senza finestra (`templates/web`, `scripts/web_gate.py`) | regole in Rust, livelli di qualità misurati dalla pagina sul telefono, misura dei frame |
 
 ![Nucleon: radura generata con la skill (terreno, foresta, villaggio KayKit CC0, luce del tramonto)](docs/samples/nucleon-glade-board.jpg)
@@ -38,8 +50,8 @@ Poi nel client: `/game <idea>` (o `/gdd`, `/playtest`, `/resumegame` dopo un cro
 ```
 game-developer/
   SKILL.md                 orchestratore (parent)
-  agents/                  specialisti di gioco gd-*.md (installati nel progetto in .claude/agents); gd-reviewer (revisore cieco) e gd-concept-designer (varianti 2D) dal metodo mango-gamedev
-  references/              un file per fase/tema, letto on demand (nmodeller.md: backend 3D Blender / NModeller / automatico, Q19b)
+  agents/                  specialisti di gioco gd-*.md (installati nel progetto in .claude/agents); gd-kit-modeller (oggetti del gioco), gd-concept-designer (identità visiva e varianti), gd-reviewer (revisore cieco)
+  references/              una guida per tema, letta quando serve; phases/ = un file per ogni tipo di lavoro
   templates/Editor/GDS/    layer C# deterministico (World, LevelBuilder, Village, PB, SceneLint, LookDev, Shots, ...) + comandi CLI
   templates/Runtime/GDS/   runtime: Noise, VoxelWorld (chunk, greedy meshing, scava/costruisci), SkyGradient shader
   templates/world/         spec di esempio: terrain, island, dungeon, cave, voxel
@@ -49,23 +61,21 @@ game-developer/
   templates/*.md|json      DECISIONI, TESTER_README, feel-baseline, progress-checkpoint, worker-report, gate, gate-plan
   scripts/                 doctor, install GDS nel progetto, fetch kit/audio CC0, edifici Blender headless,
                            gate_link.py (contratto con game-launch-strategist), design_review.py (schermate/orfani, run a tempi),
-                           ncli.py (ponte Nucleon), gds_paths.py (.gds/ e cartella dei contenuti), install_agents.py,
+                           ncli.py (ponte Nucleon), gds_paths.py e gds-folders.ps1 (le cartelle), slop_check.py (segni
+                           di lavoro generico), showcase.py (immagini e tappe del pannello), install_agents.py,
                            engine_inbox.py (bug del motore), hwdetect.py (quanti editor insieme), html2rml.py (RmlUi legacy)
   command/                 /game /gdd /playtest /resumegame /panel
   tools/tui/               console
 docs/                      audit, roadmap, sample render
 ```
 
-## Pipeline
+## Come lavora
 
-`/game` → **Q0 engine (scelta dell'utente, Nucleon per primo) + cartella dei contenuti** → intervista (blocchi A-E, domande adattive) → (controllo di mercato offerto) → project → task (60-80, per deliverable) → greybox + test → kit → **world-gen** → edifici/livelli → hero prop → lookdev → **art review a punteggio** → personaggi → sistemi (verbo = script + test) → feel baseline (scena vera) → UI (varianti di tutte le schermate in parallelo, una sola domanda all'utente) → baseline di qualità → juice → art review → playtest → slice.
+`/game <idea>` fa tutto il viaggio; ordine e dipendenze sono in [pipeline.md](game-developer/references/pipeline.md). Dopo la forma grezza del livello, look, oggetti, codice, interfaccia, suono e qualità vanno avanti insieme, ognuno con il suo specialista (`agents/gd-*.md`). Ogni lavoro chiude con prove su disco: test, controllo della scena, immagini guardate.
 
-Dopo il greybox i track ART / CODE / UI / AUDIO / QUALITY girano in parallelo, ogni task affidato allo specialista giusto (`agents/gd-*.md`); con Nucleon ogni livello o sottolivello ha il suo editor (quanti insieme lo decide la macchina), con gli altri motori l'editor ha un solo driver alla volta (lock).
+Prove che non si saltano: tre modi di giocare automatici (attento, normale, maldestro) devono finire il tratto, il giocatore non deve restare incastrato né sparire dietro qualcosa, e il tempo di fotogramma si misura nel livello vero.
 
-Dopo la slice: **design review** (mappa del gioco dal codice, mappa schermate con controllo orfani, run simulate a tempi) → piano dei gate → **gate di iterazione** con header leggibile da macchina → review "dopo". Con `game-launch-strategist` le due skill si passano il lavoro con file fissi (`references/launch-link.md`, contratto `gdl-v5`); senza, la skill lavora da sola.
-
-
-**Quattro scelte a ogni progetto** (dal metodo di [mango-gamedev](game-developer/PROVENANCE.md), MIT): modalità `autonomous` o `director` (il proprietario approva ogni passo visibile), **gameplay first** (forme grezze finché il tratto non è divertente; a ogni fun gate si chiede se lo gioca lui o lo prova la skill con playtest e focus group), modellazione `structured` o `classic` (per hero, veicoli, edifici, armi e personaggi: progetto come dati in Python con test, disegni 2D quotati, varianti scelte da un revisore cieco o dal proprietario, 3D da script), varianti 2D `reviewer` o `owner`. Dettagli: [workflow-modes.md](game-developer/references/workflow-modes.md), [structured-assets.md](game-developer/references/structured-assets.md).
+Con `game-launch-strategist` le due skill si passano il lavoro ([launch-link.md](game-developer/references/launch-link.md)); senza, questa lavora da sola. I crediti sono in [PROVENANCE.md](game-developer/PROVENANCE.md).
 
 ## Documentazione
 

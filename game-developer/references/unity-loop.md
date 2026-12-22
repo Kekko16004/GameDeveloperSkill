@@ -9,7 +9,7 @@ Bridge: **Unity CLI + Pipeline** ([unity-cli.md](unity-cli.md)). CoplayDev MCP o
 ## Greybox scene
 
 ```
-unity command create_scene --path Assets/Game/Scenes/Slice.unity
+unity command create_scene --path <levels>/Slice.unity
 ```
 
 Ground: its **top face is Y = 0** (cube `[size,0.2,size]` at `y=-0.1`, or a `GDS.World` terrain / dungeon). A cube *at* y=0 buries every prop by half its height — the historical cause of "leggermente sottoterra". Rooms via `GDS.PB.Room` / blueprints, never wall by wall. Player: CharacterController + camera per GDD (Cinemachine).
@@ -18,14 +18,14 @@ Ground: its **top face is Y = 0** (cube `[size,0.2,size]` at `y=-0.1`, or a `GDS
 
 ## Scripts
 
-1. `unity command create_script` (or write the file under `Assets/Game/Scripts/`)
+1. `unity command create_script` (or write the file under `<scripts>/`)
 2. `unity command recompile` → poll `recompile_status` until `completed`
 3. `unity command console` → 0 errors
 4. `unity command attach_script` / `add_component`
 
 ## Tests — one per verb
 
-Tests in `Assets/Game/Scripts/Tests/` (EditMode or PlayMode assembly), named `Verb_DoesX` (`Move_ChangesPosition`, `Jump_LeavesGround`, `Interact_OpensDoor`, `Pause_StopsTime`).
+Tests in `<scripts>/Tests/` (EditMode or PlayMode assembly), named `Verb_DoesX` (`Move_ChangesPosition`, `Jump_LeavesGround`, `Interact_OpensDoor`, `Pause_StopsTime`).
 
 ```
 unity command run_tests        # then test_status
@@ -54,7 +54,7 @@ unity command gds_lookdev --preset stylized-day
 
 ## Import art
 
-Copy `.gds/art/exports/*.glb` → `Assets/Game/Art/Exports/`. Scale 1, no cameras/lights from the file. Reference the file in a blueprint `props` row (or world `scatter`) and rebuild — the builder adds the collider and snaps it. Prefabs only for runtime spawns.
+Copy `.gds/art/exports/*.glb` → `<meshes>/Exports/`. Scale 1, no cameras/lights from the file. Reference the file in a blueprint `props` row (or world `scatter`) and rebuild — the builder adds the collider and snaps it. Prefabs only for runtime spawns.
 
 ## Camera & post
 

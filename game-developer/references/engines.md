@@ -1,18 +1,18 @@
 # Engines — the user picks, the skill adapts
 
-**The engine is the user's choice, always.** It is the first question of the GDD (Q0) and nothing overrides it: not the style, not the genre, not the hardware. The skill gives facts (what each engine does well for this game, what it costs), never picks. **Nucleon is the default and is proposed first** (owner decision 2026-11-30: the skill is built around it: game specialists, one editor per level, the engine inbox, profiler gates); Unity, Unreal and Godot follow (`config.json` `engines.preferred` orders them) and get the same tasks, gates, panel, specialists and optimization loop through their rows below. Q0b, in the same turn, is the content folder ([gdd-interview.md](gdd-interview.md), [project-attach.md](project-attach.md)).
+**The engine is the user's choice, always.** It is asked after the prototypes (D2 of [gdd-interview.md](gdd-interview.md)) and nothing overrides it: not the style, not the genre, not the hardware. The skill gives facts (what each engine does well for this game, what it costs), never picks. **Nucleon is the default and is proposed first** (owner decision 2026-11-30: the skill is built around it: game specialists, one editor per level, the engine inbox, profiler gates); Unity and Web follow. **Unreal and Godot are experimental**: their rows are the engines' documented commands, not a road walked many times; they are offered only when the owner names them, with that sentence said once. All of them get the same tasks, gates, panel and specialists. The folders are shown in the same turn (D3, [project-attach.md](project-attach.md)).
 
 | engine | use it for (the skill's notes, not a rule) | bridge | deterministic layer | loop |
 |---|---|---|---|---|---|
 | `nucleon` (default) | 3D PC games, Lua gameplay, modern lighting (Lumen/Nanite-like), HTML/CSS UI, text assets git can diff, procedural worlds, terrain caves, sublevels built in parallel, a profiler the gates read; 2D templates (young) | `scripts/ncli.py` → editor MCP (HTTP or stdio); any tool: `ncli tool NAME --args JSON`; the tool list of the build: [nucleon/tools.generated.md](nucleon/tools.generated.md) (`ncli sync` regenerates it) | `ncli build` specs + `templates/nucleon` (test harness) | [nucleon-loop.md](nucleon-loop.md) |
 | `unity` | everything; strongest kit/CC0 pipeline, 2D, voxel, WebGL/mobile | Unity CLI `unity command gds_*` (+ CoplayDev MCP fallback) | `templates/Editor/GDS` + `Runtime/GDS` | [unity-loop.md](unity-loop.md), [unity-cli.md](unity-cli.md) |
-| `unreal` | photoreal, Megascans/Fab, big landscapes | Unreal 5.8 MCP (first-party) + `gds_ue.py` | `templates/unreal/gds_ue.py` | [unreal-loop.md](unreal-loop.md) |
+| `unreal` (experimental) | photoreal, Megascans/Fab, big landscapes | Unreal 5.8 MCP (first-party) + `gds_ue.py` | `templates/unreal/gds_ue.py` | [unreal-loop.md](unreal-loop.md) |
 | `web` | a 3D game in the browser, desktop and phone: Babylon.js (WebGPU / WebGL2), the rules in Rust compiled to WebAssembly (testable without a browser), quality levels the page measures on the device, Playwright pictures and frame times | `bun` + `cargo` + `wasm-bindgen` + Playwright Chromium; `scripts/web_gate.py` | `templates/web/` (a floor and a block that turns), Python design tests | [web-loop.md](web-loop.md) |
-| `godot` | small 2D/3D, web export, open source | a Godot MCP addon if the project has one, else files + `godot --headless` | none yet (specs written as `.tscn` by script) | [godot-loop.md](godot-loop.md) (minimal) |
+| `godot` (experimental) | small 2D/3D, web export, open source | a Godot MCP addon if the project has one, else files + `godot --headless` | none yet (specs written as `.tscn` by script) | [godot-loop.md](godot-loop.md) (minimal) |
 
 ## The adapter contract (what every engine must give a worker)
 
-Every phase in [workers.md](workers.md) talks to the engine only through these eight verbs. A worker reads the row of its `ENGINE=` and never mixes rows.
+Every phase ([workers.md](workers.md) "Le fasi") talks to the engine only through these eight verbs. A worker reads the row of its `ENGINE=` and never mixes rows.
 
 | verb | nucleon | unity | unreal | godot | web |
 |---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Gates are identical across engines: the same `.gds/gates/NN-*.md`, the same `lin
 
 ## Style is independent of the engine
 
-`style:` picks assets, look and art-review focus ([styles.md](styles.md)); the engine renders it. Known limits the skill tells the user once, at Q0, without deciding for them:
+`style:` picks assets, look and art-review focus ([styles.md](styles.md)); the engine renders it. Known limits the skill tells the user once, at the engine question, without deciding for them:
 
 - `realistic` on Unity URP = stylized-realistic; Nucleon modern lighting and Unreal go further.
 - `2d-pixel`: Unity (2D URP) or Godot are proven; Nucleon has 2D templates (`platformer-2d`, `topdown-rpg-2d`) and a 2D toolkit that are young (written late November 2026): say so, the user decides; Unreal is 3D-first.

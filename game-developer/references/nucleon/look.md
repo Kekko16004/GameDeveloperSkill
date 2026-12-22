@@ -21,7 +21,7 @@ of `.ncmatfunc` layer functions), World Position Offset / material wind, paralla
 Default Lit everywhere: the lookdev worker gives every surface its model.
 - `nc_mat.py auto --project P --catalog .gds/art/kit-catalog.json --style <GDD style> --name <kit>`: every glTF/GLB slot gets a role
   (material and texture names; on an **atlas** texture only the catalog role, never water/glass/emissive guessed from an asset
-  name), shared `.ncmat` in `Content/Materials/Auto/<kit>/` (one per role and texture set: the renderer batches **per material**,
+  name), shared `.ncmat` in `<materials>/Auto/<kit>/` (one per role and texture set: the renderer batches **per material**,
   so few materials = few draws), separate PBR maps packed into ORM (`realistic`), GLB images extracted, and the vegetation wind of
   the plants (`wind = {type = "tree"|"bush"|"grass"}`: weighted by height, the trunk base stays; never on hills, buildings, stumps).
 - `nc_mat.py assign --project P --map .gds/art/materials/<kit>.map.json` (editor CLOSED, `session-stop` first): `materials` and `wind` on the

@@ -2,11 +2,11 @@
 
 Order of preference (all $0):
 
-1. `GDS.VFX.CreateAll()` — six stylized prefabs from code (`dust`, `hit`, `pickup`, `torch`+light, `smoke`, `sparkle`) in `Assets/Game/Prefabs/VFX/`. Zero downloads, URP particle material.
-2. **Cartoon FX Remaster Free** (Jean Moreno, Asset Store, free, URP) — 50+ stylized prefabs (explosions, magic, smoke). Requires Unity account; `Window > Package Manager > My Assets` after adding it on the store (TerminalMCP browser if headless). Only if the GDD allowed Asset Store (interview Q21).
+1. `GDS.VFX.CreateAll()` — six stylized prefabs from code (`dust`, `hit`, `pickup`, `torch`+light, `smoke`, `sparkle`) in `<vfx>/`. Zero downloads, URP particle material.
+2. **Cartoon FX Remaster Free** (Jean Moreno, Asset Store, free, URP) — 50+ stylized prefabs (explosions, magic, smoke). Requires Unity account; `Window > Package Manager > My Assets` after adding it on the store (TerminalMCP browser if headless). Only if the GDD allowed Asset Store (interview `assetStore`).
 3. **Kenney Particle Pack** (CC0 sprites) — `fetch-cc0-kits.ps1 -Genre vfx` → use as `_BaseMap` on the GDS particle material for custom shapes.
 4. `manage_vfx` (CoplayDev) for tuning: `create_particle_system`, `set_particle_properties`, `create_trail_renderer`, `create_line_renderer`.
-5. VFX Graph only for GPU-heavy effects (rain, embers ×10k). `Assets/Game/VFX/` + `VisualEffect` component; drive via `SendEvent`.
+5. VFX Graph only for GPU-heavy effects (rain, embers ×10k). `<vfx>/` + `VisualEffect` component; drive via `SendEvent`.
 
 ## Wiring (worker `juice`)
 

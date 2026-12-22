@@ -41,7 +41,7 @@ Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni
    - Cursor, Gemini, Antigravity, Windsurf, Copilot: `mcpServers`.
 
    Un server che hai configurato a mano non viene mai sovrascritto. Vengono aggiornate solo le voci create dall'installer o riconosciute come sue (per esempio un vecchio `terminal` che puntava a un'altra cartella di TerminalMCP). Prima di modificare un file di configurazione ne salva una copia `.skillkit-bak`.
-5. **Comandi** `/game /gdd /playtest /resumegame`:
+5. **Comandi** `/game /gdd /playtest /resumegame /panel`:
    - Claude Code: `~/.claude/commands`.
    - Kilo: solo `~/.config/kilo/commands`. Le copie in `command/`, `~/.kilo/…` venivano caricate più volte e vengono tolte.
    - OpenCode: `~/.config/opencode/commands`.
@@ -82,4 +82,4 @@ Verifica: `unity command gds_ping`. CoplayDev unity-mcp è opzionale (fallback):
 - HDRI sui materiali dei prop (come skybox va bene)
 - Piazzare muri / alberi uno a uno: si scrive la spec
 - TerminalMCP `--http`
-- Aprire Unity / Nucleon / Blender / Unreal / Godot prima del lock del GDD (l'engine lo sceglie l'utente alla domanda Q0)
+- Aprire Unity / Nucleon / Blender / Unreal / Godot prima del lock del GDD (il motore lo sceglie il proprietario; fanno eccezione i due prototipi, che non ne usano uno)

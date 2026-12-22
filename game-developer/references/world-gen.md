@@ -14,7 +14,7 @@ Examples ship in `templates/world/` and are copied to `.gds/art/world/example_*.
 
 ## Which mode
 
-| GDD world (Q8) | mode | Notes |
+| GDD world (`world`) | mode | Notes |
 |---|---|---|
 | Open nature, hills, mountains, survival, exploration | `terrain` | Unity Terrain: warped fBm + ridged mountains + thermal erosion, height/slope layers, water, kit scatter |
 | Island, archipelago, coast | `island` | `terrain` + radial falloff into the sea (`seaLevel` auto 0.12) |
@@ -40,7 +40,7 @@ Worlds and blueprints compose: build the world first, then level-build blueprint
   },
   "layers": [                      // later layers override earlier ones; texture = Poly Haven PBR if you have it
     { "name": "sand", "color": "#D6C38E", "maxHeight": 0.15 },
-    { "name": "grass", "color": "#6B8E4E", "maxSlope": 28, "texture": "Assets/Game/Art/Terrain/grass_diff.png", "normal": "...", "tile": 8 },
+    { "name": "grass", "color": "#6B8E4E", "maxSlope": 28, "texture": "<textures>/Terrain/grass_diff.png", "normal": "...", "tile": 8 },
     { "name": "rock", "color": "#7D7872", "minSlope": 28 },
     { "name": "snow", "color": "#EEF1F4", "minHeight": 0.82 }
   ],
@@ -78,7 +78,7 @@ Worlds and blueprints compose: build the world first, then level-build blueprint
 
 ## Nucleon (default engine)
 
-Pick the route from the GDD world (Q8). Every route is seeded: same recipe + seed + size = same world, so the worker fixes the data and generates again.
+Pick the route from the GDD world (`world`). Every route is seeded: same recipe + seed + size = same world, so the worker fixes the data and generates again.
 
 | GDD world | Nucleon route | Then |
 |---|---|---|

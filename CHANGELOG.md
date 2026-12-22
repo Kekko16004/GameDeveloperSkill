@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22: versione 5, dall'idea al gioco completo
+
+| Cosa | Dove |
+|---|---|
+| **Le cartelle scelte dal proprietario valgono ovunque.** Causa del difetto: solo `gds_paths.py` le conosceva; gli script PowerShell, gli strumenti Unity, quelli Nucleon per terreni, materiali e importazione, e molte guide scrivevano in posti fissi. Ora c'è una sola fonte, una cartella per ogni tipo di file, un controllo (`snapshot`, `check`) dopo ogni gruppo di lavori. Nessuna cartella `Game` creata; i progetti vecchi tengono la loro | `gds_paths.py`, `gds-folders.ps1`, `GDS_Common.cs`, `nc_world.py`, `nc_mat.py`, `ncli.py import`, `gds_ue.py`, `test_folders_everywhere.py` |
+| **Tre idee, due prototipi da giocare**, poi si sceglie. Intervista lunga sulla creatività, tecnica già compilata da confermare | `creative.md`, `prototype.md`, `gdd-interview.md` |
+| **Identità visiva**: tre direzioni nate dal mondo del gioco, un foglio di sei regole che tutti seguono; la domanda "quale gioco è questo?" nella revisione | `visual-identity.md`, `phases/visual-identity.md`, `art-direction.md` |
+| **Kit di oggetti originali** con NModeller o Blender: piano, coppia d'oro, gruppi, foto di famiglia. Kit gratuito e misto restano una scelta | `original-kit.md`, `phases/kit-build.md`, `gd-kit-modeller.md` |
+| **Interfaccia nata dal gioco**: varianti sopra una foto vera, diverse per struttura | `ui-bridge.md` riscritta, `phases/ui.md`, `gd-game-ui.md` |
+| **Miglioramento fino a 8 passaggi**, uno alla volta, con previsione e controllo di chi non sa cosa è cambiato | `polish-loop.md`, `phases/polish.md` |
+| **Gioco completo** dopo il sì al primo pezzo | `full-game.md`, `phases/full-game.md` |
+| **Prove nuove**: tre bot, mai incastrato, sempre visibile, secondi prima di vedere la regola; ricerca dei segni di lavoro generico | `playtest.md`, `gates.md` 30-36, `slop_check.py` |
+| **Pannello rifatto**: viaggio illustrato, storyboard, prima e dopo, domande con immagini | `panel.py`, `templates/panel`, `showcase.py` |
+| **Struttura**: orchestratore corto, un file per ogni tipo di lavoro (`references/phases/`), `juice.md` sostituita da `game-feel.md`, numeri delle domande tolti, resti di giochi vecchi tolti | `SKILL.md`, `workers.md`, `pipeline.md`, `phases.json` |
+| Unreal e Godot dichiarati **sperimentali**; Web tra i motori curati | `engines.md`, `defaults.json` |
+| Prova guidata per il proprietario | `docs/PROVA-V5.md` |
+
 ## 2026-12-11: foglio dei riferimenti dei modelli e accettazione degli asset importanti (lezioni di modellazione di oggi)
 
 | Cosa | Dove |

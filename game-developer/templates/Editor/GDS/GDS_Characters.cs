@@ -1,9 +1,9 @@
 // GDS Characters — rig + Animator setup from code for CC0 packs (KayKit, Kenney Animated Characters, Quaternius UAL/UBC, Mixamo FBX).
 // Usage (execute_code):
-//   return GDS.Characters.SetHumanoid("Assets/Game/Art/Characters/knight.fbx");              // Humanoid rig so any UAL/Mixamo clip retargets
-//   return GDS.Characters.SetHumanoidFolder("Assets/Game/Art/Characters/UAL");                 // every FBX/GLB in the folder
+//   return GDS.Characters.SetHumanoid("Assets/Meshes/Characters/knight.fbx");              // Humanoid rig so any UAL/Mixamo clip retargets
+//   return GDS.Characters.SetHumanoidFolder("Assets/Meshes/Characters/UAL");                 // every FBX/GLB in the folder
 //   return GDS.Characters.BuildController("Player", "Idle", "Walk", "Run", "Jump", "Attack"); // finds clips by name anywhere under <content root>/Art
-//   return GDS.Characters.MakePrefab("knight.fbx", "Assets/Game/Animation/Player.controller", "char_player");
+//   return GDS.Characters.MakePrefab("knight.fbx", "Assets/Animations/Player.controller", "char_player");
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,8 +16,8 @@ namespace GDS
 {
     public static class Characters
     {
-        public static readonly string AnimRoot = Common.GameRoot + "/Animation";
-        public static readonly string CharRoot = Common.GameRoot + "/Art/Characters";
+        public static readonly string AnimRoot = Common.AnimationsRoot;
+        public static readonly string CharRoot = Common.MeshesRoot + "/Characters";
 
         public static string SetHumanoid(string modelPath, bool loopAllClips = true)
         {

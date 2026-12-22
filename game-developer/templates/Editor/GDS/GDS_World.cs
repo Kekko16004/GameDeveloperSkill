@@ -629,8 +629,8 @@ namespace GDS
 
         static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material mat)
         {
-            Common.EnsureFolder(Common.ArtRoot + "/Generated");
-            var path = $"{Common.ArtRoot}/Generated/{name}.asset";
+            Common.EnsureFolder(Common.MeshesRoot + "/Generated");
+            var path = $"{Common.MeshesRoot}/Generated/{name}.asset";
             AssetDatabase.DeleteAsset(path); mesh.name = name; AssetDatabase.CreateAsset(mesh, path);
             var go = new GameObject(name); go.transform.SetParent(parent, false); go.isStatic = true;
             go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterial = mat;

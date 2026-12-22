@@ -42,7 +42,7 @@ Default yes, asked.
 ## 4. Localization from day 1
 
 Asked: how many languages, which (default: EN + the owner's language; 8+ if the game targets Steam worldwide).
-- One string table `Assets/Game/Localization/strings.csv`: `key,context,max_chars,<lang1>,<lang2>,...`. `context` says where it appears; `max_chars` is the UI limit.
+- One string table `<data>/Localization/strings.csv`: `key,context,max_chars,<lang1>,<lang2>,...`. `context` says where it appears; `max_chars` is the UI limit.
 - **No hard-coded strings** in UXML, C# or prefabs. A check (`loc_check`) reports: missing per language, placeholder mismatches (`{0}`), duplicates, rows over `max_chars`, string literals in UI code.
 - Font fallbacks planned up front: CJK (ZH/JA/KO) and Arabic (RTL, shaping) in the fallback chain; one screen per script checked by screenshot. Unity: skill `localization` + `optimize-text-mesh-pro`.
 - Owner's language list = a decision: it goes into `DECISIONI.md` and is never reopened.
@@ -57,7 +57,7 @@ Default yes.
 ## 6. Store-capture tool
 
 Optional; default yes when the GDD says the game will be sold.
-- Editor-only (`Assets/Game/Editor/Capture/`), never in the build.
+- Editor-only (`<content>/Editor/Capture/`), never in the build.
 - HUD modes: `full` / `minimal` / `none`; input prompts hidden in every mode except `full`.
 - Fixed seeds and real systems for the set-up (see "Catture fedeli alle regole" in [playtest.md](playtest.md)).
 - Outputs: store-size screenshots (1920x1080, plus the sizes the store asks for), GIF frame sequences (PNG numbered) in `.gds/captures/<date>/`, never in `Temp/` or `Library/`.

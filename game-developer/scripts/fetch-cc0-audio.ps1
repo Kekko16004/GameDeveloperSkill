@@ -5,13 +5,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-# content root of the game (.gds/project.json "contentRoot", asked at Q0; gds_paths.py): Assets\Game, an old Assets\_Game, or Assets
-function Get-GdsContentRoot([string]$P) { $j = Join-Path $P ".gds\project.json"; if (Test-Path -LiteralPath $j) { try { $r = (Get-Content -Raw -LiteralPath $j | ConvertFrom-Json).contentRoot; if ($r -and $r.StartsWith("Assets")) { return ($r -replace '/', '\') } } catch {} }; if (Test-Path -LiteralPath (Join-Path $P "Assets\_Game")) { return "Assets\_Game" }; return "Assets\Game" }
+. (Join-Path $PSScriptRoot "gds-folders.ps1")   # the folders the owner chose (.gds/project.json)
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 $audioArtDir = Join-Path $ProjectPath ".gds\art\cc0\audio"
-$unityAudioDir = Join-Path $ProjectPath ((Get-GdsContentRoot $ProjectPath) + "\Audio")
-$unityScriptsDir = Join-Path $ProjectPath ((Get-GdsContentRoot $ProjectPath) + "\Scripts\Audio")
+$unityAudioDir = Join-Path $ProjectPath (Get-GdsFolder $ProjectPath audio)
+$unityScriptsDir = Join-Path $ProjectPath ((Get-GdsFolder $ProjectPath scripts) + "\Audio")
 
 New-Item -ItemType Directory -Force -Path $audioArtDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $unityAudioDir "SFX") | Out-Null
@@ -64,10 +63,10 @@ if (Test-Path -LiteralPath $mgrSrc) {
 $indexContent = @"
 # Audio CC0 Library Index (Kenney Audio)
 
-Packs scaricati e organizzati in `<content root>/Audio/`:
+Packs scaricati e organizzati in `$(Get-GdsFolder $ProjectPath audio)`:
 - **SFX**: Suoni di passi, interazioni con porte, bauli, urti, campane, click UI.
 - **Ambience**: Loop sonori atmosferici di sottofondo.
-- **AudioManager.cs**: Singleton installato in `<content root>/Scripts/Audio/AudioManager.cs`.
+- **AudioManager.cs**: Singleton installato in `$mgrDest`.
 
 Licenza: Creative Commons Zero (CC0) - Pubblico Dominio.
 "@

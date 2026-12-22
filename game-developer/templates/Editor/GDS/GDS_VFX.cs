@@ -1,6 +1,6 @@
 // GDS VFX — stylized particle prefabs from code (no Asset Store needed; Cartoon FX Free / Kenney sprites are optional upgrades).
 // Usage (execute_code):
-//   return GDS.VFX.CreateAll();                               // dust, hit, pickup, torch, smoke → <content root>/Prefabs/VFX/
+//   return GDS.VFX.CreateAll();                               // dust, hit, pickup, torch, smoke → the vfx folder
 //   return GDS.VFX.Create("torch", "#FFB050");
 //   return GDS.VFX.AttachTorches("torch_", 1.2f);              // put a torch flame on every object whose name starts with torch_
 using System;
@@ -13,7 +13,7 @@ namespace GDS
 {
     public static class VFX
     {
-        public static readonly string Root = Common.GameRoot + "/Prefabs/VFX";
+        public static readonly string Root = Common.VfxRoot;
 
         public static string CreateAll()
         {

@@ -21,7 +21,7 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
   "origin": { "x": 0, "y": 0, "z": 12 },
   "rotY": 0,
   "mode": "kit",
-  "kitRoot": "Assets/Game/Art/Kits/kenney/kenney_castle-kit",
+  "kitRoot": "<meshes>/Kits/kenney/kenney_castle-kit",
   "module": 4.0,
   "wallHeight": 3.0,
   "wallThickness": 0.2,
@@ -41,8 +41,8 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
   ],
   "roof": "kit",
   "corners": true,
-  "material": "Assets/Game/Art/Materials/Mat_Palette_2.mat",
-  "prefabOut": "Assets/Game/Prefabs/Buildings/House_A.prefab",
+  "material": "<materials>/Mat_Palette_2.mat",
+  "prefabOut": "<prefabs>/Buildings/House_A.prefab",
   "props": [
     { "file": "table.fbx", "name": "prop_table", "x": 6, "y": 0, "z": 4, "rotY": 90, "snap": true, "collider": "box" },
     { "file": "chair.fbx", "x": 5.2, "z": 4, "rotY": 90 },
@@ -65,7 +65,7 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
 - `origin` = building corner (min X, min Z). Cells grow +X / +Z. `rotY` rotates the finished building.
 - `openings.side`: `S` (z=origin), `N`, `W` (x=origin), `E`. `index` = cell along that side. `type`: `door | window | none` (gap).
 - `roof`: `kit` (roof role per cell; falls back to floor tiles) | `flat` | `none` | `gable` (probuilder mode).
-- `props.file`: file name or path; searched under `Assets/Game/Art` (kits **and** `.gds/art/exports` imports). `snap` raycasts to the surface below (tables inside rooms land on the floor tile, not the slab). Coordinates are relative to `origin`.
+- `props.file`: file name or path; searched under `<meshes>` (kits **and** `.gds/art/exports` imports). `snap` raycasts to the surface below (tables inside rooms land on the floor tile, not the slab). Coordinates are relative to `origin`.
 - `scatter`: seeded, min distance, keeps `avoidRadius` around the origin free, raycasts each instance to the ground — nothing floats.
 - `prefabOut`: optional, saves the assembled building as a prefab.
 - `wallOwner`: `auto` (default) | `self` | `neighbour` | `off` — who builds a wall line / slab shared with another blueprint (see below). `off` = legacy, builds everything (lint will flag duplicates).
@@ -99,7 +99,7 @@ Result JSON: `{ status, pieces, props, scattered, boundsX/Y/Z, missingRoles[], w
 
 The blueprint is the Nucleon spec ([nucleon/spec.md](nucleon/spec.md) §4: rooms, kit roles, pieces, scatter, `instances`, lights in candela, cameras, post volumes, player start); `ncli cycle` builds, lints and shoots it in one call. Worker: `gd-level-designer` ([specialists.md](specialists.md)).
 
-1. **One area = one sublevel = one worker.** task-decomposition writes `lvl:Content/Levels/<Game>/<Area>.nclevel` and `agent:gd-level-designer` in the task's Note; the parent runs up to N of them at once (N = `hwdetect.py --editors`), never two on the same `lvl:`. Each worker: its own editor and `--pref-dir`, its sublevel made current, `levels save` of that sublevel only ([nucleon/core.md](nucleon/core.md) §11). Lint and evidence files carry the level name (`.gds/lint/scene-lint-<level>.json`).
+1. **One area = one sublevel = one worker.** task-decomposition writes `lvl:<levels>/<Area>.nclevel` and `agent:gd-level-designer` in the task's Note; the parent runs up to N of them at once (N = `hwdetect.py --editors`), never two on the same `lvl:`. Each worker: its own editor and `--pref-dir`, its sublevel made current, `levels save` of that sublevel only ([nucleon/core.md](nucleon/core.md) §11). Lint and evidence files carry the level name (`.gds/lint/scene-lint-<level>.json`).
 2. **world-assembly** (one task, after the first areas): the persistent level lists the sublevels (`levels add`, `levels set` streaming `volume` with Level Streaming Volumes, or `distance` for small areas, `always` for the hub), holds the sun, sky, post, weather and game mode, and gets an integration play-test that walks from one area into the next.
 3. **Interiors**: Room Shapes (`room_create` size or points, `room_cut_opening` door / window with `portal: true` = an Occlusion Portal across the hole, `room_extrude`, `room set_material`, `room export` to a static mesh when it is final) or kit rooms; `interiors` for big ones that stream.
 4. **Occlusion** (dense towns, interiors): `occlusion create_from_selection` (`kind` occluder inside big solid models, room inside the walls, portal across each door), `occlusion check`. They act only while the engine's software occlusion runs (off by default in the builds checked: the gate says so and the perf gate measures with and without); `build` job `visibility` bakes precomputed visibility for a finished level.
@@ -109,7 +109,7 @@ The blueprint is the Nucleon spec ([nucleon/spec.md](nucleon/spec.md) §4: rooms
 ## ProBuilder helpers (when the GDD wants rooms rather than kit walls)
 
 ```
-GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,E:0:window", "Assets/Game/Art/Materials/Mat_Palette_1.mat", "Hall")
+GDS.PB.Room(new Vector3(0,0,0), 12, 3, 8, "S:1,E:0:window", "<materials>/Mat_Palette_1.mat", "Hall")
 GDS.PB.Tower(new Vector3(20,0,0), 3f, 9f, 8, matPath)
 GDS.PB.Stairs(new Vector3(4,0,0), 2f, 3f, 4f, 10, 90f, matPath)
 GDS.PB.Arch(new Vector3(6,0,0), 1.2f, 2.4f, 0.4f, 0f, matPath)

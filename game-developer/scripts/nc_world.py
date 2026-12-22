@@ -3,7 +3,7 @@
 
 Standard library only, deterministic (same JSON + seed = same world). Python does the generation; the engine only writes:
   python nc_world.py build art/world/<name>.json --project PROJECT [--catalog art/kit-catalog.json]
-    terrain | island  -> Tools/gds_world_<name>.lua (+ Content/Textures/GDS/*.png layer colours)
+    terrain | island  -> Tools/gds_world_<name>.lua (+ <textures>/GDS/*.png layer colours)
                          run it headless: ncli exe run-lua Tools/gds_world_<name>.lua PROJECT  -> Content/Landscape/<name>.land
                          then: nc_world.py attach PROJECT --name <name>   (adds the terrain to the level; editor CLOSED)
                          and art/blueprints/_world_<name>.json (scatter of kit models at the real height, landmarks,
@@ -192,7 +192,7 @@ def terrain_world(w, project, catalog):
                                  # snow only on real mountains: a 15 m hill with a white top reads as a mistake
                                  ([{"name": "snow", "color": "#EEF1F4", "minHeight": 0.85}] if height >= 40 else []))
     name = w["name"]
-    tex_dir = "Content/Textures/GDS"
+    tex_dir = gds_paths.content_rel(project, "textures", "nucleon") + "/GDS"   # the owner's folder
     for L in layers:
         write_png(os.path.join(project, tex_dir, "%s_%s.png" % (name, L["name"])), hex_rgb(L.get("color", "#808080")))
     # weights of layers 1.. (layer 0 is the base)
@@ -678,7 +678,7 @@ def attach(project, name, level=None, land=None, water=None, remove=None):
     if not level:
         pf = open(os.path.join(proj, "project.ncproject"), encoding="utf-8").read()
         m = re.search(r'startupLevel\s*=\s*"([^"]+)"', pf)
-        level = m.group(1) if m else "Content/Levels/Main.nclevel"
+        level = m.group(1) if m else gds_paths.content_rel(proj, "levels", "nucleon") + "/Main.nclevel"
     land = land or "Content/Landscape/%s.land" % name
     path = os.path.join(proj, level)
     text = open(path, encoding="utf-8").read()
@@ -722,7 +722,7 @@ def look(project, look_path, level=None):
     if not level:
         pf = open(os.path.join(proj, "project.ncproject"), encoding="utf-8").read()
         m = re.search(r'startupLevel\s*=\s*"([^"]+)"', pf)
-        level = m.group(1) if m else "Content/Levels/Main.nclevel"
+        level = m.group(1) if m else gds_paths.content_rel(proj, "levels", "nucleon") + "/Main.nclevel"
     path = os.path.join(proj, level)
     text = open(path, encoding="utf-8").read()
     changed = []

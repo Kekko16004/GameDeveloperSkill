@@ -1,6 +1,6 @@
 # Styles — one decision that routes assets, look and gates
 
-The GDD `style:` (Q9) is locked once and every worker reads it. A style is a bundle, not an adjective: it picks the asset family, the lookdev preset, the shaders and what the art review measures. **It does not pick the engine**: the engine is the user's answer to Q0 ([engines.md](engines.md)); the columns below say how each engine renders the style.
+The GDD `style:` is locked once and every worker reads it. A style is a bundle, not an adjective: it picks the asset family, the lookdev preset, the shaders and what the art review measures. **It does not pick the engine**: the engine is the user's answer ([engines.md](engines.md)); the columns below say how each engine renders the style.
 
 | style | assets (one family) | Unity URP | Nucleon | Unreal 5.8 | art review focus |
 |---|---|---|---|---|---|
@@ -9,11 +9,11 @@ The GDD `style:` (Q9) is locked once and every worker reads it. A style is a bun
 | `stylized` | kits + Poly Haven textures on terrain, hand-picked hero props | URP Lit textured, volumetric optional | modern lighting, landscape paint layers, volumetric fog, `nc_mat.py --style stylized` (clear coat / cloth / foliage where named) | Lumen + PCG foliage | lighting mood, depth (fog), texture scale |
 | `voxel` | `GDS.VoxelWorld` (Unity) or VoxelAI/Blender voxel models | palette texture, SSAO | voxel models as `.glb`, palette material | voxel meshes, Nanite off | block scale 1 m, chunk seams, no z-fighting |
 | `realistic` | Fab / Megascans, Poly Haven | `realistic-*` presets = stylized-realistic | Lumen-like GI, traced reflections, Nanite-like meshes; `nc_mat.py --style realistic` (ORM packing, detail normals, triplanar rocks, parallax ground, glass/water/skin models) | Lumen, Nanite, VSM, TSR | scale, material realism, GI, no floating assets |
-| `2d-pixel` | Kenney 2D, itch CC0 tilesets | URP 2D, `2d-pixel-perfect`, tilemaps | not 3D-first: say so at Q0 | not recommended | pixel grid, no filtering, readable sprites |
+| `2d-pixel` | Kenney 2D, itch CC0 tilesets | URP 2D, `2d-pixel-perfect`, tilemaps | not 3D-first: say so at the engine question | not recommended | pixel grid, no filtering, readable sprites |
 
 Mixing is allowed only inside the row (a toon game can use low-poly kits; a low-poly game cannot use Megascans).
 
-## Engine notes per style (facts to tell the user at Q0, never a pick)
+## Engine notes per style (facts to tell the user at the engine question, never a pick)
 
 - Unreal 5.8 ships a free first-party MCP server and Megascans are free for Unreal projects.
 - Nucleon renders `realistic`/`stylized` with modern lighting (Lumen/Nanite-like) and its assets are text files the agent edits directly; `.glb` kits import as they are.

@@ -1,9 +1,9 @@
 ---
-description: Interview and lock a game GDD only (engine Q0 first, user's choice) — no engine, Blender, Voxel or scene work
+description: Creative interview, three ideas and a locked game document only. No engine, no models, no scenes.
 ---
 
-Call Skill tool `game-developer` FIRST. Do not Read skill references from the game project cwd.
+Call Skill tool `game-developer` FIRST. Do not look for the guides in the game's folder.
 
-Run only the GDD interview from the skill payload (gdd-interview.md) for: $ARGUMENTS
+For: $ARGUMENTS
 
-Q0 engine first (unity | nucleon | unreal | godot, the user decides). After lock: say that `/game` (same chat is fine) starts the continuous run from the locked GDD.
+Run creative.md (interview and three ideas), then gdd-interview.md up to the lock. Offer the two prototypes (prototype.md) before the technical part: they are the best way to choose; if the owner wants only the document, the chosen idea stays `(provisional)`. After the lock say that `/game` continues from here, in this same chat.

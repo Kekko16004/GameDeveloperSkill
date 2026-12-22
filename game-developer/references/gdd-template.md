@@ -6,13 +6,16 @@ Write this file at `<game-root>/GDD.md`.
 ---
 status: draft
 genre: action-adventure   # row of genres.md
-engine: nucleon           # Q0, the user's choice: nucleon (default, proposed first) | unity | unreal | godot | web (engines.md)
-mode: autonomous          # Q0c: autonomous | director (workflow-modes.md)
-gameplayFirst: yes        # Q0d: yes | no (rough shapes until the fun gate passes)
-modelling: structured     # Q19c: structured | classic (structured-assets.md; DECISIONI.md carries `route: structured|classic`)
-variantPick: reviewer     # Q19d: reviewer | owner (always owner when mode is director)
-modelBackend: auto       # Q19b, the user's choice: blender | nmodeller | auto (per asset, by nmodeller.md routing); also in .gds/project.json
-content: game             # Q0b: project (the project's own folders) | game (a Game folder) | legacy (keep _Game); the root and layout are in .gds/project.json
+engine: nucleon           # D2, the owner's choice: nucleon (default) | unity | web; unreal | godot are experimental (engines.md)
+mode: autonomous          # autonomous (involvement key, low) | director (involvement all); workflow-modes.md
+gameplayFirst: yes        # D6: yes | no (rough shapes until the fun gate passes)
+modelling: classic        # structured | classic (structured-assets.md; DECISIONI.md carries `route: structured|classic`)
+variantPick: reviewer     # reviewer | owner (always owner when mode is director)
+modelBackend: auto       # D5, the owner's choice: blender | nmodeller | auto (per asset, by nmodeller.md routing); also in .gds/project.json
+involvement: key          # D1: key (key moments) | all (every visible step) | low (almost nothing)
+kit: original             # D4: original | mixed | free (original-kit.md)
+polishPasses: 8           # improvement passes on the slice (polish-loop.md)
+fullGame: ask             # after the slice: ask | yes | no (full-game.md)
 style: lowpoly            # lowpoly | toon | stylized | voxel | realistic | 2d-pixel (styles.md)
 world: terrain            # terrain | island | village | city | dungeon | cave | interior | scifi | voxel | arena | 2d
 worldSize: medium         # small 100 m | medium 300 m | large 500 m+
@@ -32,8 +35,8 @@ verbs:
 
 # <Title>
 
-## Intent
-<one liner>
+## The game in one page
+<the eight lines of creative.md §3: every worker reads this first>
 
 ## References
 - Game A — why
@@ -58,24 +61,21 @@ Extras: ...
 Material: wood
 
 ## UI
-- HUD: ...
-- Pause: ...
+- <only the screens the loop needs>
 
 ## Tool stack (whole game)
 levels: blueprint+gds   # blueprint JSON → GDS.LevelBuilder (kit) / GDS.PB (ProBuilder shells)
-family: kenney          # kenney | kaykit | quaternius-standard | synty-starter (needs assetStore: yes) — pick ONE
+family: own             # own (kit: original, mixed) | kenney | kaykit | quaternius-standard | synty-starter (needs assetStore: yes) — pick ONE
 fill: polypizza         # hero props: polypizza → polyhaven-models → sketchfab-cc0 → gen3d tier
-blender: import-sanitize-only
-ui: designer
-ui-route: direct          # Q14: concept | direct | both (concept = immagini per TUTTE le schermate, scelta in Variant Studio solo tra immagini, poi replica HTML della scelta; per-ruolo = un round per ruolo con 3-4 immagini)
+ui: born from the world of the game, 3-4 variants over a real picture (visual-identity.md)
 audio: kenney-cc0
 blender-mcp: uvx-stdio-9876
-parallel: 6               # Q18: max workers at once (editor work is always one driver, engines.md lock)
+parallel: 6               # max workers at once (editor work is always one driver, engines.md lock)
 asset-strategy: agent-full # agent-full | user-provided | hybrid
-models: auto              # Q19b: blender | nmodeller | auto (nmodeller.md); hero/character/reference/style/kit assets use master-modeller when installed
+models: auto              # blender | nmodeller | auto (nmodeller.md); hero/character/reference/style/kit assets use master-modeller when installed
 forbid: bpy-modelling, sloyd, blockbench, dust3d, wall-by-wall placement
 
-## Budget, look (Q20–Q23)
+## Budget, look
 # No gpu/vram: the hardware is detected by scripts/hwdetect.py, never asked. An old GDD with `gpu:`/`vram:` stays valid (they override).
 gen3d: none               # none | local (Modly, ≥8 GB) | meshy | tripo | hyper3d
 gen3dBudgetCredits: 0     # only for meshy/tripo
@@ -88,25 +88,25 @@ hdri: none                # Poly Haven HDRI id for the skybox, or none
 fab: no                   # yes = FabCLI library allowed (realistic)
 worldSpec: .gds/art/world/<name>.json   # GDS.World spec when world is procedural
 
-## Quality baseline (Q24–Q30, quality-baseline.md)
+## Quality baseline (quality-baseline.md)
 a11y-essential: remap-kb-pad+restore, text-size, reduced-motion   # always, not asked
 ui-essential: fades<=0.5s-skippable, hover+focus-every-button      # always, not asked
-a11y: [high-contrast, one-hand, colourblind-symbols, hold-toggle, relax]   # Q24, default all
-notifications: short+one-at-a-time   # Q25: short+one-at-a-time | full-sentences
-sharedNumbers: single-source+check   # Q26: yes (recommended) | no
-onboarding: tutorial<=4+first-hints+progressive   # Q27; tutorialVerb: <verb>; alwaysAvailable: <verb>
-languages: [en, it]                  # Q28; CJK/AR → font fallback + RTL tasks
-stringTable: Assets/Game/Localization/strings.csv   # key,context,max_chars,<lang...>
-playtestKit: telemetry-csv+fresh-profile+tester-readme   # Q29; return channel: <email|discord|form>
+a11y: [high-contrast, one-hand, colourblind-symbols, hold-toggle, relax]   # default all
+notifications: short+one-at-a-time   # short+one-at-a-time | full-sentences
+sharedNumbers: single-source+check   # yes (recommended) | no
+onboarding: tutorial<=4+first-hints+progressive   # tutorialVerb: <verb>; alwaysAvailable: <verb>
+languages: [en, it]                  # CJK/AR → font fallback + RTL tasks
+stringTable: <data>/Localization/strings.csv   # key,context,max_chars,<lang...>
+playtestKit: telemetry-csv+fresh-profile+tester-readme   # return channel: <email|discord|form>
 sold: yes                            # will it be sold / on a store page
-storeCapture: yes                    # Q30; default yes when sold: yes
+storeCapture: yes                    # default yes when sold: yes
 feelBaseline: .gds/tests/feel-baseline.json   # written by the feel-baseline phase
 decisions: DECISIONI.md              # every owner decision, dated; workers read it first
 
 ## Art
 genre-kit: dungeon|medieval|scifi|city|pirate|interior|prototype
-production: kits          # kits | kits+polypizza | voxel | user-provided
-manifest: art/ASSET_MANIFEST.md # Generato obbligatoriamente se asset-strategy != agent-full
+production: original-kit  # original-kit | kits | kits+polypizza | voxel | user-provided
+manifest: art/ASSET_MANIFEST.md   # only when the owner provides the models
 
 ## Assets (slice)
 | id | role | source |

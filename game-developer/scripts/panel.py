@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "templates", "panel", "index.html")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gds_paths as gp  # noqa: E402  (.gds/ working folder; old root folders are still read)
+import showcase as sc  # noqa: E402  (the first screen: shot, journey, models)
 
 HEARTBEAT = os.path.join(".gds", "panel-listening")
 QUEUE = os.path.join(".gds", "panel-commands.jsonl")
@@ -116,7 +117,8 @@ def clip(text, size):
 def short_title(text):
     text = re.sub(r"^\[[A-Z-]+\]\s*", "", text).strip()
     head = re.split(r":\s", text, maxsplit=1)[0]
-    return clip(head, 70)
+    # "Verb: grapple" is a label and a name: cutting it would leave "Verb" on every row
+    return clip(head if " " in head else text, 70)
 
 
 # ---------------------------------------------------------------- tasks
@@ -460,10 +462,13 @@ def media(project, task_ids):
     docs.sort(key=lambda d: -d[1])
     groups, attribution = {}, {}
     items = []
+    roots = [r.replace(os.sep, "/") + "/" for r in MEDIA_ROOTS]
     for rel, t, name in files:
         stem = os.path.splitext(name)[0]
-        parts = rel.split("/")
-        nested = parts[1] if len(parts) > 2 else None
+        # the folder inside the media root, not the root itself: .gds/screenshots/x.png has none
+        root = next(r for r in roots if rel.startswith(r))
+        parts = rel[len(root):].split("/")
+        nested = parts[0] if len(parts) > 1 else None
         prefix = nested or re.split(r"[-_.]", stem)[0] or stem
         rest = stem if nested else stem[len(prefix):].lstrip("-_.") or stem
         task = None
@@ -850,7 +855,7 @@ def signature(project):
 
     for n in SIG_FILES:
         add(gp.read_path(project, n))
-    for n in (QUEUE, QUESTIONS, JOURNAL, os.path.join(".gds", "tasks-stamp.json")):
+    for n in (QUEUE, QUESTIONS, JOURNAL, sc.FILE, os.path.join(".gds", "tasks-stamp.json")):
         add(os.path.join(project, n))
     gd = git_dir(project)
     if gd:
@@ -1091,7 +1096,7 @@ def questions(project):
     return [q for q in data if isinstance(q, dict) and q.get("id") and q.get("question") and not q.get("answered")]
 
 
-def ask(project, question, options=None, qid=None, task=None):
+def ask(project, question, options=None, qid=None, task=None, images=None):
     path = os.path.join(project, QUESTIONS)
     try:
         data = json.loads(read(path) or "[]")
@@ -1099,7 +1104,11 @@ def ask(project, question, options=None, qid=None, task=None):
         data = []
     qid = qid or "Q-" + uuid.uuid4().hex[:6]
     data = [q for q in data if q.get("id") != qid]
-    data.append({"id": qid, "question": question.strip(), "options": [o.strip() for o in options or [] if o.strip()],
+    options = [o.strip() for o in options or [] if o.strip()]
+    images = [sc.image(project, i.strip()) for i in images or [] if i.strip()]
+    if images and len(images) != len(options):
+        raise ValueError("--images needs one picture for each option")
+    data.append({"id": qid, "question": question.strip(), "options": options, "images": images,
                  "task": task or "", "asked": time.strftime("%Y-%m-%d %H:%M")})
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -1121,6 +1130,62 @@ def mark_answered(project, ids):
     if changed:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+# ---------------------------------------------------------------- showcase: the first screen
+
+def picture(project, rel):
+    """{p, t, time} of an image the panel may serve, or None."""
+    if not isinstance(rel, str) or ".." in rel.split("/") or not rel.lower().endswith(IMAGE_EXT):
+        return None
+    path = os.path.join(project, *rel.split("/"))
+    t = mtime(path) if any(media_root(project, m) and inside(path, media_root(project, m)) for m in MEDIA_ROOTS) else 0
+    return {"p": rel, "t": t, "time": when(t)} if t else None
+
+
+def show_assets(project):
+    return [{"id": k, "name": str(a.get("name") or k), "status": a.get("status", "working"), "note": str(a.get("note") or ""),
+             "picture": picture(project, a.get("image"))}
+            for k, a in sc.load(project)["assets"].items() if isinstance(a, dict)]
+
+
+def journey(project, record, t):
+    """The five stages. What was recorded wins; an old project with no record gets them from its registry, and `inferred` says so."""
+    recorded = record["stages"]
+    all_done = t["total"] > 0 and not t["open"]
+    guess = {"idea": "done" if t["exists"] else "active", "prototype": "skipped" if t["exists"] else "todo",
+             "slice": ("done" if all_done else "active") if t["exists"] else "todo"}
+    out = []
+    for name in sc.STAGES:
+        s = recorded.get(name) if isinstance(recorded.get(name), dict) else {}
+        out.append({"id": name, "status": s.get("status") or (guess.get(name, "todo") if not recorded else "todo"), "text": str(s.get("text") or ""),
+                    "at": str(s.get("at") or "")[:10], "picture": picture(project, s.get("image")), "inferred": not s})
+    return out
+
+
+def show(project, t, m):
+    """Shot, before, journey and models. No recorded shot: the newest image that is not a menu or a test, else the newest one."""
+    record = sc.load(project)
+    shot, before = picture(project, record["shot"].get("image")), picture(project, record["shot"].get("before"))
+    caption = str(record["shot"].get("caption") or "") if shot else ""
+    if not shot and m["items"]:
+        i = next((x for x in m["items"] if x["kind"] not in ("UI", "Tests")), m["items"][0])
+        shot = {"p": i["p"], "t": i["t"], "time": i["time"]}
+    if shot and not before:
+        key = next((x["key"] for x in m["items"] if x["p"] == shot["p"]), None)
+        older = [x for x in m["items"] if x["key"] == key and x["t"] < shot["t"]]
+        if key and older:
+            before = {k: older[-1][k] for k in ("p", "t", "time")}
+    title = md_outline(read(os.path.join(project, "GDD.md")))["title"]
+    return {"title": re.sub(r"^GDD\s*[:\-\u2013\u2014]?\s*", "", title), "shot": shot, "before": before, "caption": caption,
+            "map": record.get("map") if record.get("map") in sc.MAPS else "island", "stages": journey(project, record, t),
+            "assets": show_assets(project)}
+
+
+def apply_drained(project, command):
+    """An approve or redo from the panel is written in the showcase when the parent reads it, so the picture leaves the queue."""
+    if command.get("type") == "asset" and command.get("asset") in sc.load(project)["assets"]:
+        sc.set_asset(project, command["asset"], "approved" if command.get("decision") == "approve" else "redo", note=command.get("note") or None)
 
 
 TODO_ITEM = re.compile(r"^\s*(?:[-*]\s*)?\[( |x|X|-)\]\s*(.+)$")
@@ -1160,8 +1225,11 @@ def gdd_proposals(project):
 def waiting(project, t, g):
     """Everything that waits for the owner, in one list: registry questions, panel questions, wave proposals, GDD proposals."""
     items = [{"kind": "task", "id": n["task"], "text": n["question"], "title": n["title"]} for n in t["needs"]]
-    items += [{"kind": "question", "id": q["id"], "text": q["question"], "options": q.get("options") or [], "task": q.get("task", ""), "asked": q.get("asked", "")}
+    items += [{"kind": "question", "id": q["id"], "text": q["question"], "options": q.get("options") or [], "images": [picture(project, i) for i in q.get("images") or []],
+               "task": q.get("task", ""), "asked": q.get("asked", "")}
               for q in questions(project)]
+    items += [{"kind": "asset", "id": a["id"], "text": a["name"], "note": a["note"], "picture": a["picture"]}
+              for a in show_assets(project) if a["status"] == "review"]
     items += [dict(kind="proposal", **p) for p in launch_proposals(project)]
     items += [dict(kind="gdd", **p) for p in gdd_proposals(project)]
     reruns = [{"kind": "task", "id": r["id"], "title": r["title"], "reason": r["reason"]} for r in t["blocked"]]
@@ -1253,6 +1321,11 @@ def validate_command(project, body):
     note = body.get("note") if isinstance(body.get("note"), str) else ""
     if len(note) > 2000:
         return None, "note too long"
+    if kind == "asset":
+        a = next((x for x in show_assets(project) if x["id"] == body.get("id") and x["status"] == "review"), None)
+        if a is None or body.get("decision") not in ("approve", "redo"):
+            return None, "unknown model or decision"
+        return {"type": "asset", "asset": a["id"], "name": a["name"], "decision": body["decision"], "note": note.strip()}, None
     if kind == "approve":
         p = next((x for x in launch_proposals(project) if x["id"] == body.get("id")), None)
         if p is None or body.get("decision") not in ("yes", "no"):
@@ -1301,7 +1374,7 @@ def build_state(project):
     return {"project": os.path.basename(os.path.abspath(project)), "tasks": t, "gates": g, "decisions": [d["text"] for d in dec],
             "decisionRows": dec, "summary": summary, "lint": lint_alerts(project), "changes": recent_changes(files),
             "git": git_info(project, files, log), "today": timeline(t["rows"], g, m["items"], log),
-            "finalGame": final_game(project, t["rows"], dec), "signature": signature(project),
+            "finalGame": final_game(project, t["rows"], dec), "show": show(project, t, m), "signature": signature(project),
             "engineGaps": engine_gaps(project), "media": m, "performance": performance(project), "launch": launch(project),
             "listening": listening(project), "pending": pending(project),
             "estimate": estimate(project, rows), "timeline": timeline_bars(project, rows), "waiting": waiting(project, t, g),
@@ -1580,6 +1653,7 @@ def main():
     ap.add_argument("--lan", action="store_true", help="also reachable from the phone on the home network, with a secret link")
     ap.add_argument("--ask", metavar="QUESTION", help="put a question for the owner on the panel (answer arrives with --drain)")
     ap.add_argument("--options", default="", help="with --ask: choices separated by |")
+    ap.add_argument("--images", default="", help="with --ask: one picture per choice, separated by | (inside .gds/screenshots)")
     ap.add_argument("--id", default="", help="with --ask: a stable id (default: a new one)")
     ap.add_argument("--task", default="", help="with --ask: the task the question belongs to")
     args = ap.parse_args()
@@ -1596,7 +1670,11 @@ def main():
             print("already running without --lan: --stop, then --ensure --lan", flush=True)
         return
     if args.ask:
-        print(ask(args.project, args.ask, args.options.split("|") if args.options else [], args.id or None, args.task or None))
+        try:
+            print(ask(args.project, args.ask, args.options.split("|") if args.options else [], args.id or None, args.task or None,
+                      args.images.split("|") if args.images else []))
+        except ValueError as e:
+            ap.error(str(e))
         return
     if args.stop:
         print("stopped" if stop(args.project) else "not running")
@@ -1607,6 +1685,7 @@ def main():
             print(line)
             try:
                 c = json.loads(line)
+                apply_drained(args.project, c)
                 if c.get("type") == "ask_answer":
                     answered.append(c.get("question_id"))
             except ValueError:

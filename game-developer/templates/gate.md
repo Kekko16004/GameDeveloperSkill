@@ -10,7 +10,7 @@ verify: [<chiave-da-confermare-con-persone-vere>]
 todo: ["<parole che trovano UNA riga aperta di launch/TODO.md>"]
 decisions: [D-NNN]
 files:
-  - Assets/Game/Scripts/<file>.cs
+  - <scripts>/<file>.cs
 screenshots:
   - .gds/screens/NN/01-<cosa>-after.png
 risks:

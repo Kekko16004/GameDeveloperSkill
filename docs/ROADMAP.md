@@ -16,3 +16,4 @@ Idee valide non ancora implementate (dalle vecchie bozze in `docs/ideas/`, rimos
 | 10 | Godot come terzo motore | solo se richiesto | non prioritario |
 | 11 | Primo run delle strade nuove di Nucleon (worldgen, perf-gate, profile_read, editor in parallelo, inbox) su un gioco vero | tutte scritte il 2026-11-30 sulla base dei documenti del motore, mai eseguite dalla skill | prima partita con Nucleon: un test per ciascuna, poi questa tabella |
 | 12 | `game-launch-strategist` al contratto gdl-v5 (legge `.gds/gates`, `.gds/design-review`, `.gds/GAME_TASKS.md`, poi i posti vecchi) | senza, nei progetti nuovi il launch non trova i gate | `dev-link.md` + `project_scan.py` della skill launch |
+| 13 | Prova completa della versione 5 su Nucleon vero, poi su Unity | qui gli editor non c'erano: coperti solo da test automatici ed editor finti | `docs/PROVA-V5.md` |

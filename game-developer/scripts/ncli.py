@@ -1491,11 +1491,26 @@ def cmd_assets(a, ed):
 
 def cmd_import(a, ed):
     """asset_import: models / textures / sounds from this computer into the project (optionally placed in the level)."""
-    args = {"sources": [os.path.abspath(f) for f in a.files], "folder": a.folder}
-    if a.place:
-        args["place"] = True
-    res = ed.call("asset_import", args)
-    emit({"imported": res.get("imported"), "placed": [short_entity(e) for e in res.get("placed", [])]})
+    imported, placed = [], []
+    for folder, files in import_groups(project_dir(a, ed) if not a.folder else "", a.files, a.folder).items():
+        args = {"sources": files, "folder": folder}
+        if a.place:
+            args["place"] = True
+        res = ed.call("asset_import", args)
+        imported += res.get("imported") or []
+        placed += [short_entity(e) for e in res.get("placed", [])]
+    emit({"imported": imported, "placed": placed})
+
+
+def import_groups(proj, files, folder=None):
+    """{project folder: [files]}: the folder asked for, else the owner's folder for each kind of file."""
+    kinds = {"textures": (".png", ".jpg", ".jpeg", ".tga", ".hdr", ".exr", ".dds", ".bmp"), "audio": (".wav", ".ogg", ".mp3", ".flac")}
+    out = {}
+    for f in files:
+        ext = os.path.splitext(f)[1].lower()
+        kind = next((k for k, exts in kinds.items() if ext in exts), "meshes")
+        out.setdefault(folder or gds_paths.content_rel(proj, kind, "nucleon"), []).append(os.path.abspath(f))
+    return out
 
 
 def cmd_commands(a, ed):
@@ -2535,6 +2550,11 @@ CORE_GLOBS = ["project.ncproject", "Config/*.lua", "Content/Scripts/gds_test.lua
               "Content/Levels/*", "Content/Scripts/game.lua"]
 
 
+def core_globs(proj):
+    """CORE_GLOBS plus the owner's folders for levels and actors."""
+    return CORE_GLOBS + [gds_paths.content_rel(proj, "levels", "nucleon") + "/*", gds_paths.content_rel(proj, "prefabs", "nucleon") + "/Player*"]
+
+
 def _glob_match(path, pattern):
     import fnmatch
     return fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(os.path.basename(path), pattern)
@@ -2564,7 +2584,7 @@ def cmd_affected(a):
                 covers = ["*%s*" % f[5:-4]]
             tests[path] = (names, covers)
             all_tests += names
-    run_all = not since or any(_glob_match(c, g) for c in changed for g in CORE_GLOBS)
+    run_all = not since or any(_glob_match(c, g) for c in changed for g in core_globs(proj))
     pick = set(all_tests) if run_all else set()
     if not run_all:
         for path, (names, covers) in tests.items():
@@ -2669,7 +2689,7 @@ def cmd_api_refresh(a):
 
 
 def lua_files(proj):
-    for sub in ("Content/Scripts", "Content/Actors"):
+    for sub in dict.fromkeys(("Content/Scripts", "Content/Actors", gds_paths.content_rel(proj, "prefabs", "nucleon"))):
         for root, _, files in os.walk(os.path.join(proj, sub)):
             if "Generated" in root.replace("\\", "/").split("/"):
                 continue
@@ -3194,7 +3214,7 @@ def main():
     c.add_argument("--paths", action="store_true", help="only the paths")
     c = sub.add_parser("import", help="asset_import: models / textures / sounds into the project")
     c.add_argument("files", nargs="+")
-    c.add_argument("--folder", default="Content/Imported")
+    c.add_argument("--folder", help="default: the project's own folder for models, textures or sounds (gds_paths.py content)")
     c.add_argument("--place", action="store_true", help="also place the models in the level")
     c = sub.add_parser("commands", help="list_commands: ids run_command takes")
     c.add_argument("query", nargs="?")

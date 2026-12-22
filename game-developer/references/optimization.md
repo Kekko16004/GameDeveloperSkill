@@ -2,7 +2,7 @@
 
 One loop, used by the perf gate (`perf:` in [gates.md](gates.md) 25b), by any worker whose gate misses the budget and by the parent at every engine update. Commands per engine: [engines.md](engines.md) "Optimization row"; Nucleon step by step: [nucleon/perf.md](nucleon/perf.md). Owner of the numbers: `gd-qa-performance` ([specialists.md](specialists.md)).
 
-**Budget.** `targetFps` from the GDD (Q22) gives `1000/targetFps` ms (60 fps = 16.6 ms; p95, not the mean). Ask nothing. **The top quality preset at native resolution is the thing measured: never lower quality or resolution, never switch on an upscaler, frame generation or dynamic resolution to pass the gate** unless the owner chose it in `DECISIONI.md`.
+**Budget.** `targetFps` from the GDD (`targetFps`) gives `1000/targetFps` ms (60 fps = 16.6 ms; p95, not the mean). Ask nothing. **The top quality preset at native resolution is the thing measured: never lower quality or resolution, never switch on an upscaler, frame generation or dynamic resolution to pass the gate** unless the owner chose it in `DECISIONI.md`.
 
 **What every measurement reports** (any engine, the same record `.gds/perf/<gate>.perf.json` and the same `perf:` line): mean FPS; frame ms mean, p95, p99 (and 1 % low); GPU ms and CPU ms with the main and render threads when the engine gives them; bound (gpu / cpu / present); the top culprit (the heaviest GPU pass or CPU zone, or the advisor's first finding with its cost); the conditions (resolution, quality, upscaler off, vsync off, the engine switches that differ from default, build); the capture file. Before -> after for every fix.
 

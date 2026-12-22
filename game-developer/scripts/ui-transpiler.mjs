@@ -99,6 +99,16 @@ ${handlers}
 `;
 }
 
+// The owner's folder for the interface (.gds/project.json "layout", gds_paths.py content), else the one an old project already has.
+function uiFolder() {
+  try {
+    const p = JSON.parse(fs.readFileSync("./.gds/project.json", "utf8"));
+    if (p.layout && p.layout.ui) return p.layout.ui;
+  } catch { /* nothing recorded */ }
+  const old = ["./Assets/_Game", "./Assets/Game"].find((d) => fs.existsSync(d));
+  return old ? `${old}/UI` : "./Assets/UI";
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.length < 2) {
@@ -108,7 +118,7 @@ function main() {
 
   const htmlPath = path.resolve(args[0]);
   const cssPath = path.resolve(args[1]);
-  const outDir = path.resolve(args[2] || (fs.existsSync("./Assets/_Game") ? "./Assets/_Game/UI" : "./Assets/Game/UI"));   // pass the content root of .gds/project.json as the 3rd argument
+  const outDir = path.resolve(args[2] || uiFolder());
   const screenName = args[3] || "HUD";
 
   if (!fs.existsSync(outDir)) {

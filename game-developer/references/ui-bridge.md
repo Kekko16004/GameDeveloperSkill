@@ -1,86 +1,50 @@
-# UI Bridge — Da DesignerSkill a Unity UI Toolkit
+# UI bridge: from the chosen picture to the engine
 
-Ponte per progettare e convertire l'intera suite di schermate di gioco (Main Menu, HUD diegetico, Pausa, Game Over) create con `DesignerSkill` (skill `designer`, percorso in `paths.designerSkill` di `config.json`) in UI native Unity UI Toolkit.
+The look comes from [visual-identity.md](visual-identity.md) §2-4; the order of work (picture of the level → 3-4 variants for every screen → one question to the owner → build) from [phases/ui.md](phases/ui.md). This file says only how the chosen variant becomes a real screen in each engine. The screen in the game must be **the chosen one**, not a relative: photograph them side by side.
 
-## 3b. Nucleon: pagina web (NUI su CEF, come FiveM); RmlUi solo legacy
-Dal 2026-10-29 la UI di gioco dell'engine è una pagina Chromium vera (NUI/DUI): il mock HTML scelto dall'utente è già la schermata, **nessuna transpilazione** (flex/grid, animazioni CSS, web font, SVG, JS e `backdrop-filter` sul gioco funzionano). Dettaglio in [nucleon-loop.md](nucleon-loop.md) §7.
-1. Il template ha `UI/index.html` (una pagina: `#hud` tuo, `#nc-menu` pausa/titolo/impostazioni). Metti la variante scelta nelle sezioni della pagina (HUD in `#hud`; game over, negozio... come `<section>` mostrate da messaggi), copia il CSS del mock quasi tale e quale; `body` trasparente, `pointer-events: none` sull'HUD; font e librerie dentro `UI/` (niente URL esterni).
-2. Lua → pagina `SendNUIMessage({type = "...", ...})`; pagina → Lua `fetch("https://" + GetParentResourceName() + "/nome", {method:"POST", body: JSON.stringify(dati)})` + `RegisterNUICallback("nome", function(dati, risposta) risposta("ok") end)`; `SetNuiFocus(true, true)` solo con un menu aperto. Controller: `Content/Scripts/game.lua` (o `ui_<screen>.lua`); niente regole di gioco nel JS della pagina.
-3. Pausa e opzioni: `nc.pause` e `nc.graphics_options.bindWeb()` pilotano già `#nc-menu` (opzioni grafiche cablate): si restyla con le variabili CSS di `nc-menu.css`, non si rifà.
-4. Controllo: Play e `ncli play-test --shot` (la pagina si vede nell'immagine del gioco), `ncli call web_ui '{"action":"status"}'` (browser, pagina aperta, focus), `nui_eval` per il JS; guarda sempre il PNG. `IsWebBrowserAvailable()` deve essere true (la build congelata ha CEF).
-5. Legacy RmlUi, solo per progetti che hanno già `.rml`: `python scripts/html2rml.py <mock.html> "<project>/UI/<screen>.rml" --model <screen>` (JSON dei cambi; `NC_EDITOR_UI_DOCUMENT=...` per il controllo). Un gioco nuovo non lo usa.
+## Which screens
 
----
+The ones the loop needs. Nearly always: title, play, pause, end, settings. The title comes first when the game starts; a game that starts inside the level without it is a FAIL.
 
-## 0. Ordine tassativo
+- **Title**: a place of the game with the camera in it. Start is one press away.
+- **Play**: only what the player uses to decide. The aim is understood without reading a paragraph; a prompt appears next to the thing it is about and shows the key that is bound now.
+- **Pause**: the game really stops (sound included); resume is the first focus.
+- **End**: what happened, in this world's own words; try again with one key.
+- **Settings**: sound, controls (remap), text size, reduced motion, flashes, graphics.
 
-`ui-main-menu` PRIMA di HUD. Build settings: MainMenu scena **index 0**. Il player non spawna in FP nel livello. Senza Main Menu il parent marca lo slice FAIL.
+## Nucleon: a web page (NUI)
 
-Worker isolato per schermata (vedi `workers.md`). Non fare le 4 UI nello stesso Task.
+The game's interface is a real Chromium page, so the chosen HTML already is the screen: no conversion. Details in [nucleon/ui.md](nucleon/ui.md) and [nucleon-loop.md](nucleon-loop.md) §7.
 
-## 1. Le 4 Schermate Fondamentali del Gioco
-L'agente deve progettare ciascuna delle 4 schermate attraverso il protocollo `designer`:
+1. `UI/index.html` is one page: your `#hud`, the engine's `#nc-menu` (pause, title, settings), other screens as `<section>` shown by messages. Transparent `body`, `pointer-events: none` on what is only shown; fonts and libraries inside `UI/`, never from the network.
+2. Lua to page: `SendNUIMessage({type = "...", ...})`. Page to Lua: `fetch("https://" + GetParentResourceName() + "/name", {method: "POST", body: JSON.stringify(data)})` with `RegisterNUICallback("name", function(data, reply) reply("ok") end)`. `SetNuiFocus(true, true)` only while a menu is open. No game rule lives in the page.
+3. Pause and settings: `nc.pause` and `nc.graphics_options.bindWeb()` already drive `#nc-menu`: rewrite its CSS and markup in the game's identity, keep the wiring. The engine's default look left as it was is a FAIL.
+4. Check: Play with `ncli play-test --shot` (the page is in the picture), `ncli call web_ui '{"action":"status"}'`, `nui_eval` for the script; look at the picture.
+5. A project that still has `.rml` files keeps them: `python SKILL/scripts/html2rml.py mock.html <ui>/<screen>.rml --model <screen>`. A new game never uses it.
 
-1. **Main Menu (`MainMenu`)**:
-   - Titolo stilizzato, sfondo d'atmosfera o vista della scena.
-   - Pulsanti: `Gioca`, `Impostazioni` (Volume/Sensibilità mouse), `Esci`.
-   - Controller C#: gestione caricamento scena o sblocco vista di gioco.
+## Unity: UI Toolkit
 
-2. **In-Game HUD (`HUD`)**:
-   - Indicatori vitali (Salute, Contagion/Infezione, Stamina/Respiro).
-   - Orologio a quadrante / Campana del coprifuoco (Giorno vs Notte).
-   - Mirino centrale (Reticle) e **Prompt contestuale diegetico** (es. `[E] Apri credenza`, `[Tasto Dx] Inchioda asse`).
-   - Overlay venature nere di contagio che avanzano sui bordi dello schermo all'aumentare dell'infezione.
+1. `node SKILL/scripts/ui-transpiler.mjs mock.html mock.css <ui> <ScreenName>`: writes UXML, USS and the controller in the owner's folder.
+2. The `UIDocument` needs a `PanelSettings` (reference 1920x1080, match width or height); without it nothing is drawn and nothing says why.
+3. What the converter cannot carry over (backdrop filters, some gradients, web animations) is written in the gate and rebuilt with USS transitions, never dropped in silence.
 
-3. **Menu di Pausa (`PauseMenu`)**:
-   - Attivato con `Esc`: congela il tempo di gioco (`Time.timeScale = 0`) e mostra il cursore.
-   - Pulsanti: `Riprendi`, `Riavvia Livello`, `Opzioni`, `Menu Principale`.
+## Web
 
-4. **Schermata Morte / Fine Notte (`GameOver` / `Victory`)**:
-   - Registro parrocchiale seicentesco con inchiostro e sigilli: certificato di decesso o vittoria della notte.
-   - Statistiche del giorno (ore sopravvissute, assi barricate, rimedi distillati) e pulsante `Riprova`.
+The page itself: HTML and CSS over the canvas, in `page/src/ui`. Text and buttons stay real elements (keyboard, screen reader, zoom). On a phone: safe areas, targets of at least 44 px, nothing under the thumbs.
 
----
+## Unreal, Godot (experimental)
 
-## 2. Flusso DesignerSkill (NON OPZIONALE — SCELTA UTENTE PER OGNI SCHERMATA)
+UMG widgets, Control scenes: rebuild the chosen picture by hand from `tokens.css` (sizes, colours, fonts), then the same comparison.
 
-Saltare `designer` = FAIL della macrotask UI. UXML scritto a mano come primo passo = FAIL.
+## Parts of the game inside the interface
 
-### REGOLA TASSATIVA: VARIANT STUDIO E SCELTA UTENTE PER OGNI SCHERMATA
-**È VIETATO auto-scegliere o generare direttamente HUD, Pausa o GameOver basandosi sul Main Menu senza presentare le opzioni all'utente.**
-L'utente DEVE SEMPRE avere la scelta tra 3-4 varianti per CIASCUNA schermata (Main Menu, HUD, PauseMenu, GameOver/Victory):
+A portrait, the item in the hand, a map, a vehicle in the menu are **pictures of the game**, not drawings. Give each one its own camera and texture (Nucleon a second view, Unity `RenderTexture`, Unreal `SceneCapture2D`, Godot `SubViewport`, Web a second viewport), lit like the level. With the `designer` skill the places are listed in `design/ui-slots.json`. No placeholder may be left visible.
 
-1. **Coerenza Stilistica nei Token**: Tutte le schermate successive riutilizzano i token estetici consolidati nel Main Menu (`.gds/ui/tokens.css`, palette colori, font, bordi, vibe).
-2. **3-4 Varianti Strutturali di Layout**: Per ogni schermata, genera 3-4 interpretazioni di layout distinte in Variant Studio (o mock HTML in `.gds/ui/mocks/`):
-   - **HUD**: es. Var 1 = Diegetico integrato; Var 2 = Split angoli (survival); Var 3 = Bottom bar compatta; Var 4 = Minimalista immersivo.
-   - **Pausa**: es. Var 1 = Sidebar laterale; Var 2 = Modale centrale semitrasparente; Var 3 = Registro/libro diegetico; Var 4 = Minimal scuro.
-   - **GameOver / Victory**: es. Var 1 = Certificato/pergamena con ceralacca; Var 2 = Epitaffio/banner oscuro; Var 3 = Statistiche dettagliate giorno; Var 4 = Cinematico sobrio.
-3. **Screenshot Gallery Playwright**: Cattura lo screenshot 1440x900 della gallery delle varianti (`.gds/screenshots/04X-ui-<screen>-variants.png`).
-4. **STOP e Scelta Esplicita dell'Utente**: Mostra la preview all'utente e ATTENDI la sua scelta. Procedere senza il consenso dell'utente è un bug.
-5. **Transpilazione**: Solo DOPO che l'utente ha scelto la variante (es. "Scelgo la 2"), procedi con il transpiler a generare UXML e USS.
+## Always
 
----
-
-## 3. Transpilazione e Setup Unity
-1. Converti la variante scelta con lo script:
-   ```bash
-   node scripts/ui-transpiler.mjs <mock.html> <mock.css> "<project>/Assets/Game/UI" <ScreenName>
-   ```
-2. **Setup PanelSettings Obbligatorio**:
-   - Verificare che il GameObject contenente `UIDocument` abbia assegnato un `PanelSettings` valido (Match 1920x1080 o Reference Resolution attiva). Senza `PanelSettings`, Unity non disegna nulla a schermo!
-   - Assegnare il controller C# generato per gestire il binding di click ed eventi di gioco.
-3. **Game slot (parti di gioco dentro la UI)**: se il designer ha scritto `design/ui-slots.json` (`game-slots.mjs scan`), ogni slot è un punto dove va un render del gioco, non UI (ritratto/corpo del giocatore, item, veicolo, minimappa, mondo dietro).
-   - Per ogni slot crea la sorgente nel motore: camera dedicata + `RenderTexture` (Unity) / `SceneCapture2D` (Unreal) / `SubViewport` (Godot), inquadratura come da `framing`, soggetto come da `subject`.
-   - Sostituisci il placeholder (`slot-<id>`, classe `game-slot`) con la texture: `style.backgroundImage = Background.FromRenderTexture(rt)`. Lo slot `world` resta trasparente con `picking-mode="Ignore"`: il mondo è la scena 3D dietro.
-   - Rifai lo screenshot e verifica che non resti nessun placeholder tratteggiato visibile.
-
----
-
-## 4. Qualità di base (ESSENZIALE, ogni schermata)
-
-Dettaglio: [quality-baseline.md](quality-baseline.md) §1-2. Va previsto già nei mock delle varianti, non aggiunto dopo.
-- **Hover + focus** su ogni pulsante (mouse, tastiera, pad): scala ~1,05 o contorno/riempimento più chiaro, ~0,1 s, cursore a mano. Il focus del pad non salta e non resta su un elemento nascosto.
-- **Transizioni** tra scene: dissolvenza ≤ 0,5 s, saltabile con qualsiasi tasto.
-- **Testo al 150 %** e lingue più lunghe (DE/RU) senza sovrapposizioni: screenshot di ogni schermata a 100 % e 150 %.
-- **Nessuna stringa nel UXML o nel controller**: solo chiavi di `strings.csv`; i prompt (`[E]`) leggono il binding corrente.
-- Notifiche brevi e una alla volta, se il GDD le ha scelte (`notifications`).
+- Hover and focus on every element that can be pressed, for mouse, keyboard and controller, about 0.1 s; focus never disappears and never lands on something hidden.
+- Fades of at most 0.5 s, skippable.
+- Text at 150% and in the longest language without overlaps: one picture of each.
+- No text in the screen or in the code: only keys of the string table.
+- Every number shown twice comes from one place ([quality-baseline.md](quality-baseline.md) §2).
+- One notice at a time, short.

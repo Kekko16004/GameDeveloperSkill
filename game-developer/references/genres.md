@@ -1,6 +1,6 @@
 # Genres — recipes so "any game" starts from a known shape
 
-Task-decomposition picks ONE row from GDD Q1-Q5 + Q9 and writes it into `GAME_CONTEXT.md` (`genre:`). The row decides camera, controller, world source, core systems and the tests the systems worker must write. Unknown genre → the closest row + the difference as extra tasks.
+Task-decomposition picks ONE row from the GDD (`genre`, `camera`, `verbs`, `style`) and writes it into `GAME_CONTEXT.md` (`genre:`). The row decides camera, controller, world source, core systems and the tests the systems worker must write. Unknown genre → the closest row + the difference as extra tasks.
 
 | genre | camera (Cinemachine) | controller | world | core systems (one task + one test each) | extra skills |
 |---|---|---|---|---|---|

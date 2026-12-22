@@ -4,7 +4,7 @@
   "origin": { "x": 0, "y": 0, "z": 12 },
   "rotY": 0,
   "mode": "kit",
-  "kitRoot": "Assets/_Game/Art/Kits/kenney",
+  "kitRoot": "Assets/Meshes/Kits/kenney",
   "module": 4.0,
   "wallHeight": 3.0,
   "wallThickness": 0.2,
@@ -25,7 +25,7 @@
   ],
   "roof": "kit",
   "corners": true,
-  "material": "Assets/_Game/Art/Materials/Mat_Palette_2.mat",
+  "material": "Assets/Materials/Mat_Palette_2.mat",
   "prefabOut": "",
   "props": [
     { "file": "table", "name": "prop_table", "x": 6.0, "y": 0, "z": 4.0, "rotY": 90, "scale": 1, "snap": true, "collider": "box" },

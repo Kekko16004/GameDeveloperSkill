@@ -9,19 +9,23 @@ Stay at the root (the owner's documents and the launch skill's folder): GDD.md, 
 Old projects: a file or folder still at its old place is READ there (fallback); new files are written under .gds/ only; an old file that
 exists is updated in place. `migrate` moves the old ones into .gds/ (dry run unless --apply; never overwrites, never deletes a file).
 
-Content root: the game's own content, asked once at Q0 (gdd-interview.md) and stored in .gds/project.json:
+Content root: the game's own content goes in the PROJECT'S OWN folders, stored in .gds/project.json:
   {"contentMode": "project" | "game" | "legacy", "contentRoot": "<project relative folder>"}
   project = NO wrapper folder: the main content folder itself (Content for Nucleon and Unreal, Assets for Unity, res:// for Godot); when
             it already has its own organisation (Levels or Maps, Materials, Scripts, Prefabs...) the skill ADAPTS to it, when it is empty
             or nearly empty it lays out the standard folders there;
-  game    = a `Game` folder (Content/Game, Assets/Game, Godot res://Game) with the standard layout inside;
+  game    = OLD PROJECTS ONLY: a `Game` folder with the standard layout inside. Still read when recorded, never proposed to a new project;
   legacy  = an old `_Game` folder kept as it is (its own layout detected).
   The resolved "layout" (kind -> folder) is stored next to "contentRoot"; every worker and script uses it.
+  "folders" holds the folders the owner named for a kind ("levels go in Content/Maps/Act1"): they win over everything detected.
 
   python gds_paths.py where PROJECT REL            the path to read REL from (and where a new one would be written)
   python gds_paths.py init PROJECT                 make .gds/ and its .gitignore rules (idempotent)
   python gds_paths.py content PROJECT [--engine E] the recorded content root, or the question to ask (JSON)
   python gds_paths.py content PROJECT --set project|game|legacy --engine E [--root FOLDER]   record the owner's answer + the layout
+  python gds_paths.py content PROJECT --set project --folder levels=Content/Maps/Act1 [--folder ...]   the owner's own folders
+  python gds_paths.py snapshot PROJECT             remember the files of the project (before a wave of work)
+  python gds_paths.py check PROJECT                the files made since the snapshot that are in the wrong folder (exit 1 when there are)
   python gds_paths.py dir PROJECT KIND             the folder of one kind of content (levels, materials, textures, meshes, scripts, ui,
                                                    audio, prefabs, animations, vfx, data) from the recorded layout
   python gds_paths.py migrate PROJECT [--apply]    move the old root folders into .gds/ (dry run by default)
@@ -229,12 +233,12 @@ def resolve_layout(project, engine, root):
                 found[kind] = "/".join(x for x in (root, have[first], *n.split("/")[1:]) if x)
                 break
     if len(found) >= ADAPT_MIN_FOLDERS or count_files(base) >= ADAPT_MIN_FILES:
-        return dict(std, **found, **ENGINE_FIXED.get(engine or "", {})), "detected"
+        return {**std, **found, **ENGINE_FIXED.get(engine or "", {})}, "detected"
     return std, "standard"
 
 
 def content_root(project, engine=None):
-    """{"root", "mode", "layout", "recorded", "ask", "options"}: the recorded answer, else what to propose (the question is asked at Q0)."""
+    """{"root", "mode", "layout", "recorded", "ask", "options"}: the recorded answer, else what to propose (asked at D3 of the interview)."""
     engine = engine or detect_engine(project)
     data = load_project(project)
     if data.get("contentRoot") is not None and data.get("contentMode") in CONTENT_MODES:
@@ -243,18 +247,33 @@ def content_root(project, engine=None):
                 "recorded": True, "ask": False, "engine": engine}
     legacy = legacy_content(project, engine)
     base = ENGINE_BASE.get(engine or "", "")
-    options = [{"mode": "project", "root": base, "label": "I work directly in your project's existing folders (no Game folder: %s)" % (base or "res://")},
-               {"mode": "game", "root": game_content(engine), "label": "I create my own `Game` folder for everything I make (%s)" % game_content(engine)}]
+    options = [{"mode": "project", "root": base, "label": "I work directly in your project's own folders (%s)" % (base or "res://")}]
     if legacy:
         options.append({"mode": "legacy", "root": legacy, "label": "keep the existing `%s` folder" % legacy})
-    guess = legacy or game_content(engine)
+    guess = legacy or base
     layout, source = resolve_layout(project, engine, guess)
-    return {"root": guess, "mode": "legacy" if legacy else "game", "layout": layout, "layoutSource": source, "recorded": False, "ask": True,
-            "engine": engine, "options": options}
+    # one possible answer = nothing to ask: show the folders, then record it with --set project
+    return {"root": guess, "mode": "legacy" if legacy else "project", "layout": layout, "layoutSource": source, "recorded": False,
+            "ask": len(options) > 1, "engine": engine, "options": options}
 
 
-def set_content(project, mode, engine=None, root=None):
-    """Record the owner's answer and the resolved layout in .gds/project.json."""
+def clean_folder(engine, kind, folder):
+    """A folder named by the owner, project relative; ValueError when it leaves the project or the engine would never load it."""
+    if kind not in STANDARD:
+        raise ValueError("folder: unknown kind %s (one of %s)" % (kind, ", ".join(sorted(STANDARD))))
+    f = folder.replace("\\", "/").strip().rstrip("/")
+    parts = [x for x in f.split("/") if x not in ("", ".")]
+    if not parts or f.startswith("/") or ":" in f or ".." in parts:
+        raise ValueError("folder: %s must be a folder inside the project" % folder)
+    f = "/".join(parts)
+    fixed = ENGINE_FIXED.get(engine or "", {}).get(kind)
+    if fixed and f != fixed and not f.startswith(fixed + "/"):
+        raise ValueError("folder: %s only loads %s from %s, so %s would be ignored" % (engine, kind, fixed, f))
+    return f
+
+
+def set_content(project, mode, engine=None, root=None, folders=None):
+    """Record the owner's answer, the folders they named (kind -> folder) and the resolved layout in .gds/project.json."""
     engine = engine or detect_engine(project)
     if mode not in CONTENT_MODES:
         raise ValueError("mode: one of %s" % ", ".join(CONTENT_MODES))
@@ -264,6 +283,10 @@ def set_content(project, mode, engine=None, root=None):
     root = root.replace("\\", "/").strip("/")
     layout, source = (standard_layout(engine, root), "standard") if mode == "game" else resolve_layout(project, engine, root)
     data = load_project(project)
+    named = dict(data.get("folders") or {}, **{k: clean_folder(engine, k, v) for k, v in (folders or {}).items()})
+    if named:
+        layout = {**layout, **named}
+        data["folders"] = named
     data.update(version=1, engine=engine or data.get("engine"), contentMode=mode, contentRoot=root, layout=layout, layoutSource=source,
                 workDir=WORK)
     save_project(project, data)
@@ -274,13 +297,13 @@ MODEL_BACKENDS = ("blender", "nmodeller", "auto")
 
 
 def model_backend(project):
-    """The owner's answer to Q19b (who models the 3D assets): blender | nmodeller | auto. Not recorded -> ask: true (old projects: blender)."""
+    """The owner's answer to D5 (who models the 3D assets): blender | nmodeller | auto. Not recorded -> ask: true (old projects: blender)."""
     b = load_project(project).get("modelBackend")
     return {"backend": b, "ask": False} if b in MODEL_BACKENDS else {"backend": None, "ask": True, "default": "blender"}
 
 
 def set_model_backend(project, backend):
-    """Record Q19b in .gds/project.json (`modelBackend`); a per-asset decision made by `auto` goes in ASSET-LEDGER.md, not here."""
+    """Record D5 in .gds/project.json (`modelBackend`); a per-asset decision made by `auto` goes in ASSET-LEDGER.md, not here."""
     if backend not in MODEL_BACKENDS:
         raise ValueError("backend: one of %s" % ", ".join(MODEL_BACKENDS))
     data = load_project(project)
@@ -347,10 +370,86 @@ def content_dir(project, kind, engine=None):
     return os.path.join(os.path.abspath(project), *rel.split("/"))
 
 
+def content_rel(project, kind, engine=None):
+    """The same folder as a project path with forward slashes ("Content/Models"), the form the engines and their files use."""
+    return os.path.relpath(content_dir(project, kind, engine), os.path.abspath(project)).replace(os.sep, "/")
+
+
 def content_path(project, *parts, engine=None):
     """A path inside the game's content root (recorded, else the proposal)."""
     root = content_root(project, engine)["root"]
     return os.path.join(os.path.abspath(project), *[x for x in root.split("/") if x], *parts)
+
+
+# ---------------------------------------------------------------- did the files land where they should?
+
+SNAPSHOT = "progress/folder-snapshot.json"
+# built or downloaded by the engine and the tools: never the skill's own content
+SKIP_DIRS = {".git", WORK, "launch", "node_modules", "target", "dist", "build", "Library", "Temp", "Logs", "obj", "Saved", "Intermediate",
+             "DerivedDataCache", "Binaries", ".godot", ".vs", ".vscode", ".idea", "__pycache__"}
+# extension -> the kinds of folder it may live in; the first one is where it is sent
+FILE_KINDS = {}
+for _kinds, _exts in ((("levels",), ".unity .umap .nclevel"), (("materials", "meshes", "vfx", "ui"), ".mat .ncmat"),
+                      (("scripts", "ui"), ".lua .cs .gd"), (("audio",), ".wav .ogg .mp3 .flac"),
+                      (("meshes", "prefabs", "animations"), ".fbx .glb .gltf .obj"), (("prefabs", "vfx", "ui"), ".prefab"),
+                      (("animations", "ui"), ".anim .controller"),
+                      (("textures", "materials", "meshes", "ui", "vfx", "levels"), ".png .jpg .jpeg .tga .exr .hdr .webp .ktx2 .dds")):
+    for _e in _exts.split():
+        FILE_KINDS[_e] = _kinds
+# folders an engine gives a meaning to: content is allowed there whatever the layout says
+ENGINE_SPECIAL = {"unity": ("Assets/Editor", "Assets/Plugins", "Assets/Resources", "Assets/StreamingAssets", "Assets/Settings", "Assets/Tests")}
+
+
+def project_files(project):
+    base = os.path.abspath(project)
+    out = []
+    for root, folders, names in os.walk(base):
+        folders[:] = [f for f in folders if f not in SKIP_DIRS]
+        out += [os.path.relpath(os.path.join(root, n), base).replace(os.sep, "/") for n in names]
+    return sorted(out)
+
+
+def snapshot(project):
+    """Remember the project's files, so `check` judges only what is made from here on (never the owner's own files)."""
+    files = project_files(project)
+    with open(write_path(project, SNAPSHOT), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(files, f)
+    return {"ok": True, "files": len(files)}
+
+
+def misplaced(rel, layout, engine):
+    """None when REL is in a right place, else the folder it belongs to. Unknown file types are judged only inside the content folder."""
+    inside = lambda folder: folder and rel.startswith(folder.rstrip("/") + "/")
+    if any(inside(f) for f in ENGINE_SPECIAL.get(engine or "", ())):
+        return None
+    name = rel[:-5] if rel.endswith(".meta") else rel
+    kinds = FILE_KINDS.get(os.path.splitext(name)[1].lower())
+    if kinds:
+        return None if any(inside(layout.get(k)) for k in kinds) else layout.get(kinds[0])
+    # a type we do not know: right in any folder of the layout, wrong in a folder invented next to them
+    base = ENGINE_BASE.get(engine or "", "")
+    if not base or not inside(base) or rel.count("/") <= base.count("/") + 1 or any(inside(f) for f in layout.values()):
+        return None
+    return base
+
+
+def check(project):
+    """The files made since the snapshot that are not where the recorded layout wants them: [{file, shouldBeIn}]."""
+    info = content_root(project)
+    if not info["recorded"]:
+        return {"ok": False, "error": "the folders are not recorded yet: content PROJECT --set project", "wrong": []}
+    p = read_path(project, SNAPSHOT)
+    if not os.path.isfile(p):
+        return {"ok": False, "error": "no snapshot: run `snapshot` before the work starts", "wrong": []}
+    with open(p, encoding="utf-8") as f:
+        before = set(json.load(f))
+    new = [f for f in project_files(project) if f not in before and "/" in f]
+    # a .meta or a folder marker follows its own file or folder
+    names = {f.rsplit(".meta", 1)[0] for f in new if f.endswith(".meta")}
+    dirs_ = {f.rsplit("/", n)[0] for f in new for n in range(1, f.count("/") + 1)}
+    new = [f for f in new if not (f.endswith(".meta") and f[:-5] in names & dirs_)]
+    wrong = [{"file": f, "shouldBeIn": w} for f in new for w in [misplaced(f, info["layout"], info["engine"])] if w]
+    return {"ok": not wrong, "checked": len(new), "wrong": wrong}
 
 
 # ---------------------------------------------------------------- init and migration
@@ -424,6 +523,9 @@ def main(argv=None):
     c.add_argument("--engine", choices=sorted(ENGINE_BASE))
     c.add_argument("--set", choices=CONTENT_MODES)
     c.add_argument("--root")
+    c.add_argument("--folder", action="append", default=[], metavar="KIND=FOLDER", help="a folder the owner named for one kind of content")
+    for name in ("snapshot", "check"):
+        sub.add_parser(name).add_argument("project")
     b = sub.add_parser("backend")
     b.add_argument("project")
     b.add_argument("--set", choices=MODEL_BACKENDS)
@@ -457,11 +559,23 @@ def main(argv=None):
     elif a.cmd == "fun-gate":
         out = fun_gate(a.project, a.stretch, a.passed_by)
     elif a.cmd == "content":
-        out = set_content(a.project, a.set, a.engine, a.root) if a.set else content_root(a.project, a.engine)
+        if a.folder and not a.set:
+            ap.error("--folder needs --set")
+        if any("=" not in f for f in a.folder):
+            ap.error("--folder: KIND=FOLDER")
+        try:
+            out = (set_content(a.project, a.set, a.engine, a.root, dict(f.split("=", 1) for f in a.folder)) if a.set
+                   else content_root(a.project, a.engine))
+        except ValueError as e:
+            ap.error(str(e))
+    elif a.cmd == "snapshot":
+        out = snapshot(a.project)
+    elif a.cmd == "check":
+        out = check(a.project)
     else:
         out = migrate(a.project, a.apply)
     print(json.dumps(out, ensure_ascii=False))
-    return 0
+    return 1 if a.cmd == "check" and not out["ok"] else 0
 
 
 if __name__ == "__main__":
