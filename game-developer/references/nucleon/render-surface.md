@@ -6,6 +6,7 @@ Material files are `.ncmat` tables (engine docs `MATERIALS.md`, `MATERIAL_GRAPH.
 - **Use** three scales on the same surface: broad patches (0.5-1 per metre), grain (about 10), pores (about 60). Let them move colour **and** roughness together: a damp patch is darker and smoother.
 - **On**: a graph `.ncmatgraph` with nodes `noise.noise` (`Perlin | Simplex | Value`, octaves 1-8) or `noise.voronoi` into `output.material`; the material says `graph = "path"`, variants change `params`. Position left unconnected is the world position: no seams, no repeat. For something that moves connect the object position, or the pattern swims through it.
 - **Trap**: `values` holds **one entry per pin**, also for a vec3. `values = {0, 9, 2.1, 0.5}` is Position, Scale, Lacunarity, Gain. One entry too many makes Scale 0: a flat grey and no error.
+- **Never `Value` through a threshold** (pores, chips, stains): it lives on a square grid and the spots come out as little right-angled pieces. `Simplex` has no such grid.
 - **Wrong if** it crawls when the camera moves (grain finer than a pixel at that distance), you can count its period, or a real material looks like camouflage (one scale only).
 - **Pair**: the same material in one tone, then the graph; plus the camera moving closer.
 - **Limit**: evaluated per pixel. Bake it to a texture when the object never changes.

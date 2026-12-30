@@ -312,7 +312,7 @@ def noise_graph():
     Colour and roughness move together (a damp patch is darker AND smoother)."""
     n = lambda i, scale, octaves, kind: ('{id=%d,def="noise.noise",x=0,y=%d,values={0,%s,2.1,0.5},'
                                          'props={noise="%s",octaves="%d",turbulence="No",range="0 to 1"}}' % (i, i * 90, scale, kind, octaves))
-    rows = [n(1, 0.9, 3, "Perlin"), n(2, 8.0, 2, "Simplex"), n(3, 48.0, 1, "Value"),
+    rows = [n(1, 0.9, 3, "Perlin"), n(2, 8.0, 2, "Simplex"), n(3, 42.0, 2, "Simplex"),
             '{id=13,def="math.smoothstep",x=120,y=0,values={0.38,0.62,0}}', '{id=14,def="math.smoothstep",x=120,y=90,values={0.22,0.78,0}}',
             '{id=15,def="math.smoothstep",x=120,y=180,values={0.24,0.44,0}}',
             '{id=4,def="math.multiply",x=260,y=0,values={1,0.52}}', '{id=5,def="math.multiply",x=260,y=90,values={1,0.28}}',
