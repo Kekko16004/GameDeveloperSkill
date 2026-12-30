@@ -46,7 +46,7 @@ class Player:
         if self.lies.get("equal") == cid:
             tone = 0
         if self.lies.get("noise") == cid:
-            tone = {"A": 0, "B": 3}.get(tag, 0)
+            tone = {"A": 0, "B": 3, "A2": 3}.get(tag, 0)
         if self.lies.get("faint") == cid and side == "b":
             tone = 5
         if self.lies.get("path") == cid and side == "b":
@@ -54,8 +54,6 @@ class Player:
         for i, n in enumerate(cfg["shots"].values()):
             if not (self.lies.get("still") == cid and "_f" in n):
                 picture(os.path.join(cfg["out"], n), tone + i)
-        if cfg["again"]:
-            picture(os.path.join(cfg["out"], cfg["again"]), 3 if self.lies.get("noise") == cid else tone)
         shots = [n for n in cfg["shots"].values() if os.path.exists(os.path.join(cfg["out"], n))]
         with open(os.path.join(cfg["out"], cfg["dump"]), "w", encoding="utf-8") as f:
             f.write("setting\tkey=exposure\tvalue=%s\n" % (2 if self.lies.get("exposure") == cid and side == "b" else 1))
@@ -223,6 +221,26 @@ class Flow(unittest.TestCase):
         self.do("run", "--only", "04")
         self.assertNotIn("verdict", rc.load(self.d)["cases"]["04"])
 
+    def test_a_repeat_changes_the_noise_and_nothing_else(self):
+        self.drawn()
+        self.judge("04")
+        before = rc.load(self.d)["cases"]["04"]
+        rc.play = Player(rc.builtin_plan(), {"noise": "04"})                    # it would draw another B: a repeat never asks for it
+        self.assertEqual(self.do("run", "--only", "04", "--repeat")[0], 0)
+        after = rc.load(self.d)["cases"]["04"]
+        self.assertEqual({k: after[k] for k in ("diff", "verdict")}, {k: before[k] for k in ("diff", "verdict")})
+        self.assertEqual((before["noise"]["mean"], after["noise"]["mean"]), (0, 3))
+        rc.play = Player(rc.builtin_plan(), {"crash": "04"})
+        self.assertEqual(self.do("run", "--only", "04", "--repeat")[0], 1)
+        self.assertIn("verdict", rc.load(self.d)["cases"]["04"])                # a repeat that failed leaves the pair alone
+        picture(os.path.join(self.d, "foto", "04_A.png"), 9)
+        self.assertIn("non è più la foto", self.do("run", "--only", "04", "--repeat")[1]["failed"][0]["error"])
+
+    def test_a_repeat_needs_a_pair(self):
+        self.do("init")
+        rc.play = Player(rc.builtin_plan())
+        self.assertIn("non ha ancora la coppia", self.do("run", "--only", "04", "--repeat")[1]["failed"][0]["error"])
+
     def test_a_judgement_given_while_another_case_is_drawn_is_kept(self):
         self.drawn()
         player = rc.play
@@ -323,20 +341,19 @@ class RealRunner(unittest.TestCase):
         self.fails("exit 3", "codice 3")
         self.fails("""echo '{"error":"scena non pronta al fotogramma 8"}' > 04_A.jsonl""", "scena non pronta")
         self.fails("""echo '{"shot":"04_A.png","stats":{}}' > 04_A.jsonl; """ + done, "manca 04_A.png")      # the old picture was removed first
-        self.fails("""echo png > 04_A.png; echo '{"shot":"04_A.png","stats":{}}' > 04_A.jsonl; """ + done, "manca 04_A2.png")
-        ok = self.play("""echo "[nc] software rasterizer: llvmpipe (x) draws on the processor"; echo png | tee 04_A.png > 04_A2.png
+        ok = self.play("""echo "[nc] software rasterizer: llvmpipe (x) draws on the processor"; echo png > 04_A.png
                           echo '{"shot":"04_A.png","stats":{"ssao":false}}' > 04_A.jsonl; """ + done)
         self.assertEqual((ok["software"], ok["renderer"], ok["shots"]["04_A.png"]), (True, "llvmpipe (x)", {"ssao": False}))
 
     @unittest.skipIf(os.name == "nt", "sh")
     def test_the_switches_reach_the_player_as_numbers(self):
-        ok = self.play("""echo png | tee 04_A.png > 04_A2.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
+        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
                           echo '{"done":true}' >> 04_A.jsonl""")
         self.assertEqual(ok["shots"]["04_A.png"], {"env": "01"})
 
     @unittest.skipIf(os.name == "nt", "sh")
     def test_a_queue_goes_before_every_run(self):
-        ok = self.play("""echo png | tee 04_A.png > 04_A2.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"turn\\":\\"$TURN\\"}}" > 04_A.jsonl
+        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"turn\\":\\"$TURN\\"}}" > 04_A.jsonl
                           echo '{"done":true}' >> 04_A.jsonl""", prefix=("env", "TURN=2"))
         self.assertEqual(ok["shots"]["04_A.png"], {"turn": "2"})
 
