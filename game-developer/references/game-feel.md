@@ -43,6 +43,16 @@ Take the *feeling* word of the one page and let it choose. Do not apply the same
 
 The **signature reaction**: one effect that exists only in this game and belongs to its rule (the light bends, the ink spreads, the crowd inhales). It gets more time than all the others together.
 
+## One event, every answer
+
+The game says what happened once; sound, particles, camera, vibration and interface listen. Nobody measures it again.
+
+`{name, who, where, strength 0-1, surface}`: `step`, `jump`, `land`, `hit`, `pickup`, plus the game's own. `strength` comes from the physics (fall speed, impact), not from a constant.
+
+- **Steps come from the foot.** The clip carries its contact events (a model of ours delivers them, [nmodeller.md](nmodeller.md)); no clip event yet → the frame the foot's height reaches the ground. A timer slides away from the feet at the first change of speed.
+- **One owner of time.** Slow motion, pause and hit-stop go through one place with a stack, so two effects cannot leave the game slowed. Hit-stop holds the two actors only.
+- **Test:** count `step` events in 5 s of walking and running against the contacts of the clip; pause during a hit-stop and resume at normal speed.
+
 ## Always
 
 - Switches: screen shake (0 / 50 / 100%), flashes off, reduced motion, rumble off. With shake at zero every event must still read through sound, scale or colour.

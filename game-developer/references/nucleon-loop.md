@@ -6,6 +6,7 @@ Nucleon is the engine proposed first (owner decision 2026-11-30, [engines.md](en
 
 | File | What is in it | Read it when |
 |---|---|---|
+| [nucleon/start.md](nucleon/start.md) | the one page every Nucleon worker reads: the two frames, your editor, the commands, engine gaps | every Nucleon worker |
 | [nucleon/core.md](nucleon/core.md) | requirements, coordinates (Z up trap), rules, **parallel editors and level locks (§11)**, **engine inbox (§12)** | every Nucleon worker |
 | [nucleon/bridge.md](nucleon/bridge.md) | `ncli.py`: transport, hidden desktop, locks, build / lint / shot / play-test / bench / playthrough / entity / run-game | the worker runs the engine |
 | [nucleon/tools.generated.md](nucleon/tools.generated.md) | every MCP tool and CLI command of the build, generated from the engine (`nc_sync.py`) | search it for one tool; never read it whole |
@@ -31,7 +32,7 @@ Nucleon is the engine proposed first (owner decision 2026-11-30, [engines.md](en
 | world-gen | Procedural World component (`worldgen`: preset, seed, generate) when the GDD world is open nature / island / highlands; caves and tunnels with `landscape` `terraform*`; dungeon / cave grid / village with `nc_world.py` + `build`; then `lint --play` ([world-gen.md](world-gen.md) "Nucleon") |
 | level-build | blueprint JSON (kit roles / kit rooms / `scatter`) -> `cycle` in the worker's own editor on its own sublevel (one worker per blueprint or area, up to N editors at once, core.md §11); interiors with `room_create` / `room_cut_opening` and occlusion portals ([level-builder.md](level-builder.md) "Nucleon") |
 | world-assembly | the persistent level: `levels add` / `set` for every sublevel (streaming mode, volumes), world settings, one integration play-test across sublevels |
-| hero-asset | [hero-procedural.md](hero-procedural.md): `blender -b -P Tools/<asset>_build.py` (hero_kit) -> GLB -> `call asset_import '{"sources":[...],"folder":"<meshes>/Hero"}'` -> `pieces` row with `rotation [0,0,180]` (front toward the player) -> `build --save <level>` -> `shot` |
+| hero-asset | [nmodeller.md](nmodeller.md): `Tools/<asset>.forma` -> GLB `--profile nucleon` -> `call asset_import '{"sources":[...],"folder":"<meshes>/Hero"}'` -> `pieces` row -> `build --save <level>` -> `shot` |
 | lookdev | render profile -> `nc_mat.py auto` + `assign` (§8a) + `check` -> `.gds/art/look/<name>.json` from the board -> `nc_world.py look` or `lighting_set` on the persistent level -> shots in Game View (`NC_EDITOR_GAME_VIEW=1`) -> art review |
 | characters | template pawn (`Content/Actors/Player.ncactor`, Character Movement, `.ncanim` through `anim_graph`); materials skin / eye / hair checked on shots; FPS: first-person kit (§5); enemies: navigation volume + navmesh job, `nc.ai` ([characters.md](characters.md) "Nucleon") |
 | systems | `Content/Scripts/<system>.lua` + actor scripts + `test_<verb>.lua`; tuning live with `play_world`; autosaves with `save.saveAsync`; Blueprint only if the GDD says so; weapons = rules in Lua over `Raycast*` hit zones (§5) |

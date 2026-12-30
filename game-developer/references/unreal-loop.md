@@ -33,7 +33,7 @@ Presets: `realistic-overcast`, `realistic-golden`, `realistic-noon`, `realistic-
 ## Assets (realistic)
 
 1. **Megascans / Fab**: free for Unreal projects. In-editor: Fab window (drag into level). Headless: FabCLI (`fab.enabled: true`, `fabcli download <uid> -o <fab.library_path>`) + `gds_ue.import_folder`.
-2. **Poly Haven** (CC0) models, HDRIs, textures: `scripts/polyhaven.mjs` or the Blender MCP.
+2. **Poly Haven** (CC0) models, HDRIs, textures: `scripts/polyhaven.mjs`.
 3. Characters: MetaHuman (free, in-editor) or Quaternius UBC retargeted; animations from the UE sample packs.
 4. One family: Megascans + Poly Haven mix well (both photogrammetry); do not add low-poly kits.
 
@@ -41,7 +41,7 @@ Presets: `realistic-overcast`, `realistic-golden`, `realistic-noon`, `realistic-
 
 - Landscape from `gds_ue.py heightmap` (or Landscape sculpt tools), material with layer auto-blend by slope/height (Megascans surfaces).
 - Scatter with **PCG** (built-in): a PCG Volume + graph `Surface Sampler → Density Filter (slope/height) → Static Mesh Spawner` with Megascans foliage. One graph per biome; seed exposed. Generate, then `gds_ue.lint`.
-- Buildings: modular Megascans/Fab kits or Blender `gds_building.py` export (realistic materials swapped in UE).
+- Buildings: modular Megascans/Fab kits or our buildings ([native-buildings.md](native-buildings.md); realistic materials swapped in UE).
 
 ## Traps from a real Unreal project (adapted from mango-gamedev, MIT: [PROVENANCE.md](../PROVENANCE.md))
 

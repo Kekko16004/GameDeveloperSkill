@@ -84,7 +84,6 @@ Senza questo file la fase non è fatta. Senza `lint:` con `issues: 0` è FAIL og
 | Pezzi messi uno a uno, facce modificate a mano | scarta; la specifica si corregge e si ricostruisce |
 | Forme provvisorie visibili dopo l'arte, scena piatta e grigia | FAIL: catalogo o luci, non altri cubi |
 | Un modello ritoccato a mano o senza script che lo ricostruisce | FAIL |
-| Blender puntato a http://localhost:9876/mcp | FAIL: serve uvx stdio |
 | Due famiglie di kit nella stessa scena, kit gratuito lasciato com'era | FAIL |
 | Modello importante sotto i 15 KB | retry: è un cubo |
 | Interfaccia senza varianti sopra una foto vera, o che cade in `slop_check.py` | rifai le varianti |

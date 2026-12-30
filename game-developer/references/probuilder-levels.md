@@ -9,7 +9,7 @@ Package: `com.unity.probuilder` (≥ 6.1.2 on Unity 6000.5+, installer sets it).
 
 Never build a room by chaining `create_shape` + `delete_faces` + `extrude_faces` by index. That is how the agent gives up and drops a cube.
 
-## Why this instead of Blender walls
+## Why this instead of modelled walls
 
 - Snap is Unity grid. Geometra `1m / 2m / 4m` is exact. No FBX axis flip.
 - Colliders come with the mesh (`GDS.PB.Finish` adds MeshCollider). No import scale `0.01`.
@@ -40,4 +40,4 @@ Doors/windows are legs + lintel/sill boxes (no CSG). Corridors = a room with `op
 - Every shell gets a palette material (`GDS.LookDev.ApplyPalette`) — grey default is only for greybox.
 - After any `manage_probuilder` edit: `validate_mesh`, then `GDS.SceneLint.RunJson()`.
 - `set_pivot` is unreliable; the builder never depends on pivots.
-- Never export ProBuilder to Blender "to make it pretty". Dress with kits, light with LookDev.
+- Never remodel a ProBuilder shell "to make it pretty". Dress with kits, light with LookDev.

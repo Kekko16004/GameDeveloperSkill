@@ -1,6 +1,6 @@
 # PHASE kit-build (`kit: original` o la parte originale di `mixed`)
 
-Tu costruisci i pezzi del kit di **questo** gioco. Leggi `original-kit.md`, `.gds/art/IDENTITY.md`, `nmodeller.md` (con `modelBackend: blender`: `hero-procedural.md`), `asset-contract.md`.
+Tu costruisci i pezzi del kit di **questo** gioco. Stile da `IDENTITY.md`.
 Il parent ti dà `KIT_STEP=plan|golden|batch|photo`.
 
 - **plan**: `.gds/art/kit/KIT.md` dall'elenco dei luoghi: 12-25 pezzi, griglia, forme in numeri, 3-5 materiali.
@@ -9,4 +9,4 @@ Il parent ti dà `KIT_STEP=plan|golden|batch|photo`.
 - **photo**: la stanza con tutti i pezzi e le 5 domande della "foto di famiglia", risposte da chi non ha modellato.
 
 DO NOT: copiare la forma di un kit gratuito, ritoccare un modello a mano, scalare un pezzo per farne una variante, personaggi e oggetti importanti (hanno la loro fase).
-Gate `.gds/gates/07-kit-<passo>.md`: `backend:`, script, `check_glb: errors 0`, giunti chiusi, triangoli, foto guardate, risposte; `showcase.py asset` per ogni pezzo finito.
+Gate `.gds/gates/07-kit-<passo>.md`: script, `check_glb: errors 0`, giunti chiusi, triangoli, foto guardate, risposte; `showcase.py asset` per ogni pezzo finito.

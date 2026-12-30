@@ -55,7 +55,7 @@ Commands (python ncli.py <command> -h for the options):
   post list|add|set       Post Process Volumes (settings, blendable materials)    material domain PATH   material_domain
   assets / import         asset_search / asset_import (--place puts the models in the level)
   commands / command ID   list_commands / run_command (edit.undo, edit.redo, file.save, tools.build_reflection_captures ...)
-  input get|set           get_input_mapping / set_input_mapping (Config/Input.lua)
+  input get|set           get_input_mapping / set_input_mapping (Settings/Input.lua)
   docs list|switch|open|close   the editor's document tabs (actor, mesh, preferences, project settings)
   play start|stop|pause|resume|step   play_control
   lua CODE|@file          run_lua (ENGINE coordinates, Y up; not undoable)
@@ -1530,7 +1530,7 @@ def cmd_command(a, ed):
 
 
 def cmd_input(a, ed):
-    """get_input_mapping / set_input_mapping (Config/Input.lua): read as Lua text, replace from a file."""
+    """get_input_mapping / set_input_mapping (Settings/Input.lua): read as Lua text, replace from a file."""
     if a.action == "get":
         res = ed.call("get_input_mapping")
         if a.out:
@@ -3222,7 +3222,7 @@ def main():
     c.add_argument("--limit", type=int, default=100)
     c = sub.add_parser("command", help="run_command ID (edit.undo, edit.redo, file.save, tools.build_reflection_captures, ...)")
     c.add_argument("id")
-    c = sub.add_parser("input", help="get_input_mapping / set_input_mapping (Config/Input.lua)")
+    c = sub.add_parser("input", help="get_input_mapping / set_input_mapping (Settings/Input.lua)")
     c.add_argument("action", choices=["get", "set"])
     c.add_argument("file", nargs="?", help="set: the Lua file")
     c.add_argument("--out", help="get: write the Lua text here")

@@ -19,6 +19,7 @@ RULES = os.path.join(SKILL, "config", "rules.json")
 SOURCES = {
     "references/gates.md": r"^(\d+[a-z]?)\.\s+",
     "references/workers.md": r"^(\d+)\.\s+\*\*",
+    "references/worker-contract.md": r"^(\d+)\.\s+\*\*",
     "SKILL.md": r"^(\d+)\.\s+|^- \*\*",
     "references/playtest.md": r"^- \*\*|^\d+\.\s+",
 }

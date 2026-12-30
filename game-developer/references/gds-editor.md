@@ -17,7 +17,6 @@ Call path: `unity command gds_*` (registered) → `unity command eval "return GD
 | `GDS.PB` (ProBuilder) | `return GDS.PB.Room(new Vector3(0,0,0), 8, 3, 8, "S:1,N:0:window", "<materials>/Mat_Palette_2.mat");` | real ProBuilder room with door/window gaps, colliders, static flags |
 | | `GDS.PB.Tower(center, 3f, 9f, 8)`, `GDS.PB.Stairs(pos, 2f, 3f, 4f, 10, 90)`, `GDS.PB.Arch(...)` | towers / stairs / arches |
 | `GDS.Village` | `return GDS.Village.BuildFromFile(".gds/art/blueprints/village_a.json");` | terrain + roads + plaza + lots with buildings facing the street + fences + street props + forest ring → `.gds/lint/village-<name>.json` |
-| Blender generator | `powershell -File SKILL/scripts/gds-building.ps1 -Spec .gds/art/specs/inn.json -ProjectPath PROJECT` | real low-poly house (frames, trims, roofs, beams, balconies, interior) → `<meshes>/Exports/building_<name>.fbx` + preview PNG ([blender-building.md](blender-building.md)) |
 | `GDS.World` | `return GDS.World.BuildFromFile(".gds/art/world/overworld.json");` (`gds_world`) | procedural terrain / island / dungeon / cave / voxel world + spawn/goal → `.gds/lint/world-<name>.json` ([world-gen.md](world-gen.md)) |
 | `GDS.Shots` | `return GDS.Shots.Capture(".gds/screenshots/x.png", 1600, 900, "aerial");` (`gds_shot`) / `Sheet(prefix)` (`gds_sheet`) | PNG from a real camera render (post included, works headless) |
 | `GDS.SceneLint` | `return GDS.SceneLint.RunJson();` | `.gds/lint/scene-lint.json`: buried / floating / noCollider / pink / nonUrp / outOfBounds |

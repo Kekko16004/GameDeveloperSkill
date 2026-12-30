@@ -22,7 +22,7 @@ REPO = os.path.dirname(SKILL)
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 SCAN = ("references", "agents", "templates", "command")
 # references nobody names yet (found by the first run of this check); delete the entry when it is linked or removed
-KNOWN_ORPHANS = {"blender-game-assets.md"}
+KNOWN_ORPHANS = set()
 
 
 def md_files():

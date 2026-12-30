@@ -32,7 +32,7 @@ Several workers build different levels or sublevels of the same game at the same
 |---|---|---|---|
 | level | `PROJECT/Saved/ncli-locks/<hash>-<name>.lock`, key = the project-relative `.nclevel` path, optionally one entity (`--entity ID`). Run commands: the global `--lock-level FILE` (or `NCLI_LOCK_LEVEL`); by hand: `ncli lock acquire --level FILE --owner O [--pid PID]`, `renew`, `release` | the worker whose task has `lvl:<path>` | one build / lint / play run of that level |
 | persistent | the level lock of the persistent level | world-assembly, lookdev (world settings), the parent's integration play-test | one run |
-| project files | the same, `--lock-level project.ncproject` (also `Config/Input.lua`) | a run that writes input, weather `--scope project`, render-layer names, the render profile | one run |
+| project files | the same, `--lock-level project.ncproject` (also `Settings/Input.lua`) | a run that writes input, weather `--scope project`, render-layer names, the render profile | one run |
 | editor slot | `~/.game-developer/slots/editor-<i>.lock`, i = 1..N: the global `--max-parallel N\|auto` (or `lock acquire --max-parallel auto`); `ncli lock slots` shows them | every editor a worker keeps open, any project of the machine | the editor's life |
 | GPU run lock | `~/.game-developer/gpu.lock` (machine wide), taken by every run command together with its level lock | each engine run: runs of different levels take turns on the GPU, their editors and file work do not | one run |
 

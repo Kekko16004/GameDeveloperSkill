@@ -1,12 +1,18 @@
 # PHASE level-build
 
-Tu fai SOLO UN blueprint: `$BP_NAME` (riga di `.gds/art/blueprints/PLAN.md`). Leggi `level-builder.md`, `scene-lint.md`, `geometra.md`, `.gds/art/kit-catalog.json`.
-1. Scegli dal catalogo i file per i ruoli `floor wall wallDoor wallWindow corner roof stair` (stessa famiglia). Se manca `wall`/`floor` nel kit → `mode: probuilder` (interni/dungeon) oppure edificio `building-gen` come `props` con `collider: mesh`. MAI cubi Unity.
-2. Scrivi `.gds/art/blueprints/$BP_NAME.json`: pianta con `volumes` (L/T/U se PLAN.md lo dice), `openings` per volume, `partitions` interne con porta, `stairs` + `floorHoles` se >1 piano, `attach` (lanterne, insegne, tende, fioriere: almeno 2 per facciata visibile), `fences` se il lotto ne ha, `props` interni con coordinate relative, `scatter` esterno con `avoidRadius`.
-3. Lock Unity (`unity-lock.ps1 -Owner level-build:$BP_NAME`), poi `unity command gds_build --blueprint .gds/art/blueprints/$BP_NAME.json` → leggi `missingRoles`/`warnings`, correggi il JSON e rilancia finché `missingRoles: []`.
-4. `unity command gds_lint --autofix true` poi `gds_lint` → `issues: 0`. Un muro per linea condivisa: lint deve mostrare `overlappingWalls: 0 overlappingFloors: 0` (se no: correggi `openings`/`omit`/`wallOwner` e ricostruisci i DUE blueprint della linea; warning "built by X, not in the scene" = costruisci X).
-5. `unity command gds_shot --out .gds/screenshots/020-build-$BP_NAME.png --view orbit1`, poi rilascia il lock (`-Release`). Se il build fallisce: rilascia, correggi il JSON fuori lock, rientra.
-VIETATO: `manage_gameobject` per piazzare muri, ProBuilder MCP face-by-face, Blender, seconda famiglia, "visto che ci sono faccio anche la casa B".
-Gate: `.gds/gates/07-build-$BP_NAME.md` con `build:` JSON, `lint:` JSON, PNG. Parent Read del PNG solo per stile (coerenza famiglia), non per misurare.
+Tu fai SOLO UN blueprint, quello della riga (`.gds/art/blueprints/PLAN.md`).
 
-Nucleon (specialista `gd-level-designer`): stessa fase, un blueprint = un'area = un **sottolivello** (`lvl:` nella Note del task). Il tuo editor (con `--as` e `--pref-dir` tuoi: `serve` se la sessione del progetto è libera, altrimenti `--stdio`, core.md §11), il tuo sottolivello caricato e reso corrente, `ncli --as level-build:$BP_NAME --lock-level <tuo sottolivello> --max-parallel auto cycle .gds/art/blueprints/$BP_NAME.json --owner level-build:$BP_NAME`, salvataggio SOLO del tuo sottolivello (`levels save`), lint in `.gds/lint/scene-lint-<livello>.json`; mai `save_scene` del livello persistente ([nucleon/core.md](../nucleon/core.md) §11, [level-builder.md](../level-builder.md) "Nucleon").
+1. Ruoli `floor wall wallDoor wallWindow corner roof stair` dal catalogo `.gds/art/kit-catalog.json`, una sola famiglia. Manca `wall` o `floor` → stanze del builder, oppure un edificio di building-gen come prop con collider esatto. MAI cubi.
+2. Scrivi `.gds/art/blueprints/<name>.json`: pianta, aperture, pareti interne con porta, scale se c'è più di un piano, dettagli sulle facciate visibili (almeno 2: lanterne, insegne, tende, fioriere), recinzioni se il lotto ne ha, arredo, scatter fuori con raggio libero attorno.
+<!-- engine: nucleon -->
+3. Un blueprint = un'area = un **sottolivello** (`lvl:` nella Note). Il tuo editor, il tuo sottolivello caricato e reso corrente:
+   `ncli --as level-build:<name> --pref-dir … --lock-level <sottolivello> --max-parallel auto cycle .gds/art/blueprints/<name>.json --owner level-build:<name>`; salva SOLO il tuo (`levels save`), mai `save_scene` del livello persistente.
+4. Lint in `.gds/lint/scene-lint-<livello>.json` → `issues: 0`. Un errore si corregge nel JSON e si ricostruisce.
+<!-- /engine -->
+<!-- engine: unity unreal godot web -->
+3. Lock (`unity-lock.ps1 -Owner level-build:<name>`), `unity command gds_build --blueprint …` → leggi `missingRoles`/`warnings`, correggi il JSON e rilancia finché `missingRoles: []`.
+4. `gds_lint --autofix true` poi `gds_lint` → `issues: 0`, `overlappingWalls: 0`, `overlappingFloors: 0` (se no: `openings`/`omit`/`wallOwner` e ricostruisci i DUE blueprint della linea).
+5. `gds_shot --out .gds/screenshots/020-build-<name>.png --view orbit1`, poi rilascia il lock. Build fallita: rilascia, correggi il JSON fuori dal lock, rientra.
+<!-- /engine -->
+VIETATO: piazzare muri a mano, modelli nuovi, seconda famiglia, «già che ci sono faccio anche la casa B».
+Gate `.gds/gates/07-build-<name>.md`: `build:` JSON, `lint:` JSON, `scene: {instances, drawCalls, outOfReach}`, PNG.

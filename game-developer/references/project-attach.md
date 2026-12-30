@@ -54,7 +54,7 @@ GDD.md  DECISIONI.md  launch/                 stay at the root (the owner's docu
 .gds/project.json                             engine, contentMode, contentRoot, layout (below)
 .gds/GAME_TASKS.md  GAME_CONTEXT.md  ASSET-LEDGER.md
 .gds/gates/  lint/  progress/  tests/  perf/  bench/  design-review/  screens/  design/      (were docs/<name>)
-.gds/screenshots/  captures/  art/ (blueprints, world, look, reference, kit-catalog.json, exports, cc0, materials)  ui/ (tokens.css, mocks)  blender/  voxel/  _backup/
+.gds/screenshots/  captures/  art/ (blueprints, world, look, reference, kit-catalog.json, exports, cc0, materials)  ui/ (tokens.css, mocks)  voxel/  _backup/
 .gds/panel-*  tasks-stamp.json  tasks-journal.jsonl                                           (panel and tasks.py bookkeeping)
 ```
 

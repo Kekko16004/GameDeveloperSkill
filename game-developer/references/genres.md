@@ -35,7 +35,7 @@ Tests of the row: a GDS test shoots the target actor's head and torso from the p
 
 ### FPS hard rules (from a real first-person playthrough; each one fails the gate, [gates.md](gates.md) item 28)
 
-1. **View model judged in the engine**, from the game camera, never from Blender previews (they hide clipping, scale and hand placement).
+1. **View model judged in the engine**, from the game camera, never from the modeller's previews (they hide clipping, scale and hand placement).
 2. **Every clip checked at its closest frame** (draw, fire peak, reload, inspect) with a shot from the game camera, for near-plane clipping of weapon or arms. Reason: a clip that looks fine at rest cuts through the camera at its peak.
 3. **ADS sight picture checked**: one shot per weapon, sights or optic on the crosshair line, nothing covering the target, FOV change sensible.
 4. **One-handed or two-handed on purpose per weapon type** (pistol, SMG, rifle, shotgun...), written in the weapon spec; the hands then follow it (no free hand floating off the weapon).

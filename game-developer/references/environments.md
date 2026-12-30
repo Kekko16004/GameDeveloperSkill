@@ -31,7 +31,7 @@ The table above names Unity's tools; with Nucleon each setting has an engine-nat
 
 ## Caves — the gap and the recipe
 
-There is no free modular cave kit that matches the low-poly families. Do not invent one and do not hand-model in Blender. Nucleon: terraform caves first (above). Unity, or a cave with no terrain above it: build it in this order:
+There is no free modular cave kit that matches the low-poly families. Do not invent one and do not hand-model one. Nucleon: terraform caves first (above). Unity, or a cave with no terrain above it: build it in this order:
 
 1. **Shell** — one blueprint, `mode: probuilder`, palette stone material. A cave is a volume with an irregular plan: 2–4 `volumes` overlapping, `floors: 1`, `roof: none`, a few `openings` (entrance, side passage), `wallHeight` 4–6. `GDS.PB` builds the shell; `GDS.SceneLint` must still return `issues: 0`.
 2. **Dressing** — `props` and `scatter` from the nature kit: rocks, stalagmites (scaled rocks), rubble. `avoidRadius` around the walkable path so the player can cross.
@@ -44,6 +44,6 @@ Kit first, always. `mode: kit` with the dungeon family from `cc0-sources.md` (Ke
 
 ## Search discipline (hero props, any environment)
 
-- Search the real catalogs through their tools: `search_polypizza_models`, `search_polyhaven_assets(asset_type="models")`, `search_sketchfab_models(downloadable=True)` filtered to CC0. Never describe an asset from memory and model it.
+- Search the real catalogs (polypizza, polyhaven models, Sketchfab CC0; [cc0-sources.md](cc0-sources.md) §4). Never describe an asset from memory and model it.
 - FabCLI (`fab.enabled: true` in config.json) covers the user's OWN Fab/MegaScan library only: `fabcli search` / `fabcli download`. It is not a general asset source and it is off unless the user enabled it.
 - One family per slice still applies: a stylized cave keeps stylized hero props (decimate + flatten materials), not raw photogrammetry.

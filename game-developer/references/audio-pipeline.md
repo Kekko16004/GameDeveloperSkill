@@ -54,10 +54,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\kilo\
 
 #### Passi del Giocatore (`PlayerController.cs`):
 ```csharp
-if (isMoving && stepTimer >= stepInterval)
+// chiamata dall'evento di contatto della clip (un evento per piede), mai da un timer
+public void OnStep(string foot)
 {
-    AudioManager.Instance.PlayFootstep("stone"); // oppure "wood", "dirt"
-    stepTimer = 0f;
+    AudioManager.Instance.PlayFootstep(SurfaceUnder(foot)); // "stone", "wood", "dirt"
 }
 ```
 

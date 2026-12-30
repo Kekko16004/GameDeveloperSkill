@@ -1,5 +1,5 @@
 {
- "_doc": "Per phase (its brief is references/phases/<phase>.md): the files a worker loads. engineFiles = the engine files that phase needs (listed in its prompt); engineOptional = read only when the GDD needs it (first-person game, streaming, weather...). Used by scripts/context_budget.py; --check fails on a missing file. backendOptional = read only when the GDD's modelBackend is nmodeller or auto (references/nmodeller.md), not counted in the numbers.",
+ "_doc": "Per phase (its page is references/phases/<phase>.md): the parts of the guides its worker gets. `file#Heading` = only that section. reads = every engine; otherEngines = every engine but Nucleon; unityFamily = Unity, Unreal, Godot (they share the GDS blueprints and the scene lint); engineFiles = this engine; engineOptional = named in the brief, opened only when the game needs it. tracks = short names of the Fase column. scripts/brief.py builds the brief from here, scripts/context_budget.py counts it; --check fails on a missing file.",
  "parent": [
   "SKILL.md",
   "references/workers.md",
@@ -7,8 +7,9 @@
   "command/game.md"
  ],
  "prompt": [
-  "references/workers.md#Contesto minimo",
-  "references/workers.md#Contratto"
+  "references/worker-contract.md#Contesto minimo",
+  "references/worker-contract.md#Contratto",
+  "references/specialists.md#Rules every game specialist follows"
  ],
  "engine": {
   "nucleon": {
@@ -62,8 +63,10 @@
     "references/phases/gdd.md"
    ],
    "reads": [
-    "references/creative.md",
-    "references/gdd-interview.md",
+    "references/gdd-interview.md#What the brief must cover",
+    "references/gdd-interview.md#The technical sheet",
+    "references/gdd-interview.md#Closing",
+    "references/creative.md#3. The game",
     "references/genres.md",
     "references/styles.md",
     "references/gdd-template.md"
@@ -75,7 +78,9 @@
     "references/prototype.md#PHASE prototype"
    ],
    "reads": [
-    "references/prototype.md",
+    "references/prototype.md#Rules",
+    "references/prototype.md#In which engine",
+    "references/prototype.md#Before showing it",
     "references/game-feel.md",
     "references/web-loop.md#The stack and why"
    ],
@@ -87,9 +92,10 @@
     "references/phases/visual-identity.md"
    ],
    "reads": [
-    "references/visual-identity.md",
-    "references/art-direction.md",
-    "references/styles.md"
+    "references/visual-identity.md#1. The direction",
+    "references/visual-identity.md#4. Must hold",
+    "references/art-direction.md#1. Reference board",
+    "references/styles.md#^"
    ],
    "agent": "gd-concept-designer"
   },
@@ -103,8 +109,8 @@
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
+     "references/nucleon/core.md#1. Requirements",
      "references/nucleon-loop.md#9. Phase mapping"
     ]
    }
@@ -115,16 +121,18 @@
     "references/phases/task-decomposition.md"
    ],
    "reads": [
-    "references/task-decomposition.md",
-    "references/asset-refs.md",
-    "references/art-pipeline.md",
-    "references/level-builder.md",
-    "references/context-management.md",
-    "templates/GAME_TASKS.md",
-    "templates/GAME_CONTEXT.md"
-   ],
-   "backendOptional": [
-    "references/nmodeller.md"
+    "references/task-decomposition.md#^",
+    "references/task-decomposition.md#Merge rules",
+    "references/task-decomposition.md#Keep separate",
+    "references/task-decomposition.md#Typical slice budget",
+    "references/task-decomposition.md#Scelte dell'inizio",
+    "references/task-decomposition.md#Row format",
+    "references/task-decomposition.md#Quality baseline tasks",
+    "references/task-decomposition.md#User-provided assets",
+    "references/level-builder.md#Which builder",
+    "references/art-pipeline.md#Rank",
+    "references/art-pipeline.md#Worker routing",
+    "templates/GAME_TASKS.md"
    ]
   },
   "greybox": {
@@ -133,18 +141,20 @@
    ],
    "reads": [
     "references/greybox.md",
-    "references/level-builder.md",
-    "references/geometra.md",
-    "references/scene-lint.md"
+    "references/geometra.md"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md",
+     "references/nucleon/spec.md#4. Deterministic",
+     "references/scene-lint.md#Nucleon"
     ]
    },
-   "agent": "gd-level-designer"
+   "agent": "gd-level-designer",
+   "unityFamily": [
+    "references/level-builder.md",
+    "references/scene-lint.md"
+   ]
   },
   "fun-gate": {
    "engine": false,
@@ -152,8 +162,11 @@
     "references/workflow-modes.md#PHASE fun-gate"
    ],
    "reads": [
-    "references/workflow-modes.md#Gameplay first e il fun gate",
-    "references/playtest.md"
+    "references/workflow-modes.md#Gameplay first",
+    "references/playtest.md#I bot",
+    "references/playtest.md#Verbi",
+    "references/playtest.md#Budget di performance",
+    "references/playtest.md#La carta onesta"
    ],
    "agent": "gd-qa-performance"
   },
@@ -163,19 +176,15 @@
    ],
    "reads": [
     "references/original-kit.md",
-    "references/asset-contract.md",
+    "references/nmodeller.md",
+    "references/asset-contract.md#Asset contract",
     "references/geometra.md"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md"
+     "references/nucleon/start.md"
     ]
    },
-   "backendOptional": [
-    "references/nmodeller.md",
-    "references/hero-procedural.md"
-   ],
    "agent": "gd-kit-modeller"
   },
   "kit-fetch": {
@@ -183,34 +192,46 @@
     "references/phases/kit-fetch.md"
    ],
    "reads": [
-    "references/cc0-sources.md",
-    "references/art-pipeline.md",
-    "references/gds-editor.md"
+    "references/cc0-sources.md#1. Kenney",
+    "references/cc0-sources.md#2. KayKit",
+    "references/cc0-sources.md#3. Quaternius",
+    "references/cc0-sources.md#5. Coherence",
+    "references/art-pipeline.md#Per-genre default"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md",
+     "references/nucleon/spec.md#Kit catalog"
     ]
-   }
+   },
+   "unityFamily": [
+    "references/cc0-sources.md#3c. Unity",
+    "references/gds-editor.md"
+   ]
   },
   "world-gen": {
    "prompt": [
     "references/phases/world-gen.md"
    ],
    "reads": [
-    "references/world-gen.md",
-    "references/scene-lint.md"
+    "references/world-gen.md#Which mode",
+    "references/world-gen.md#Rules"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md",
+     "references/world-gen.md#Nucleon",
+     "references/nucleon/spec.md#4b. Worlds",
+     "references/scene-lint.md#Nucleon"
     ]
    },
-   "agent": "gd-level-designer"
+   "agent": "gd-level-designer",
+   "unityFamily": [
+    "references/scene-lint.md"
+   ],
+   "otherEngines": [
+    "references/world-gen.md#Schema"
+   ]
   },
   "building-gen": {
    "engine": false,
@@ -218,11 +239,8 @@
     "references/phases/building-gen.md"
    ],
    "reads": [
-    "references/blender-building.md",
+    "references/native-buildings.md",
     "references/geometra.md"
-   ],
-   "backendOptional": [
-    "references/nmodeller.md"
    ]
   },
   "level-build": {
@@ -230,23 +248,29 @@
     "references/phases/level-build.md"
    ],
    "reads": [
-    "references/level-builder.md",
-    "references/scene-lint.md",
     "references/geometra.md"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md",
+     "references/level-builder.md#Nucleon",
+     "references/level-builder.md#Rules",
+     "references/nucleon/spec.md#4. Deterministic",
+     "references/nucleon/spec.md#Kit catalog",
+     "references/scene-lint.md#Nucleon"
     ]
    },
    "engineOptional": {
     "nucleon": [
+     "references/nucleon/spec.md#4c. Cameras",
      "references/nucleon/bridge-extra.md"
     ]
    },
-   "agent": "gd-level-designer"
+   "agent": "gd-level-designer",
+   "unityFamily": [
+    "references/level-builder.md",
+    "references/scene-lint.md"
+   ]
   },
   "world-assembly": {
    "agent": "gd-level-designer",
@@ -254,15 +278,15 @@
     "references/phases/world-assembly.md"
    ],
    "reads": [
-    "references/level-builder.md#Nucleon",
-    "references/scene-lint.md"
+    "references/level-builder.md#Nucleon"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
+     "references/nucleon/core.md#11. Parallel editors",
      "references/nucleon/gameplay-extra.md",
-     "references/nucleon/perf.md"
+     "references/scene-lint.md#Nucleon",
+     "references/nucleon/perf.md#The profiler gate"
     ]
    }
   },
@@ -270,18 +294,20 @@
    "prompt": [
     "references/phases/village.md"
    ],
-   "reads": [
-    "references/village.md",
-    "references/scene-lint.md"
-   ],
+   "reads": [],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md",
+     "references/nucleon/spec.md#4b. Worlds",
+     "references/nucleon/spec.md#Kit catalog",
+     "references/scene-lint.md#Nucleon"
     ]
    },
-   "agent": "gd-level-designer"
+   "agent": "gd-level-designer",
+   "unityFamily": [
+    "references/village.md",
+    "references/scene-lint.md"
+   ]
   },
   "asset-design": {
    "engine": false,
@@ -290,8 +316,8 @@
    ],
    "reads": [
     "references/structured-assets.md#I passi",
-    "references/single-source.md",
-    "references/art-direction.md"
+    "references/single-source.md#La regola",
+    "references/art-direction.md#1. Reference board"
    ]
   },
   "asset-variants": {
@@ -301,7 +327,7 @@
    ],
    "reads": [
     "references/structured-assets.md#I passi",
-    "references/art-direction.md"
+    "references/art-direction.md#1. Reference board"
    ],
    "agent": "gd-concept-designer"
   },
@@ -311,7 +337,8 @@
     "references/structured-assets.md#PHASE variant-pick"
    ],
    "reads": [
-    "references/review.md"
+    "references/review.md#Cosa cerca",
+    "references/review.md#Formato"
    ],
    "agent": "gd-reviewer"
   },
@@ -320,19 +347,14 @@
     "references/phases/hero-asset.md"
    ],
    "reads": [
-    "references/hero-procedural.md",
+    "references/nmodeller.md",
     "references/asset-contract.md"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md"
+     "references/nucleon/start.md"
     ]
    },
-   "backendOptional": [
-    "references/nmodeller.md"
-   ],
    "agent": "gd-kit-modeller"
   },
   "import-art": {
@@ -342,8 +364,7 @@
    "reads": [],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md"
+     "references/nucleon/start.md"
     ]
    }
   },
@@ -352,13 +373,13 @@
     "references/phases/characters.md"
    ],
    "reads": [
-    "references/characters.md",
-    "references/gds-editor.md"
+    "references/nmodeller.md#Il contratto con master-modeller",
+    "references/nmodeller.md#Il lavoro"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
+     "references/characters.md#Nucleon setup",
      "references/nucleon/gameplay.md"
     ]
    },
@@ -368,24 +389,24 @@
     ]
    },
    "agent": "gd-character-artist",
-   "backendOptional": [
-    "references/nmodeller.md"
+   "unityFamily": [
+    "references/gds-editor.md"
+   ],
+   "otherEngines": [
+    "references/characters.md"
    ]
   },
   "lookdev": {
    "prompt": [
     "references/phases/lookdev.md"
    ],
-   "reads": [
-    "references/lookdev.md",
-    "references/gds-editor.md"
-   ],
+   "reads": [],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
-     "references/nucleon/spec.md",
-     "references/nucleon/look.md"
+     "references/nucleon/start.md",
+     "references/nucleon/look.md",
+     "references/nucleon/spec.md#4b. Worlds",
+     "references/nucleon/spec.md#4c. Cameras"
     ]
    },
    "engineOptional": {
@@ -393,7 +414,13 @@
      "references/nucleon/bridge-extra.md"
     ]
    },
-   "agent": "gd-lookdev-lighting"
+   "agent": "gd-lookdev-lighting",
+   "unityFamily": [
+    "references/gds-editor.md"
+   ],
+   "otherEngines": [
+    "references/lookdev.md"
+   ]
   },
   "art-review": {
    "engine": false,
@@ -402,18 +429,21 @@
    ],
    "reads": [
     "references/art-direction.md",
-    "references/visual-identity.md"
+    "references/visual-identity.md#3. Interface"
    ]
   },
   "systems": {
    "prompt": [
     "references/phases/systems.md"
    ],
-   "reads": [],
+   "reads": [
+    "references/game-feel.md#Three tiers",
+    "references/game-feel.md#One event",
+    "references/game-feel.md#Always"
+   ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/gameplay.md"
     ]
    },
@@ -435,8 +465,7 @@
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/tests.md"
     ]
    },
@@ -447,17 +476,26 @@
     "references/phases/ui.md"
    ],
    "reads": [
-    "references/visual-identity.md",
-    "references/ui-bridge.md"
+    "references/visual-identity.md#2. The interface",
+    "references/visual-identity.md#3. Interface",
+    "references/visual-identity.md#4. Must hold",
+    "references/ui-bridge.md#Which screens",
+    "references/ui-bridge.md#Parts of the game",
+    "references/ui-bridge.md#Always"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
+     "references/ui-bridge.md#Nucleon",
      "references/nucleon/ui.md"
     ]
    },
-   "agent": "gd-game-ui"
+   "agent": "gd-game-ui",
+   "otherEngines": [
+    "references/ui-bridge.md#Unity",
+    "references/ui-bridge.md#Web",
+    "references/ui-bridge.md#Unreal"
+   ]
   },
   "baseline-item": {
    "prompt": [
@@ -468,8 +506,7 @@
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/tests.md"
     ]
    }
@@ -485,8 +522,7 @@
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/tests.md"
     ]
    },
@@ -501,24 +537,37 @@
     "references/phases/playtest.md"
    ],
    "reads": [
-    "references/playtest.md",
-    "references/scene-lint.md",
-    "references/optimization.md"
+    "references/playtest.md#FAIL automatici",
+    "references/playtest.md#I bot",
+    "references/playtest.md#Verbi",
+    "references/playtest.md#Feel in scena reale",
+    "references/playtest.md#Catture fedeli",
+    "references/playtest.md#Quando qualcosa"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
+     "references/scene-lint.md#Nucleon",
      "references/nucleon/tests.md",
-     "references/nucleon/perf.md"
+     "references/nucleon/perf.md#The profiler gate"
     ]
    },
    "engineOptional": {
     "nucleon": [
-     "references/nucleon/first-person.md"
+     "references/nucleon/first-person.md",
+     "references/optimization.md",
+     "references/playtest.md#Telemetria",
+     "references/playtest.md#Catture per store"
     ]
    },
-   "agent": "gd-qa-performance"
+   "agent": "gd-qa-performance",
+   "unityFamily": [
+    "references/scene-lint.md"
+   ],
+   "otherEngines": [
+    "references/playtest.md#Budget di performance",
+    "references/optimization.md"
+   ]
   },
   "polish": {
    "prompt": [
@@ -530,8 +579,7 @@
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/tests.md"
     ]
    },
@@ -551,7 +599,7 @@
    ],
    "reads": [
     "references/full-game.md",
-    "references/single-source.md"
+    "references/single-source.md#La regola"
    ],
    "agent": "gd-level-designer"
   },
@@ -570,8 +618,9 @@
     "references/phases/review.md"
    ],
    "reads": [
-    "references/review.md",
-    "references/single-source.md"
+    "references/review.md#Cosa cerca",
+    "references/review.md#Formato",
+    "references/single-source.md#La regola"
    ],
    "agent": "gd-reviewer"
   },
@@ -580,23 +629,19 @@
     "references/phases/iterate-gate.md"
    ],
    "reads": [
-    "references/launch-link.md#3. Chi possiede",
     "references/launch-link.md#4. Decisioni del proprietario",
-    "references/launch-link.md#6.4 Dati di test reale",
     "references/launch-link.md#7. Header dei gate",
     "references/launch-link.md#8. Il giro di regressione",
-    "references/design-review.md",
+    "references/design-review.md#4. Nel gate",
     "templates/gate.md",
-    "references/playtest.md#I bot",
     "references/playtest.md#Feel in scena reale",
-    "references/playtest.md#Catture fedeli alle regole",
-    "references/playtest.md#Quando qualcosa non sembra giusto",
-    "references/gates.md"
+    "references/playtest.md#Quando qualcosa",
+    "references/gates.md#Iteration gates",
+    "references/gates.md#Playability"
    ],
    "engineFiles": {
     "nucleon": [
-     "references/nucleon/core.md",
-     "references/nucleon/bridge.md",
+     "references/nucleon/start.md",
      "references/nucleon/tests.md"
     ]
    },
@@ -609,5 +654,38 @@
     ]
    }
   }
+ },
+ "tracks": {
+  "setup": "project",
+  "grey": "greybox",
+  "fun": "fun-gate",
+  "kit": "kit-build",
+  "world": "world-gen",
+  "bg": "building-gen",
+  "bp": "level-build",
+  "asm": "world-assembly",
+  "vl": "village",
+  "hero": "hero-asset",
+  "import": "import-art",
+  "char": "characters",
+  "look": "lookdev",
+  "review": "art-review",
+  "sys": "systems",
+  "feel": "feel-baseline",
+  "ui": "ui",
+  "loc": "baseline-item",
+  "a11y": "baseline-item",
+  "uiq": "baseline-item",
+  "onb": "baseline-item",
+  "pkit": "baseline-item",
+  "cap": "baseline-item",
+  "audio": "juice",
+  "vfx": "juice",
+  "juice": "juice",
+  "qa": "playtest",
+  "polish": "polish",
+  "slice": "slice",
+  "full": "full-game",
+  "identity": "visual-identity"
  }
 }

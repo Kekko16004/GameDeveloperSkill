@@ -12,7 +12,7 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 | The whole procedural world (terrain + layers + scatter + water + spawn) | one `gds_world` call |
 | Import + materials + collider + prefab of the same asset | the builder/import does all of it in one pass |
 | Up to 3 hero props from the same source | hero-asset batch |
-| Up to 5 Blender building specs | building-gen batch |
+| Up to 5 buildings | building-gen batch |
 | A verb's script + its test + its prompt hook (`DoorInteractable` + `Interact_OpensDoor` + `[E] Apri`) | same worker, same compile, same test run |
 | Small related settings (tags/layers + input actions + quality) | one project-setup task |
 | Palette + lookdev preset + local lights | one lookdev task |
@@ -133,7 +133,7 @@ Report in `.gds/gates/checkpoint-<n>.md` (JSON e conteggi, niente prosa). Se qua
 
 ## Speed
 
-- Task liberi sempre in parallelo (scheduler a ondate, fino a `parallel.maxWorkers`): blueprint, batch hero, mock UI, script e test mentre l'editor costruisce. Il lavoro fuori dall'editor (JSON, script, Blender, mock) va in parallelo, i comandi dell'editor passano dal lock.
+- Task liberi sempre in parallelo (scheduler a ondate, fino a `parallel.maxWorkers`): blueprint, batch hero, mock UI, script e test mentre l'editor costruisce. Il lavoro fuori dall'editor (JSON, script, modelli, mock) va in parallelo, i comandi dell'editor passano dal lock.
 - **Colonna `Dipende` stretta**: un task dipende solo da ciò che usa davvero (un blueprint dal kit-catalog, non dal blueprint precedente; un sistema dal greybox, non dall'art). Ogni dipendenza inutile serializza la run.
 - **Colonna `Editor`** (`sì`/`no`): i task `no` non aspettano mai il lock; il parent li lancia anche mentre un altro worker tiene l'editor.
 - Un worker può chiudere **task consecutivi della stessa fase** in un solo giro (es. 3 blueprint dello stesso kit) se ognuno scrive la propria riga di gate.

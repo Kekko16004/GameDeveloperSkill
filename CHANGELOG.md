@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-30: versione 5.1, meno da leggere e modelli tutti nativi
+
+| Cosa | Dove |
+|---|---|
+| **Un foglio per lavoro.** `brief.py` compila contesto, riga del registro, contratto, fase e le sole parti di guida di quel motore. Il parent scrive una riga invece di copiare il contratto, il worker apre un file invece di cercarne otto | `scripts/brief.py`, `references/worker-contract.md`, `config/phases.json` |
+| **-60% da leggere per lavoro** (Nucleon, guide e ruolo insieme): in media da 12.439 a circa 5.000 token; greybox 20.004 → 5.681, level-build 19.849 → 6.378, hero-asset 20.994 → 5.635, polish 22.887 → 5.773. Unity -40%. Un test fa fallire chi supera di nuovo il tetto | `tests/test_skill_structure.py`, `tests/test_brief.py` |
+| **Causa principale:** gli specialisti riaprivano guide intere che la fase aveva già dato, e i lavori Nucleon caricavano anche le istruzioni di Unity. Ora le righe di un solo motore stanno fra `<!-- engine: … -->` | `agents/gd-*.md`, `references/phases/*.md` |
+| **Modelli solo con NucleonModeller**, anche edifici ed esempio web: nessuna domanda sul programma, nessun ripiego. Ciò che il programma non fa si dichiara. Le guide Blender restano per finire i progetti vecchi | `nmodeller.md`, `native-buildings.md`, `blender-old.md`, `templates/web/models` |
+| **Contratto con master-modeller**: richiesta, consegna e ricevuta con impronte, scheletro, clip, eventi, pelo e gap | `scripts/asset_contract.py` |
+| **Modelli di libreria** resi a misura (metri veri, base a terra, niente luci o camere, scheletro e clip intatti) senza altri programmi | `scripts/library_model.py` |
+| **Corretto:** polvere e suono dei passi andavano a timer, il fermo-colpo rallentava tutto il gioco. Ora un evento solo per tutte le risposte e un solo padrone del tempo | `game-feel.md`, `vfx.md`, `audio-pipeline.md` |
+| **Corretto:** la mappa dei comandi Nucleon è `Settings/Input.lua` | guide e modelli Nucleon |
+
+**Compatibilità:** i progetti vecchi continuano; un `GAME_TASKS.md` con sigle proprie aggiunge `phase:<fase>` in Note. Un progetto registrato con `modelBackend: blender` ora costruisce i modelli nuovi con NucleonModeller e tiene quelli già fatti. **Tornare indietro:** versione 5.0.0 (`4fe73ff`).
+
 ## 2026-12-30: il designer è l'utente (intervista guidata e scelte che bloccano davvero)
 
 | Cosa | Dove |

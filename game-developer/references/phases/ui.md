@@ -1,7 +1,7 @@
 # PHASE ui (tutte le schermate: un giro di varianti, una scelta, un giro di costruzione)
 
 Vale per titolo, schermata di gioco, pausa, fine partita, impostazioni e per ogni schermata del GDD. Un worker (`gd-game-ui`) per schermata e per giro; `UI_STEP=tokens|variants|build` e `UI_SCREEN=<nome>` nel prompt.
-Leggi `visual-identity.md` (§2-4 per intero), `.gds/art/IDENTITY.md`, `ui-bridge.md`, la pagina del gioco in `GDD.md`.
+Tieni davanti `IDENTITY.md` e la pagina del gioco.
 
 ## variants
 

@@ -12,9 +12,9 @@ Order of preference (all $0):
 
 | Event | Effect | Code |
 |---|---|---|
-| footstep on move | `VFX_dust` at feet every 0.4 s while `Speed > 0.5` | `Instantiate(dust, feet, Quaternion.identity)` + `AudioManager.PlayFootstep()` |
+| footstep | `VFX_dust` at the foot that lands, on the clip's contact event (never a timer: it drifts from the feet as soon as the speed changes) | the `step` event of [game-feel.md](game-feel.md) "One event" → dust + sound together |
 | interact / pickup | `VFX_pickup` at object | + UI prompt flash |
-| damage / hit | `VFX_hit` + hit-stop 3 frames (`Time.timeScale = 0.05f` for 0.05 s real time) + Cinemachine impulse | `manage_camera` add `CinemachineImpulseSource` |
+| damage / hit | `VFX_hit` + hit-stop on the two actors (their animation and motion pause, the world and the input go on: never the global time scale) + Cinemachine impulse | `manage_camera` add `CinemachineImpulseSource` |
 | torches / lamps | `GDS.VFX.AttachTorches("torch")` | after level-build |
 | win | `VFX_sparkle` burst + UI |  |
 

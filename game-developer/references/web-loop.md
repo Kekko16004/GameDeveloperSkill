@@ -5,12 +5,12 @@ A 3D game in the browser, desktop and phone. Same GDD, workers, contract and gat
 ## Requirements (`scripts/doctor.ps1` does not check the web tools yet: the project worker runs the `ping` verb and reports what is missing)
 
 - Node (for tooling), **bun** (`bun -v`), **Rust** with the `wasm32-unknown-unknown` target (`rustup target list --installed`), **`wasm-bindgen` CLI at the version `page/wasm/Cargo.toml` pins** (`wasm-bindgen --version` equals the crate's `=0.2.x`), **Python 3.10+** (design tests, gate), **Playwright Chromium** (full, not the headless shell: `bunx playwright install chromium`).
-- Optional: Blender (`models/make_block.py`) or NModeller for models; `models/make_block_plain.py` needs neither. `wasm-opt` shrinks the wasm when present.
+- Models: NucleonModeller ([nmodeller.md](nmodeller.md)); `models/make_block_plain.py` needs nothing. `wasm-opt` shrinks the wasm when present.
 - A missing tool is reported by name; the worker installs it only if small (`rustup target add`, `cargo install wasm-bindgen-cli --version X --locked`), else asks. On a nearly full C: point `CARGO_HOME`, `RUSTUP_HOME`, `CARGO_TARGET_DIR`, `BUN_INSTALL_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`, `TMP` at another drive.
 
 ## The stack and why
 
-Babylon.js draws (WebGPU when the browser has it, WebGL2 otherwise, same scene). TypeScript + Vite + bun for the page. **The rules in Rust**, compiled with `wasm-bindgen --target web`, in a crate of their own with `cargo test`: pure, deterministic (a seed, a fixed 1/60 step), no drawing; a small game with light rules may keep them in tested TypeScript under the same conditions. Models from Blender/NModeller as glTF binary, compressed by script. Why: the rules are testable without a browser and one deterministic core makes `render_game_to_text` / `advanceTime` playtests exact.
+Babylon.js draws (WebGPU when the browser has it, WebGL2 otherwise, same scene). TypeScript + Vite + bun for the page. **The rules in Rust**, compiled with `wasm-bindgen --target web`, in a crate of their own with `cargo test`: pure, deterministic (a seed, a fixed 1/60 step), no drawing; a small game with light rules may keep them in tested TypeScript under the same conditions. Models from NucleonModeller as glTF binary, compressed by script. Why: the rules are testable without a browser and one deterministic core makes `render_game_to_text` / `advanceTime` playtests exact.
 
 ## Adapter verbs (paste into [engines.md](engines.md))
 
@@ -59,7 +59,7 @@ Levels `minimal|low|medium|high` (table in `page/src/quality.ts`: texture scale,
 | project | copy `templates/web/` into the content folder; run the commands of its README once (design, cargo, bun, measure) before anything else |
 | greybox / world-gen | boxes drawn from a scene JSON; seeded generation in the rules crate (`?seed=`), output as data; playtest by `advanceTime` + `render_game_to_text` |
 | level-build | **scene data JSON** (`page/public/levels/*.json`: id, position, rotation, kind) written from the blueprint and read by the page; the same file the rules read for collisions; thin instances per kind |
-| hero-asset | model script (Blender, NModeller, or `make_block_plain.py`-style) → `.glb` → `gltf-transform optimize` (meshopt geometry, KTX2 textures) into `page/public/`; one command redoes only what changed; single-sided materials |
+| hero-asset | model script (NucleonModeller, or `make_block_plain.py`-style) → `.glb` → `gltf-transform optimize` (meshopt geometry, KTX2 textures) into `page/public/`; one command redoes only what changed; single-sided materials |
 | lookdev / characters | lights, fog, tonemapping in the page, quality levels decide shadows and bloom; characters as glTF with skeleton and `AnimationGroup`s; pictures at both widths |
 | systems | in the rules crate, one verb = a function + a `cargo test`; the page only forwards input |
 | ui | designer mock → plain HTML/CSS in the page over the canvas (touch targets 44 px+); the user still picks the variant |
@@ -88,4 +88,4 @@ python scripts/web_gate.py PROJECT [--root DIR] --out .gds/lint/scene-lint-web.j
 
 Run on Windows 10, NVIDIA GPU (WebGPU), on the skeleton: design tests, `cargo test`, wasm target + `wasm-bindgen-cli 0.2.130`, `bun install` / `bun test` / `bunx tsc --noEmit` / `bun run build`, `make_block_plain.py`, Playwright Chromium, `measure.ts` (desktop, `--device phone --cpu-throttle`, forced and auto quality in both climb and predict modes, `--ratios`), `web_gate.py` and its tests.
 
-**Documented only, not run**: Blender `make_block.py`, `wasm-opt`, gltf-transform/KTX2, the WebGL2 fallback, a real phone (LAN, iPhone memory, touch), Safari, `GPU_LUID`, the Emscripten/C++ route, Linux/macOS. The throttle models CPU only; the skeleton's ratios are empty (too light to measure). The first worker that touches one of these records `engine_gap:` in its gate and fixes this page.
+**Documented only, not run**: `wasm-opt`, gltf-transform/KTX2, the WebGL2 fallback, a real phone (LAN, iPhone memory, touch), Safari, `GPU_LUID`, the Emscripten/C++ route, Linux/macOS. The throttle models CPU only; the skeleton's ratios are empty (too light to measure). The first worker that touches one of these records `engine_gap:` in its gate and fixes this page.

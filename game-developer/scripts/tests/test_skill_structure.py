@@ -23,13 +23,16 @@ class Structure(unittest.TestCase):
         p = run("check_refs.py")
         self.assertEqual(p.returncode, 0, p.stdout)
 
-    def test_a_nucleon_worker_loads_less_than_the_whole_loop(self):
+    def test_a_worker_never_loads_more_than_agreed(self):
+        """Before the briefs a Nucleon worker was told to read 12,400 tokens on average, guides and role together. This is the ceiling now."""
         import json
-        p = run("context_budget.py", "--engine", "nucleon", "--json")
-        rows = json.loads(p.stdout)["phases"]
-        whole = os.path.getsize(os.path.join(S, "..", "references", "nucleon-loop.md")) // 4
-        for ph, row in rows.items():
-            self.assertLess(row["nucleon"], 20000, ph)
+        d = json.loads(run("context_budget.py", "--engine", "nucleon", "--engine", "unity", "--engine", "web", "--json").stdout)
+        self.assertLess(d["parent"], 8200)
+        for engine, top, mean in (("nucleon", 9000, 4600), ("unity", 11000, 5200), ("web", 9500, 5600)):
+            rows = {ph: row[engine] for ph, row in d["phases"].items()}
+            for ph, n in rows.items():
+                self.assertLess(n, top, (engine, ph))
+            self.assertLess(sum(rows.values()) / len(rows), mean, engine)
 
 
 if __name__ == "__main__":

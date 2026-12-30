@@ -1,6 +1,6 @@
 # Village — world layout in one call
 
-`GDS.Village.BuildFromFile(".gds/art/blueprints/village_a.json")` builds: terrain (Perlin hills, flat centre, 2 slope-blended layers), roads (slabs or kit tiles), plaza with props, **lots along every road with buildings facing the street** (Blender-generated FBX or LevelBuilder blueprints, weighted random), fences with a gate in front of each lot, street props (lanterns alternating sides, barrels with jitter), and an outer forest/rock ring that avoids roads and lots. Sample: `docs/samples/unity-village-aerial.png`.
+`GDS.Village.BuildFromFile(".gds/art/blueprints/village_a.json")` builds: terrain (Perlin hills, flat centre, 2 slope-blended layers), roads (slabs or kit tiles), plaza with props, **lots along every road with buildings facing the street** (our buildings or LevelBuilder blueprints, weighted random), fences with a gate in front of each lot, street props (lanterns alternating sides, barrels with jitter), and an outer forest/rock ring that avoids roads and lots. Sample: `docs/samples/unity-village-aerial.png`.
 
 Template: `templates/blueprints/village_example.json`.
 
@@ -27,16 +27,16 @@ Template: `templates/blueprints/village_example.json`.
 - Terrain: flat area (y = 0) inside `flattenRadius`, hills outside; `TerrainCollider` included; URP terrain material when URP is active. Disable for interior-only games.
 - Roads/plaza get URP/Lit slabs (or `roadFile` kit tiles). Names start with `road`/`plaza` → SceneLint treats them as environment.
 - Lots: every `spacing` metres on both sides; a lot is skipped if it overlaps the plaza, another lot or a road. Buildings face the road: their `S` side (door) toward the street.
-- `buildings[]`: `file` = FBX/GLB in `<meshes>` (Blender generator output or kit building), `blueprint` = LevelBuilder JSON (kit or ProBuilder shell; it is rebuilt per lot with rotation). `weight` = pick probability.
+- `buildings[]`: `file` = FBX/GLB in `<meshes>` (native building or kit building), `blueprint` = LevelBuilder JSON (kit or ProBuilder shell; it is rebuilt per lot with rotation). `weight` = pick probability.
 - Result JSON: `{ buildings, roads, streetProps, fencePieces, scattered, terrain, warnings }` → `.gds/lint/village-<name>.json`.
 
 ## Protocol (worker `village`)
 
-1. Buildings first: 2–4 Blender specs (`.gds/art/specs/*.json`) → `gds-building.ps1` each, or kit blueprints in `.gds/art/blueprints/`.
+1. Buildings first: 2–4 native scripts (`Tools/buildings/*.forma`, [native-buildings.md](native-buildings.md)), or kit blueprints in `.gds/art/blueprints/`.
 2. Write `.gds/art/blueprints/village_<name>.json` from the GDD map (roads = the GDD's paths; plaza = the hub; hero building weight 1, cottages weight 3).
 3. `return GDS.Village.BuildFromFile(...)` → `buildings` ≥ 6 for a slice, `warnings` empty (missing files are listed there).
 4. `return GDS.SceneLint.RunJson(autoFix:true)` then `RunJson()` → `issues: 0`.
 5. `GDS.LookDev.Apply(<GDD preset>)`, then screenshot aerial + street level: `.gds/screenshots/025-village-aerial.png`, `.gds/screenshots/026-village-street.png`.
 6. Player spawn on the plaza; NavMesh bake later (characters phase).
 
-Rules: one call rebuilds the whole village (same `name`), never hand-edit lots. Interiors: give each building blueprint its own `props`, or make the hero building's interior with the Blender `interior` block. Dungeons/interiors-only games skip this phase and use `GDS.PB.Room` blueprints.
+Rules: one call rebuilds the whole village (same `name`), never hand-edit lots. Interiors: give each building blueprint its own `props`, or real rooms in the building script. Dungeons/interiors-only games skip this phase and use `GDS.PB.Room` blueprints.

@@ -17,30 +17,16 @@ Hero asset:
 ```
 phase: hero-prop_relic
 status: PASS
-source: polypizza|polyhaven|sketchfab-cc0|meshy|tripo|hyper3d|local-modly
-credits_used: 0
-evidence:
-  - .gds/screenshots/blender-prop_relic.png
-  - .gds/art/exports/prop_relic.glb
-polycount: 1240
-bytes: 48211
-lint: {"issues":0}
-```
-
-NModeller variant of the hero gate (`backend: nmodeller`):
-
-```
-phase: hero-prop_relic
-status: PASS
-backend: nmodeller
-source: procedural (Tools/prop_relic.forma)
-fallbacks: []                 # lines of .nm/fallbacks.jsonl when a Blender bridge step was needed
+source: procedural (Tools/prop_relic.forma)   # or polypizza|polyhaven|sketchfab-cc0|<gen3d tier> with credits_used
 evidence:
   - .gds/art/mm/prop_relic/renders/front.png   # + three-quarter + detail, read next to the reference
   - .gds/art/exports/prop_relic.glb
+  - .gds/screenshots/hero-prop_relic.png       # in the engine, real lights, player's distance
 check_glb: {"profile":"nucleon","errors":0}
-job_meter: .gds/art/mm/prop_relic/job-report.md   # time, compute, tokens per pass
-mm_release: RELEASED|INCOMPLETE (no Blender)       # only when master-modeller was used
+delivery: .mm/contract/prop_relic.delivery.json   # with master-modeller, and the receipt
+receipt: .gds/contract/prop_relic.receipt.json
+polycount: 1240
+bytes: 48211
 lint: {"issues":0}
 ```
 
@@ -69,16 +55,16 @@ Parent after each worker:
 3. Every evidence path exists on disk?
 4. **Any phase that touches the scene** (greybox, world-gen, level-build, hero-asset, import-art, lookdev, characters, juice, playtest): a `lint:` line with `"issues":0` from `gds_lint` (`GDS.SceneLint.RunJson()`) is mandatory. Missing or > 0 → FAIL retry (`gds_lint --autofix true` first). The PNG is read only for style coherence, never to judge placement.
 5. For level-build: `build:` JSON with `missingRoles: []` + `.gds/art/blueprints/<name>.json` on disk + `.gds/lint/build-<name>.json`. Cubes visible in the PNG after a `mode: kit` build → FAIL.
-6. For hero-asset: ledger `source:` one of the allowed tiers (gen3d only if GDD `gen3d` allows and `credits_used` ≤ budget). Require `blender-$ID.png` + GLB > 15 KB. Cube / empty / bpy-modelled mesh → FAIL retry. NModeller path (GDD `modelBackend` nmodeller, or `auto` with `backend: nmodeller|hybrid` in the ledger): instead of `blender-$ID.png` require renders, the rebuildable `Tools/<asset>.forma`, the GLB > 15 KB, the `check-glb --profile nucleon` output with `errors: 0`, `fallbacks:` and the job meter report; a hand-modelled mesh or a missing `.forma` → FAIL retry. Hero, vehicle, building, weapon or character: also `contact: ok`, `silhouette: iou ≥ 0.85` and the detail critic, [asset-contract.md](asset-contract.md) "Accettazione"; a floating part, a silhouette below 0.85 against a real reference, or stopping while fixable flaws are still nameable → FAIL.
+6. For hero-asset: ledger `source:` one of the allowed ones (library and gen3d models only if the GDD allows them, `credits_used` ≤ budget). Require at least three renders read next to the reference, the `Tools/<asset>.forma` that rebuilds it, the GLB > 15 KB, `check-glb` with `errors: 0` and the engine picture. A hand-edited mesh, a missing `.forma`, a cube or an empty file → FAIL retry. Hero, vehicle, building, weapon or character: also `contact: ok`, `silhouette: iou ≥ 0.85` and the detail critic ([asset-contract.md](asset-contract.md) "Accettazione"); a floating part, a silhouette below 0.85 against a real reference, or stopping while fixable flaws are still nameable → FAIL.
 7. For lookdev: `applied` must contain `volume` and `camera-post`; `<content>/Settings/LookDev_<preset>.asset` exists; PNG shows fog/bloom/shadows (not a flat grey scene).
-8. For characters: `BuildController` JSON `status: PASS`, prefab path, `.gds/screenshots/050-characters.png` with the character in walk. A custom NModeller character adds the `.forma`, `check-glb --profile nucleon` `errors: 0`, the rig/pose frames read, height in metres and `fallbacks:` (hair strands and simulated cloth are Blender: declared, never dropped silently).
+8. For characters: `BuildController` JSON `status: PASS`, prefab path, `.gds/screenshots/050-characters.png` with the character in walk. A custom character adds the `.forma`, `check-glb` `errors: 0`, the pose and clip frames read, height in metres, delivery and receipt, and every declared gap.
 9. For world-gen: `.gds/lint/world-<name>.json` `status: PASS`, `warnings: []`, `.gds/art/world/<name>.json` on disk, review PNGs.
 10. For art-review: 7 scores with evidence, average ≥ 4 and none < 3, or a fix list naming spec files. Scores without the PNG paths → FAIL.
 11. For playtest: Read the Play Mode PNG. If no HUD text / no menu / unreadable goal → FAIL. Unity primitives visible or no Volume → FAIL.
 12. **Feel regression** ([playtest.md](playtest.md) § Feel in scena reale): any gate touching physics, controller, tuning, colliders or the level scene must carry `feel: {"baseline":".gds/tests/feel-baseline.json","worse":[]}` from the suite run **in the real level**. `worse` not empty → FAIL unless `DECISIONI.md` has the owner's approval for that case. A feel sim in an empty test scene does not count.
 13. **Captures**: every screenshot/clip used as evidence for playtest, focus group or store has a `produced:` label; a capture made by a helper that changed game state (timer held, score/tips added, events placed by hand) → FAIL, redo with a real seed or real systems.
 14. **Evidence location**: any evidence path under `Temp/` or `Library/` → FAIL (Unity wipes them on close). Move it to `.gds/captures/`, `.gds/screenshots/` or `docs/`.
-15. **Report vs brief** ([workers.md](workers.md) § Contratto): the gate ends with the fixed report; every DO item is in "Fatto" with a path or in "Aperto"; writes outside OWNS only under "Deviazioni"; a "stop sui file" is handled by the parent before the next worker. Mismatch → FAIL, re-run.
+15. **Report vs brief** ([worker-contract.md](worker-contract.md)): the gate ends with the fixed report; every DO item is in "Fatto" with a path or in "Aperto"; writes outside OWNS only under "Deviazioni"; a "stop sui file" is handled by the parent before the next worker. Mismatch → FAIL, re-run.
 16. **DECISIONI**: a gate or report that lists as a problem, or changes, something settled in `DECISIONI.md` → that part is struck; repeated → FAIL.
 
 ### Iteration gates (after the slice: waves, owner notes) — [launch-link.md](launch-link.md) §7, [templates/gate.md](../templates/gate.md)
@@ -109,6 +95,8 @@ Parent after each worker:
 34. **Slop** (visual-identity, ui, slice, full-game, any store picture): `slop: 0` from `python SKILL/scripts/slop_check.py PROJECT`, or one written reason per finding kept; and one line, by someone who did not make it, on what in the picture could belong to no other game.
 35. **Kit** (`kit-build`): `check_glb: errors 0` per piece, the script that rebuilds it, joints closed at every grid step, the family photo with its five answers. No piece after the golden pair before the golden pair is approved.
 36. **Polish**: each pass has its line in `.gds/polish/journal.md` with prediction and result, and the same moments before and after. A pass without a prediction, or a kept change that is not clearly better → FAIL.
+
+### Examples: checkpoint, a phase with feel
 
 Checkpoint (ogni 10 task, [task-decomposition.md](task-decomposition.md)):
 

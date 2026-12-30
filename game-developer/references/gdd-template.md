@@ -11,7 +11,7 @@ mode: director            # director (guided or partial delegation) | autonomous
 gameplayFirst: yes        # yes | no (rough shapes until the fun gate passes)
 modelling: classic        # structured | classic (structured-assets.md; DECISIONI.md carries `route: structured|classic`)
 variantPick: reviewer     # reviewer | owner (always owner when mode is director)
-modelBackend: nmodeller  # always nmodeller in a new project; `blender` only in an old project already recorded so (nmodeller.md)
+modelBackend: nmodeller  # always (nmodeller.md)
 involvement: key          # old projects: key (key moments) | all (every visible step) | low (almost nothing)
 kit: original             # original | mixed | free (original-kit.md)
 polishPasses: 8           # improvement passes on the slice (polish-loop.md)
@@ -66,18 +66,17 @@ Material: wood
 ## Tool stack (whole game)
 levels: blueprint+gds   # blueprint JSON → GDS.LevelBuilder (kit) / GDS.PB (ProBuilder shells)
 family: own             # own (kit: original, mixed) | kenney | kaykit | quaternius-standard | synty-starter (needs assetStore: yes) — pick ONE
-fill: polypizza         # hero props: polypizza → polyhaven-models → sketchfab-cc0 → gen3d tier
+fill: made                # made | library (polypizza, polyhaven, sketchfab-cc0) | gen3d tier: background props only
 ui: born from the world of the game, 3-4 variants over a real picture (visual-identity.md)
 audio: kenney-cc0
-blender-mcp: uvx-stdio-9876
 parallel: 6               # max workers at once (editor work is always one driver, engines.md lock)
 asset-strategy: agent-full # agent-full | user-provided | hybrid
-models: auto              # blender | nmodeller | auto (nmodeller.md); hero/character/reference/style/kit assets use master-modeller when installed
-forbid: bpy-modelling, sloyd, blockbench, dust3d, wall-by-wall placement
+models: nmodeller         # heroes, characters, creatures, kits: skill master-modeller
+forbid: hand-edited-meshes, sloyd, blockbench, dust3d, wall-by-wall placement
 
 ## Budget, look
 # No gpu/vram: the hardware is detected by scripts/hwdetect.py, never asked. An old GDD with `gpu:`/`vram:` stays valid (they override).
-gen3d: none               # none | local (Modly, ≥8 GB) | meshy | tripo | hyper3d
+gen3d: none               # none | local (Modly, ≥8 GB) | meshy | tripo
 gen3dBudgetCredits: 0     # only for meshy/tripo
 gen3dMaxAssets: 0         # hero props allowed through gen3d (default 5 when a tier is on)
 assetStore: no            # yes → Synty Starter / Cartoon FX Free / Unity Particle Pack allowed
@@ -114,7 +113,7 @@ manifest: art/ASSET_MANIFEST.md   # only when the owner provides the models
 | char_player | pawn | kaykit-adventurers OR kenney-animated (GDS.Characters) |
 | BP-house_a | blueprint | kenney castle roles floor/wall/wallDoor/roof + props |
 | BP-courtyard | blueprint | scatter kenney nature |
-| prop_relic | hero | polypizza → gen3d tier if none |
+| prop_relic | hero | made (master-modeller) |
 
 ## Out of scope
 ...

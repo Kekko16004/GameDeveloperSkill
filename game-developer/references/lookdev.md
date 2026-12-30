@@ -20,7 +20,7 @@ unity command gds_lookdev --preset stylized-day        # = eval "return GDS.Look
 | `realistic-overcast` | stylized-realistic in Unity, soft diffuse light |
 | `realistic-golden` | low warm sun, long shadows, atmospheric |
 
-Optional HDRI sky (Poly Haven, CC0, allowed **for sky and ambient**): `Apply("stylized-day", hdriPath:"<textures>/HDRI/<name>_2k.hdr")`. Fetch via Blender MCP `download_polyhaven_asset(asset_type="hdris")` or `scripts/polyhaven.mjs`. Never put an HDRI *on* a prop material.
+Optional HDRI sky (Poly Haven, CC0, allowed **for sky and ambient**): `Apply("stylized-day", hdriPath:"<textures>/HDRI/<name>_2k.hdr")`. Download the 2k `.hdr` from polyhaven.com/hdris. Never put an HDRI *on* a prop material.
 
 What it sets: Directional light (angle, color, soft shadows), `RenderSettings` tri-light ambient + exp² fog, `GDS/SkyGradient` skybox (top = sky tint, horizon = fog colour, sun disc from the light) or Panoramic HDRI, `Global_Volume` (Bloom, ACES Tonemapping, Color Adjustments, White Balance, Vignette) saved in `<content>/Settings/`, camera post-processing + SMAA, URP asset (HDR, MSAA 4x, 4 cascades, 80 m shadows, depth/opaque textures) and the SSAO renderer feature. Fog density is thinned automatically on terrains larger than 150 m.
 

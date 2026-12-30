@@ -1,6 +1,6 @@
 # PHASE juice (risposta del gioco alle azioni: movimento, suono, effetti)
 
-Leggi `game-feel.md` per intero, `vfx.md`, `audio-pipeline.md`, la parola della sensazione nella pagina del gioco. Parti solo con i verbi funzionanti e i loro test verdi.
+Tieni davanti la parola della sensazione nella pagina del gioco. Parti solo con i verbi funzionanti e i loro test verdi.
 Il lavoro si divide in tre con `OWNS` diversi: `juice-feel` (`gd-gameplay-programmer`), `juice-audio` (`gd-audio`), `juice-vfx` (`gd-lookdev-lighting`).
 
 1. Una funzione sola per tutte le risposte, a tre livelli (leggero, medio, forte); numeri nel file dati del gioco.

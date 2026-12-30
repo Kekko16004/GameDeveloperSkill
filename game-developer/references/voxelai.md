@@ -14,7 +14,7 @@ Do not start the VoxelAI GUI if MCP tools answer.
 
 ## When
 
-GDD `style: voxel` → primary for characters and props. Other styles → CC0/Blender first; Voxel only if asked.
+GDD `style: voxel` → primary for characters and props. Other styles → NucleonModeller or CC0 first; Voxel only if asked.
 
 ## How
 

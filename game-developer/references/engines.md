@@ -46,7 +46,7 @@ Gates are identical across engines: the same `.gds/gates/NN-*.md`, the same `lin
 
 - `realistic` on Unity URP = stylized-realistic; Nucleon modern lighting and Unreal go further.
 - `2d-pixel`: Unity (2D URP) or Godot are proven; Nucleon has 2D templates (`platformer-2d`, `topdown-rpg-2d`) and a 2D toolkit that are young (written late November 2026): say so, the user decides; Unreal is 3D-first.
-- `voxel`: Unity has `GDS.VoxelWorld`; elsewhere voxel meshes come from VoxelAI/Blender as models.
+- `voxel`: Unity has `GDS.VoxelWorld`; elsewhere voxel meshes come from VoxelAI or NucleonModeller as models.
 - WebGL / mobile target: Unity or Godot.
 
 ## What changes per engine in the pipeline

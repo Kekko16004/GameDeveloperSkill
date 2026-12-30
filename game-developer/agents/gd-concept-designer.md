@@ -10,9 +10,8 @@ You have two jobs, one per brief. **`PHASE visual-identity`**: three directions 
 Two to four versions of a real object of its kind, each with its real detail (seams, joints, handles, ribs), at one scale for the whole family, computed from one shape so that front, side and top agree.
 
 ## Before you start
-1. The context lines (with `FOLDERS=`, the only folders you write game files in) and the contract; `DECISIONI.md` first (what it says is settled; style and engine are never yours to change).
-2. `{{SKILL}}/references/structured-assets.md` (steps 4-6 and the PHASE asset-variants block), `{{SKILL}}/references/art-direction.md`, the reference board of the game.
-3. The asset's `design/<thing>/plan.py` and its `parts()`: the drawings (`{{SKILL}}/scripts/design_draw.py`) read the shape and the measures from there. A measure you need that the design lacks is listed in your answer, never invented silently.
+1. **Your brief file is everything you need** (the one path in your prompt): context, contract, your phase, the parts of the guides it uses. Read it whole, once; then `DECISIONI.md`: what it says is settled. Write game files only in the folders of `FOLDERS=`. Open another guide only for a case the brief names.
+2. The reference board of the game. For variants of an asset: its `design/<thing>/plan.py` and its `parts()`; the drawings (`{{SKILL}}/scripts/design_draw.py`) read shape and measures from there. A measure the design lacks is listed in your answer, never invented silently.
 
 ## How you work
 1. PROGRESS first. Look at the real reference and write in your PROGRESS what makes the object read as itself (the defining view, the three details nobody omits).

@@ -1,11 +1,18 @@
 # PHASE characters
 
-Tu fai SOLO personaggi + animazioni (+ NavMesh se il GDD ha nemici). Leggi `characters.md`, `gds-editor.md`. Un personaggio **su misura** con `modelBackend` `nmodeller` o `auto` (e un hero con qualsiasi backend, se `master-modeller` è installata) segue [nmodeller.md](../nmodeller.md): blobs → sculpt → vestiti → rig → LOD e collisioni, `check-glb`, rig e posa provati su entrambi i lati; i personaggi di pacchetto CC0 non cambiano. Ciò che NModeller non copre (IK, shape keys, capelli a strisce, stoffa simulata) resta Blender, dichiarato nel gate.
-1. Pack dal GDD (KayKit Adventurers/Skeletons, Kenney Animated, Quaternius UBC+UAL) → `<meshes>/Characters/<pack>/`.
-2. `GDS.Characters.SetHumanoidFolder(...)`, `ListClips()`, `BuildController("Player", ...)`, `MakePrefab(...)`. Stesso per `Enemy`.
-3. Sostituisci la capsula del greybox con `char_player` (mantieni `PlayerController` + Input). `animator.SetFloat("Speed", ...)` nel controller.
-4. Nemici: Skill `initialize-ai-navigation` → NavMeshSurface bake, `NavMeshAgent`, `EnemyChase.cs` + test `Enemy_ChasesPlayer`.
-5. Altezza player 1.6–2.0 m (Geometra) — altrimenti `SetImportScale` sulla cartella.
-6. Lint 0. Play Mode screenshot `.gds/screenshots/050-characters.png` (personaggio in walk).
-Una clip che guardata sembra sbagliata non è finita perché i controlli numerici passano: leggi i frame (primo, centrale, estremo, ultimo) e scrivi cosa vedi ([art-direction.md](../art-direction.md) §5). Armi e braccia in prima persona: giudicate nel motore dalla camera di gioco, ogni clip al frame più vicino (near plane), ADS, una o due mani per tipo di arma ([genres.md](../genres.md) regole FPS).
-Gate: `.gds/gates/09-characters.md` con JSON delle chiamate, test, PNG, `lint:`.
+Tu fai SOLO personaggi e animazioni (+ navigazione se il GDD ha nemici). Un personaggio **su misura** (e ogni protagonista) nasce con la skill `master-modeller` e il contratto di `nmodeller.md`: richiesta, consegna, ricevuta. Uno scheletro, vestiti, capelli o pelo, espressioni, clip ed eventi arrivano nella consegna; un gap del programma si dichiara. I minori possono venire da un pacchetto CC0 (una famiglia: KayKit, Kenney Animated, Quaternius).
+
+<!-- engine: nucleon -->
+1. Importa in `<meshes>/Characters/<nome>/`; attore con scheletro, grafo delle animazioni, capsula; velocità di gioco = velocità dichiarata dalla clip.
+2. Sostituisci la capsula del greybox, stesso controller e stessi comandi.
+3. Nemici: navigazione del motore + test `test_enemy_chases.lua`.
+<!-- /engine -->
+<!-- engine: unity unreal godot web -->
+1. `GDS.Characters.SetHumanoidFolder(...)`, `ListClips()`, `BuildController("Player", ...)`, `MakePrefab(...)`; lo stesso per `Enemy`.
+2. Sostituisci la capsula con `char_player` (stesso `PlayerController` + Input); `animator.SetFloat("Speed", ...)`.
+3. Nemici: NavMeshSurface, `NavMeshAgent`, `EnemyChase.cs` + test `Enemy_ChasesPlayer`.
+<!-- /engine -->
+4. Altezza del GDD (umano 1,6-2,0 m). Lint 0. Foto in cammino `.gds/screenshots/050-characters.png`.
+5. **Guarda i fotogrammi** (primo, centrale, estremo, ultimo) e scrivi cosa vedi: i numeri giusti non bastano. In prima persona: armi e braccia dalla camera di gioco, ogni clip al punto più vicino, mira, una o due mani ([genres.md](../genres.md) regole FPS).
+
+Gate `.gds/gates/09-characters.md`: importazione, test, PNG, `lint:`, consegna e ricevuta, gap.

@@ -6,9 +6,9 @@
   python scripts/context_budget.py --manifest other.json --check   exit 1 when a listed file or section does not exist
 
 A manifest entry is `file` (the whole file), `file#Heading` (from the first line that starts with `#`s then that text, up to the next
-heading of the same or a higher level) or `file#` + a line prefix. Files are relative to the skill folder (`docs/...` to its repo
+heading of the same or a higher level) or `file#^` (the opening, before the first inner heading). Files are relative to the skill folder (`docs/...` to its repo
 parent). A phase reads: its prompt parts (contract + its own phase file/section), its own references, and the engine sections it
-names under `engine.<engine>`. The numbers are the contract of the skill: a change that makes a phase load more than it did is a
+names under `engine.<engine>`. scripts/brief.py writes exactly these texts into one file per job. The numbers are the contract of the skill: a change that makes a phase load more than it did is a
 regression, `--check --max` makes it a failure.
 """
 import argparse
@@ -29,6 +29,9 @@ def resolve(path):
 
 def section(text, name):
     lines = text.splitlines()
+    if name == "^":                                            # the opening of the file, before its first inner heading
+        first = next((i for i, l in enumerate(lines) if re.match(r"^##+\s", l)), len(lines))
+        return "\n".join(lines[:first])
     start = None
     level = 0
     for i, l in enumerate(lines):
@@ -47,20 +50,31 @@ def section(text, name):
     return "\n".join(lines[start:end])
 
 
-def load(entry):
+ENGINE_BLOCK = re.compile(r"<!-- engine: ([\w ]+?) -->\n(.*?)<!-- /engine -->\n?", re.S)
+
+
+def for_engine(text, engine):
+    """Keep the lines between `<!-- engine: a b -->` and `<!-- /engine -->` only for the engines they name."""
+    return ENGINE_BLOCK.sub(lambda m: m.group(2) if engine in m.group(1).split() else "", text)
+
+
+def load(entry, engine=None):
     """-> (text or None)"""
     path, _, sec = entry.partition("#")
     p = resolve(path)
     if not os.path.exists(p):
         return None
-    text = open(p, encoding="utf-8").read()
+    with open(p, encoding="utf-8") as f:
+        text = f.read()
+    if engine:
+        text = for_engine(text, engine)
     return section(text, sec) if sec else text
 
 
-def tokens(entries):
+def tokens(entries, engine=None):
     total, missing, per = 0, [], {}
     for e in entries:
-        t = load(e)
+        t = load(e, engine)
         if t is None:
             missing.append(e)
             continue
@@ -71,16 +85,23 @@ def tokens(entries):
 
 def phase_entries(m, phase, engine):
     spec = m["phases"][phase]
-    out = list(m.get("prompt", [])) + spec.get("prompt", []) + spec.get("reads", [])
+    out = list(m.get("prompt", [])) + spec.get("prompt", []) + reads(m, phase, engine)
+    return out
+
+
+def reads(m, phase, engine):
+    """The guides of a phase: for every engine, then the ones of this engine (`otherEngines` = the ones Nucleon does not need)."""
+    spec = m["phases"][phase]
+    out = list(spec.get("reads", []))
+    if engine != "nucleon":
+        out += spec.get("otherEngines", [])
+    if engine in ("unity", "unreal", "godot"):
+        out += spec.get("unityFamily", [])
     if spec.get("engine", True) and engine in spec.get("engineFiles", {}):
         out += spec["engineFiles"][engine]
     elif spec.get("engine", True):
         out += m["engine"].get(engine, {}).get(spec.get("engineSections", "default"), m["engine"].get(engine, {}).get("default", []))
     return out
-
-
-def spec_backend(m, phase):
-    return m["phases"][phase].get("backendOptional", [])
 
 
 def main():
@@ -100,12 +121,10 @@ def main():
         if spec.get("agent"):
             print("AGENT: %s (subagent_type; references/specialists.md)" % spec["agent"])
         print("READ:")
-        for f in spec.get("reads", []) + (spec["engineFiles"][e] if e in spec.get("engineFiles", {}) else (m["engine"].get(e, {}).get(spec.get("engineSections", "default"), m["engine"].get(e, {}).get("default", [])) if spec.get("engine", True) else [])):
+        for f in reads(m, a.reads, e):
             print(" -", f)
         for f in spec.get("engineOptional", {}).get(e, []):
             print(" - (only if the GDD needs it)", f)
-        for f in spec.get("backendOptional", []):
-            print(" - (only if the GDD modelBackend is nmodeller or auto)", f)
         return
     result = {"parent": tokens(m["parent"])[0], "phases": {}}
     bad = []
@@ -114,10 +133,9 @@ def main():
     for ph in m["phases"]:
         row = {}
         for e in engines:
-            tot, miss, per = tokens(phase_entries(m, ph, e))
+            tot, miss, per = tokens(phase_entries(m, ph, e), e)
             row[e] = tot
             bad += miss
-            bad += [x for x in spec_backend(m, ph) if load(x) is None]
             if a.detail == ph:
                 print(ph, e, json.dumps(per, indent=1))
         result["phases"][ph] = row

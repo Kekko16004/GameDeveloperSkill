@@ -51,7 +51,7 @@
   },
   {
    "file": "references/gates.md",
-   "phrase": "Report vs brief ([workers.md](workers.md) § Contratto): the"
+   "phrase": "Report vs brief ([worker-contract.md](worker-contract.md)): the"
   },
   {
    "file": "references/gates.md",
@@ -150,51 +150,51 @@
    "phrase": "Polish: each pass has its line in"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Proprietà dei file. Il worker scrive solo"
+   "file": "references/worker-contract.md",
+   "phrase": "Proprietà dei file. Scrivi solo in OWNS,"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Parallelo. Il parent non lancia mai in"
+   "file": "references/worker-contract.md",
+   "phrase": "Parallelo. Mai due worker insieme con file"
   },
   {
-   "file": "references/workers.md",
+   "file": "references/worker-contract.md",
    "phrase": "Recinto DO / DO NOT. Fuori da"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Report fisso ([templates/worker-report.md](../templates/worker-report.md)): fatto (un item di"
+   "file": "references/worker-contract.md",
+   "phrase": "Report fisso ([templates/worker-report.md](../templates/worker-report.md)): un punto di DO"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Avanzamento riprendibile ([templates/progress-checkpoint.md](../templates/progress-checkpoint.md)): il worker crea PROGRESS"
+   "file": "references/worker-contract.md",
+   "phrase": "Avanzamento riprendibile ([templates/progress-checkpoint.md](../templates/progress-checkpoint.md)): PROGRESS nasce nel"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Deliverable mai in Temp/ o Library/ (Unity"
+   "file": "references/worker-contract.md",
+   "phrase": "Prove da tenere in .gds/captures/, .gds/screenshots/,"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Scelte di design dette chiaro. Se il"
+   "file": "references/worker-contract.md",
+   "phrase": "Scelte di design dette chiaro. Una cosa"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Decisioni: solo proposte etichettate. Un worker che"
+   "file": "references/worker-contract.md",
+   "phrase": "Decisioni: solo proposte. Riapre la decisione:"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Salvataggi del proprietario. Prima di ogni Play/exe"
+   "file": "references/worker-contract.md",
+   "phrase": "Salvataggi del proprietario. Prima di un Play/exe"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "Test rosso: dire cosa si e' cambiato."
+   "file": "references/worker-contract.md",
+   "phrase": "Test rosso. Si corregge e si dice"
   },
   {
-   "file": "references/workers.md",
-   "phrase": "enginegap:. Cio' che il motore non fa"
+   "file": "references/worker-contract.md",
+   "phrase": "enginegap:. Ciò che il motore non fa"
   },
   {
-   "file": "references/workers.md",
+   "file": "references/worker-contract.md",
    "phrase": "Un editor per livello, per run. Nucleon:"
   },
   {
@@ -243,7 +243,7 @@
   },
   {
    "file": "SKILL.md",
-   "phrase": "Lancio dei lavori: [workers.md](references/workers.md) (contratto, scheduler, elenco"
+   "phrase": "Lancio dei lavori: [workers.md](references/workers.md) (foglio di lavoro, scheduler,"
   },
   {
    "file": "SKILL.md",
@@ -295,7 +295,7 @@
   },
   {
    "file": "SKILL.md",
-   "phrase": "A chi: lo specialista del lavoro (agents/gd-.md,"
+   "phrase": "A chi: brief.py --project PROJECT ID …"
   },
   {
    "file": "SKILL.md",

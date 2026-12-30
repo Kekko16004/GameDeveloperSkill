@@ -34,7 +34,7 @@ function t.near(a, b, tol, what)
 end
 function t.pawn() return GetPlayerPawn(GetLocalPlayer()) end
 -- hold a key for `seconds` as the player would (SimulateKey: a real event through the input actions, so the test also
--- covers Config/Input.lua and the pawn's own script); key names as SDL writes them: "W", "Space", "Left Shift", "E"
+-- covers Settings/Input.lua and the pawn's own script); key names as SDL writes them: "W", "Space", "Left Shift", "E"
 function t.hold(key, seconds)
   if not SimulateKey(key, true) then error("unknown key " .. key, 0) end
   local ok, err = pcall(t.wait, seconds)

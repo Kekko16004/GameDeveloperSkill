@@ -34,7 +34,7 @@
 - **Percorso Assoluto Progetto:** `[Path cartella Unity sul disco]`
 - **Avvio:** Unity `Index 0` `Assets/Scenes/MainMenu.unity` · `Index 1` `MainGame.unity` | Nucleon `startupLevel` in `project.ncproject` + menu NUI (`UI/index.html`) mostrato da `Content/Scripts/game.lua` (Main Menu obbligatorio in entrambi)
 - **Ponte engine:** Unity CLI (`unity command gds_*`) · Nucleon `python SKILL/scripts/ncli.py` (ping/build/lint/shot/play-test, lock) · Unreal MCP 5.8 · Godot headless
-- **Art:** famiglia `[kenney|kaykit|quaternius|synty]` in `.gds/art/cc0/` + `.gds/art/kit-catalog.json`; hero prop via Blender MCP (`uvx mcp-for-blender` stdio); gen3d solo se il GDD lo permette
+- **Art:** famiglia `[kenney|kaykit|quaternius|synty]` in `.gds/art/cc0/` + `.gds/art/kit-catalog.json`; oggetti importanti in NucleonModeller (`Tools/*.forma`); gen3d solo se il GDD lo permette
 - **Look:** preset `[gds_lookdev preset]`, palette `[hex...]`
 - **Decisioni:** `DECISIONI.md` (leggere per primo, mai riaprire); se esiste `launch/`, anche `launch/00-intenzioni.md` + "Decisioni prese" di `launch/TODO.md`
 - **Feel baseline:** `.gds/tests/feel-baseline.json` (suite nella scena vera, ogni gate la confronta)
@@ -91,7 +91,7 @@ Non scrivere oggetti o coordinate a mano qui: invecchiano al primo rebuild. La m
   - `Assets/UI/PauseMenu.uxml`
 - **Gate e Verifiche:**
   - `.gds/gates/` (contiene file di log e stato delle fasi)
-  - `.gds/screenshots/` (contiene catture viewport Blender e Play Mode)
+  - `.gds/screenshots/` (render dei modelli e foto del gioco)
 
 ---
 

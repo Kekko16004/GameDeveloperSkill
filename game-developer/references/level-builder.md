@@ -60,7 +60,7 @@ Why: "one kit piece per worker" never finishes a house; per-face ProBuilder MCP 
 - **Interior** — `partitions: [{volume, floor, x0, z0, x1, z1, door}]` (metres, `door` = 0..1 along the wall or -1), `stairs: [{file, x, z, rotY, floor}]` (kit `stair` role if `file` empty), `floorHoles: [{volume, cellX, cellZ, floor}]` for the stair well.
 - **Wall attachments** — `attach: [{file, volume, side, index, floor, y, outward, along, rotY}]`: lanterns, signs, awnings, flower boxes, banners, pipes — placed on the wall segment, facing outward. This is the cheap detail layer that makes kit houses read as real.
 - **Fences** — `fences: [{file, points: [{x,z}...], pieceLength, postFile}]`: kit fence pieces along a polyline, stretched to close gaps, snapped to ground.
-- `props[].collider`: `box | convex | mesh | none` — `mesh` = exact static MeshCollider, use it for Blender-generated buildings (`file: "building_inn_hero"`).
+- `props[].collider`: `box | convex | mesh | none` — `mesh` = exact static MeshCollider, use it for our buildings (`file: "building_inn_hero"`).
 - `scatter[].avoidPoints`: extra keep-out centres (other buildings) with `avoidPointRadius`.
 - `origin` = building corner (min X, min Z). Cells grow +X / +Z. `rotY` rotates the finished building.
 - `openings.side`: `S` (z=origin), `N`, `W` (x=origin), `E`. `index` = cell along that side. `type`: `door | window | none` (gap).
@@ -90,7 +90,7 @@ Result JSON: `{ status, pieces, props, scattered, boundsX/Y/Z, missingRoles[], w
 
 | Need | Use | Why |
 |---|---|---|
-| Exterior buildings that must look finished (village, town, inn, tower-house) | **Blender generator** ([blender-building.md](blender-building.md)) → FBX → `props`/village `buildings` | frames, trims, roofs, beams, balconies out of the box; one spec = one house |
+| Exterior buildings that must look finished (village, town, inn, tower-house) | **native building** ([native-buildings.md](native-buildings.md)) → GLB → `props`/village `buildings` | frames, trims, roofs, beams, balconies out of the box; one spec = one house |
 | Buildings in a kit's own art style (Kenney/KayKit/Synty) | `mode: kit` + `attach` details | textures and silhouettes of the kit; interiors from kit props |
 | Interiors, dungeons, corridors, collision shells | `mode: probuilder` (`GDS.PB.Room`) + kit props | exact gaps, palette materials, fast |
 | Whole settlement | `GDS.Village` ([village.md](village.md)) | roads, lots, facing, terrain, fences, scatter |

@@ -8,7 +8,7 @@ Profilo attivo: `--tools all` (29 tool completi: shell, job, vars, search, git, 
 L'agente ha pieno controllo dell'ambiente locale tramite i seguenti comandi:
 
 1. **Gestione Processi & Applicazioni**:
-   - Avvio/chiusura di Blender, Unity Hub, o qualsiasi software ausiliario tramite `shell_exec` o `shell_exec_async`.
+   - Avvio/chiusura di Unity Hub, o qualsiasi software ausiliario tramite `shell_exec` o `shell_exec_async`.
    - Controllo dello stato tramite `proc` e `shell_job`.
 
 2. **Interazione GUI & Finestre (Occhi e Mani)**:

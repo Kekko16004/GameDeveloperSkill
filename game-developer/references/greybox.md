@@ -1,6 +1,6 @@
 # Greybox
 
-Art comes later. First: a level that already **plays**, built the same way the final level will be built (blueprints), so level-build replaces it in place instead of leaving cubes behind. Do not call the slice done here. Do not open Blender. Do not fetch kits yet. Do not build Main Menu.
+Art comes later. First: a level that already **plays**, built the same way the final level will be built (blueprints), so level-build replaces it in place instead of leaving cubes behind. Do not call the slice done here. Do not model anything. Do not fetch kits yet. Do not build Main Menu.
 
 1. Create scene `<levels>/Slice.unity` (fresh, avoid default-object name clashes)
 2. Ground: Unity Cube named `Ground`, scale `[size, 0.2, size]`, position `[0, -0.1, 0]` → **top face at Y = 0** (never a cube at y=0: that buries everything 10 cm). Keep its BoxCollider. Size from GDD (~20–40 m).
@@ -17,4 +17,4 @@ Art comes later. First: a level that already **plays**, built the same way the f
 10. Play Mode screenshot `.gds/screenshots/010-greybox-play.png`
 11. `read_console` clean
 
-Do not model in Blender. Do not download kits until this gate is green.
+Do not model. Do not download kits until this gate is green.

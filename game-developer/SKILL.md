@@ -1,7 +1,7 @@
 ---
 name: game-developer
 description: >-
-  Crea giochi originali e giocabili, dall'idea alla versione da pubblicare. Intervista creativa, tre idee forti, due prototipi grezzi da provare, poi un pezzo di gioco eccellente e infine il gioco completo. Motori curati: Nucleon (proposto per primo), Unity 6 e Web (Babylon.js + Rust/WebAssembly); Unreal e Godot sperimentali. Kit di oggetti originali con NModeller o Blender, identità visiva e interfaccia nate dal mondo del gioco, miglioramento fino a 8 passaggi con controllo indipendente, pannello del proprietario con mappa del viaggio. Lavora con specialisti in parallelo e prove misurate. Usala quando l'utente vuole creare, continuare, migliorare o provare un gioco, un livello, un prototipo, un GDD, un mondo procedurale, l'interfaccia o la sensazione di gioco, o nomina /game, /gdd, /playtest, /resumegame, /panel, Unity, Nucleon, Unreal, Godot, Babylon.js, NModeller. Non per app o siti che non sono giochi.
+  Crea giochi originali e giocabili, dall'idea alla versione da pubblicare. Intervista creativa, tre idee forti, due prototipi grezzi da provare, poi un pezzo di gioco eccellente e infine il gioco completo. Motori curati: Nucleon (proposto per primo), Unity 6 e Web (Babylon.js + Rust/WebAssembly); Unreal e Godot sperimentali. Oggetti, creature e personaggi originali con NucleonModeller, identità visiva e interfaccia nate dal mondo del gioco, miglioramento fino a 8 passaggi con controllo indipendente, pannello del proprietario con mappa del viaggio. Lavora con specialisti in parallelo e prove misurate. Usala quando l'utente vuole creare, continuare, migliorare o provare un gioco, un livello, un prototipo, un GDD, un mondo procedurale, l'interfaccia o la sensazione di gioco, o nomina /game, /gdd, /playtest, /resumegame, /panel, Unity, Nucleon, Unreal, Godot, Babylon.js, NModeller. Non per app o siti che non sono giochi.
 ---
 
 # Game Developer
@@ -29,7 +29,7 @@ Un progetto già cominciato entra dalla tappa in cui si trova e tiene le sue sce
 1. `python SKILL/scripts/gds_paths.py resolve PROJECT` se la cartella esiste: è un progetto nostro, un progetto altrui o vuota? Nostro → `/resumegame`.
 2. Pannello, senza chiederlo: `python SKILL/scripts/panel.py --project PROJECT --ensure --open`. L'indirizzo si dice una volta.
 3. Leggi **solo** la guida della tappa. Le altre quando servono: ogni guida letta prima del tempo toglie attenzione al gioco.
-4. Lancio dei lavori: [workers.md](references/workers.md) (contratto, scheduler, elenco delle fasi in `references/phases/`).
+4. Lancio dei lavori: [workers.md](references/workers.md) (foglio di lavoro, scheduler, elenco delle fasi).
 
 ## Le scelte del proprietario
 
@@ -55,7 +55,7 @@ Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "
 ## Il ciclo di lavoro
 
 1. **Lavori pronti:** `tasks.py ready --json`. Lancia insieme, in un solo messaggio, quelli che scrivono file diversi (`OWNS` disgiunti), fino a `parallel.maxWorkers`. Un posto libero si riempie subito.
-2. **A chi:** lo specialista del lavoro (`agents/gd-*.md`, [specialists.md](references/specialists.md)). Riceve il contesto, il **suo** file di fase, la pagina del gioco e `IDENTITY.md`; mai la conversazione.
+2. **A chi:** `brief.py --project PROJECT ID …` prepara un foglio per lavoro e dice a quale specialista darlo ([specialists.md](references/specialists.md)). Lo specialista riceve solo la riga stampata: mai la conversazione, mai guide copiate da te.
 3. **Un motore, un guidatore:** l'editor si usa solo con il suo lock. Nucleon può avere un editor per livello, quanti ne dice `ncli lock max-parallel`.
 4. **Chiusura:** leggi le prove in `.gds/gates/`, **guarda le immagini**, poi `tasks.py verify` e `tasks.py done ID`. Dopo due tentativi falliti `block ID --reason "…"` e avanti con ciò che non dipende da lui. Lo stato lo cambia solo `tasks.py`.
 5. **Fai vedere:** a ogni passo visibile `showcase.py shot --image … --before … --caption "…"`; a ogni tappa `showcase.py stage`; mappa con `showcase.py map` appena si sa l'ambientazione. Una riga al proprietario su cosa è cambiato **nel gioco**.
@@ -95,8 +95,8 @@ Le condizioni precise di ogni prova sono in [gates.md](references/gates.md): è 
 | Web | [web-loop.md](references/web-loop.md) |
 | Unreal, Godot (sperimentali) | [unreal-loop.md](references/unreal-loop.md), [godot-loop.md](references/godot-loop.md) |
 | Genere · stile · misure | [genres.md](references/genres.md) · [styles.md](references/styles.md) · [geometra.md](references/geometra.md) |
-| Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [blender-building.md](references/blender-building.md), [village.md](references/village.md) |
-| Modelli: NModeller · Blender · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [hero-procedural.md](references/hero-procedural.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
+| Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
+| Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
 | Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [lookdev.md](references/lookdev.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
 | Interfaccia nel motore | [ui-bridge.md](references/ui-bridge.md) |
 | Prove · prestazioni · revisione indipendente | [playtest.md](references/playtest.md) · [optimization.md](references/optimization.md) · [review.md](references/review.md) |

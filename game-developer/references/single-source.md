@@ -7,7 +7,7 @@ Ispirato al metodo "design as data" di mango-gamedev (MIT, [docs/PROVENANCE.md](
 Ogni misura, soglia, tempo, costo e bilanciamento del gioco vive **in un solo file di dati** (spec JSON, blueprint, `.gds/art/world/*.json`, tabella di bilanciamento, preset di lookdev). Gli script, i modelli, le scene, la UI e i test **leggono** da lì e non scrivono numeri propri. Quando qualcosa deve cambiare, cambia prima il dato.
 
 - Un test di coerenza fallisce quando due posti dicono cose diverse (la UI mostra 30, la tabella dice 25; il collider del modello non è quello della spec). Un valore che la UI o un modello deve conoscere si **genera** dal dato con uno script, mai a mano.
-- `Tools/<asset>_build.py` e i `.forma` di NModeller non hanno misure proprie: leggono quelle della spec dell'asset ([hero-procedural.md](hero-procedural.md), [nmodeller.md](nmodeller.md)). Un numero copiato a mano dentro lo script di un modello è un secondo progetto che deriva.
+- I `.forma` di `Tools/` non hanno misure proprie: leggono quelle della spec dell'asset ([nmodeller.md](nmodeller.md))). Un numero copiato a mano dentro lo script di un modello è un secondo progetto che deriva.
 - Un asset ha **una** spec: si estende lì, non in un secondo file. Due file per la stessa cosa danno due forme che nessun test confronta.
 
 ## Da dove viene ogni valore

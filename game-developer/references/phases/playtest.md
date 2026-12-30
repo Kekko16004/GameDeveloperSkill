@@ -1,6 +1,6 @@
 # PHASE playtest
 
-Tu fai SOLO le prove. Leggi `playtest.md`, `scene-lint.md`, la pagina del gioco in `GDD.md`. Non correggi: elenchi.
+Tu fai SOLO le prove. Non correggi: elenchi.
 
 1. Controllo della scena → `issues: 0`, altrimenti FAIL.
 2. **Partita vera** dal titolo alla fine e alla sconfitta, con i comandi veri; registro del motore senza errori. Ogni comando della tabella del GDD passa dal percorso vero.
