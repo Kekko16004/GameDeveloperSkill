@@ -221,6 +221,20 @@ class Flow(unittest.TestCase):
         self.do("run", "--only", "04")
         self.assertNotIn("verdict", rc.load(self.d)["cases"]["04"])
 
+    def test_a_judgement_given_while_another_case_is_drawn_is_kept(self):
+        self.drawn()
+        player = rc.play
+
+        def slow(*args):
+            if "05_A.png" in str(args[2]):
+                s = rc.load(self.d)
+                s["cases"]["04"]["verdict"] = {"state": "verificato", "note": "x", "limit": "y"}
+                rc.save(self.d, s)
+            return player(*args)
+        rc.play = slow
+        self.do("run", "--only", "05")
+        self.assertEqual(rc.load(self.d)["cases"]["04"]["verdict"]["state"], "verificato")
+
     # ------------------------------------------------------------------------- a report that was touched
     def test_a_missing_a_double_and_an_invented_row(self):
         self.drawn()

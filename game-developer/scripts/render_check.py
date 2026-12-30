@@ -568,6 +568,7 @@ def run(a):
     only = [x.strip().zfill(2) for x in a.only.split(",")] if a.only else IDS
     if a.ready:
         s["plan"]["ready"] = a.ready
+        save(d, s)
     done, failed = [], []
     for case in (c for c in s["plan"]["cases"] if c["id"] in only):
         cid = case["id"]
@@ -592,6 +593,7 @@ def run(a):
                                          k in ("quality", "renderProfile", "frame", "renderWidth", "renderHeight", "drawCalls", "exposure")} for t in ("A", "B")},
                    "files": dict({t: res[t]["files"] for t in res}, mappa={"%s_diff.png" % cid: sha(os.path.join(photos, "%s_diff.png" % cid))}), "main": {t: res[t]["main"] for t in res},
                    "cost": cost(res["A"]["ms"], res["B"]["ms"], res["B"]["software"])}
+            s = load(d)                                                  # drawing takes minutes: what was judged meanwhile must not be lost
             old = s["cases"].get(cid, {})
             if old.get("verdict") and old.get("files") == row["files"]:
                 row["verdict"] = old["verdict"]                       # the same pictures keep their judgement, new ones lose it
@@ -601,6 +603,7 @@ def run(a):
             trouble = row["path"]["a"] + row["path"]["b"] + (["non isolato: " + row["isolation"][0]] if row["isolation"] else [])
             done.append({"id": cid, "diff": row["diff"]["mean"], "visible": row["diff"]["visible"], "noise": row["noise"]["mean"], **({"attention": trouble} if trouble else {})})
         except Bad as e:
+            s = load(d)
             s["cases"][cid] = {"error": str(e)}
             failed.append({"id": cid, "error": str(e)})
         save(d, s)
