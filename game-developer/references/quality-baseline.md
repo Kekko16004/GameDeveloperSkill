@@ -1,6 +1,6 @@
 # Quality baseline — what must exist from the start
 
-Asked in GDD Block E ([gdd-interview.md](gdd-interview.md)), turned into tasks by [task-decomposition.md](task-decomposition.md). **ESSENTIAL** = always in the slice, not asked (only shown in the recap). Everything else is a question with a recommended default: the owner can say no, and a "no" goes into `DECISIONI.md` so nobody proposes it again.
+Settled in the technical sheet of the interview ([gdd-interview.md](gdd-interview.md), `a11y` and the rows after it), turned into tasks by [task-decomposition.md](task-decomposition.md). **ESSENTIAL** = always in the slice, not asked (only shown in the recap). Everything else is a question with a recommended default: the owner can say no, and a "no" goes into `DECISIONI.md` so nobody proposes it again.
 
 Why: on Buffet Panic! every item below was bolted on late (gates 39-52), each one touching screens that were already done. Built in at the start, each one is a single task.
 

@@ -325,6 +325,7 @@ def decisions(project, topics):
     if not path.is_file():
         return None
     state = read(path)
+    need(state.get("schema") == "gds.direction/1", f"{path.name}: schema {state.get('schema')!r}, expected 'gds.direction/1'. Update the skill, do not edit the file")
     scopes = [s for d in state.get("delegations", []) if not d.get("revoked") for s in d["scope"]]
     held, out = state.get("reserved", []), {}
 
@@ -360,6 +361,9 @@ def check_request(project, doc):
     for row in rows(doc, "references", ("path", "role"), "request"):
         row.update(bind(project, row["path"], "request.references"))
     rows(doc, "defects", ("id", "where", "expected"), "request")
+    for row in rows(doc, "keep", ("parts", "aspects", "why"), "request"):
+        bad = sorted(set(row["aspects"]) - set(DEPENDS) - {"*"})
+        need(not bad, f"request.keep: unknown aspects {bad}; use {', '.join(DEPENDS)} or *")
     topics = doc.get("topics") or []
     state = decisions(project, topics)
     if state is not None:
@@ -412,6 +416,9 @@ def deliver(project, asset, source, glb, extra):
     need(set(doc.get("fixed") or []) <= known, f"delivery.fixed names defects nobody asked about: {sorted(set(doc.get('fixed') or []) - known)}")
     if old:
         doc["impact"] = impact(old, doc, old.get("evidence") or [])
+        broken = sorted({f"{name}: {aspect}" for row in (asked or {}).get("keep") or [] for name, aspects in doc["impact"]["changed"].items() for aspect in aspects
+                         if ("*" in row["parts"] or name in row["parts"]) and ("*" in row["aspects"] or aspect in row["aspects"])})
+        need(not broken, f"the designer asked to keep these as they were, and they changed: {', '.join(broken)}")
         doc["history"] = [*old.get("history", []), {"revision": old["revision"], "export_sha256": old["export"]["sha256"]}]
     write(where(project, asset, "delivery"), doc)
     return doc

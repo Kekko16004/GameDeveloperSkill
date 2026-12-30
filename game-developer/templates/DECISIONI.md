@@ -8,10 +8,7 @@
 >
 > Riaprire una decisione si può **solo** come proposta etichettata (`Riapre la decisione: D-NNN — prove — proposta`), mai in silenzio e mai come "problema". "Il proprietario ha deciso X" si scrive solo con la fonte (chat con data, brief, file).
 
+> Una riga si scrive così: `D-001 · 2026-10-11 · lingue · italiano e inglese dalla prima versione · chat · non riaprire`.
+
 | ID | Data | Area | Decisione | Fonte | Note |
 |---|---|---|---|---|---|
-| D-001 | 2026-10-11 | piattaforme | Steam Deck: funziona, non è un problema | chat | non segnalarlo nei report |
-| D-002 | 2026-10-13 | lingue | Almeno 8 lingue già con la beta (IT, EN, ES, FR, DE, RU, ZH, JA, AR) | chat | non è mai un problema |
-| D-003 | 2026-10-11 | art | Stile (asset + shader outline) scelto, non si cambia | chat | |
-| D-004 | 2026-10-11 | bilanciamento | Quote: si giudicano solo con i tester veri | chat | niente ritocchi da simulazioni |
-| D-005 | 2026-10-17 | baseline | Accessibilità opzionale: alto contrasto sì, preset una mano sì, modalità relax sì | GDD blocco E | |

@@ -20,7 +20,7 @@ Tutto ciò che il gioco fa costruire a noi (oggetti, kit, edifici, creature, per
 
 `asset_contract.py` è lo stesso file nelle due skill. Tre file per asset, un proprietario ciascuno:
 
-1. **Richiesta**, tua: `asset_contract.py request ID --from richiesta.json` → `.gds/contract/ID.request.json`: decisioni approvate, uso, azioni, misure, camere, riferimenti, priorità, budget.
+1. **Richiesta**, tua: `asset_contract.py request ID --from richiesta.json` → `.gds/contract/ID.request.json`: decisioni approvate, uso, azioni, misure, camere, riferimenti, priorità, budget. Per una correzione: `defects` (dove, che cosa ci si aspetta) e `keep`, ciò che il proprietario vuole com'è: `[{"parts": ["*"], "aspects": ["shape", "topology", "skeleton", "weights"], "why": "silhouette e rig approvati"}, {"parts": ["Berretto"], "aspects": ["*"], "why": "costume"}]`. Una consegna che li cambia è rifiutata.
 2. **Consegna**, sua: `.mm/contract/ID.delivery.json`: sorgente, GLB, parti, scheletro, clip ed eventi, pelo, LOD, collisioni, prove, domande.
 3. **Ricevuta**, tua: importa, guarda dalle camere del gioco, `asset_contract.py receipt ID --from ricevuta.json`: cosa è arrivato, foto legate all'hash del GLB, difetti con la correzione chiesta.
 

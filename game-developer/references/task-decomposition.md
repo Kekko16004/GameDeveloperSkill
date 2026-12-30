@@ -77,7 +77,7 @@ Colonne: `ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Stato | I
 
 The description carries every number the worker needs (sizes, origins, counts, names from the catalog), so the worker never re-reads the GDD for it.
 
-## Quality baseline tasks (GDD Block E, [quality-baseline.md](quality-baseline.md))
+## Quality baseline tasks (technical sheet of the GDD, [quality-baseline.md](quality-baseline.md))
 
 Planned at decomposition, not bolted on at the end. ESSENTIAL rows always; optional rows only if the GDD says `yes`.
 

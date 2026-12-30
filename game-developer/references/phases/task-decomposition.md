@@ -10,7 +10,7 @@ Genera:
 3. `.gds/ASSET-LEDGER.md`: una riga per blueprint e per hero asset, `source:` dal catalogo `cc0-sources.md` o tier gen3d del GDD.
 4. `.gds/art/reference/BOARD.md` + 4-8 immagini di riferimento ([art-direction.md](../art-direction.md)).
 5. Se il mondo è procedurale (`GDD world`, vedi world-gen.md): `.gds/art/world/<name>.json` partendo da `.gds/art/world/example_<mode>.json` (seed, dimensione, scatter con nomi TODO fino al kit-fetch).
-6. Task della baseline di qualità dal blocco E del GDD ([quality-baseline.md](../quality-baseline.md)): gli ESSENZIALI sempre, gli opzionali solo se `yes`; il task feel-baseline dopo il primo verbo core.
+6. Task della baseline di qualità dalla scheda tecnica del GDD ([quality-baseline.md](../quality-baseline.md)): gli ESSENZIALI sempre, gli opzionali solo se `yes`; il task feel-baseline dopo il primo verbo core.
 7. `.gds/art/blueprints/PLAN.md`: tabella edifici/aree → `source: native|kit|probuilder`, posizione/rotazione nel livello (griglia Geometra 4 m) o `lot: village`, così building-gen / level-build / village non inventano nulla. Con il kit del gioco: `kit` per tutto ciò che si vede da vicino. Con un kit gratuito, esterni low-poly: edifici nostri per le case, kit per props/recinzioni/lampioni/alberi, ProBuilder per interni.
 8. Alla fine: `python SKILL/scripts/tasks.py --project PROJECT sync` (primo riferimento della guardia: da qui uno Stato cambiato fuori da tasks.py si vede) e `tasks.py install-guard` (hook git pre-commit nel repo del gioco; se non è un repo git lo dice e basta).
 NON modellare, NON aprire Unity.

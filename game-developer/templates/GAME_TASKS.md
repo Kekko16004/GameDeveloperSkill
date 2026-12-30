@@ -23,14 +23,14 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | TASK-001 | SETUP | Attach/create progetto Unity 6 URP, install GDS editor, `gds_ping`, git init + .gitignore Unity | `ProjectSettings/`, `Assets/Editor/GDS/` | `.gds/gates/04-project.md` PASS | | sì | [ ] | | | |
 | TASK-002 | SETUP | Input actions (Move, Look, Interact E, Pause Esc) + tag/layer + scene `MainMenu` (index 0) e `MainGame` (index 1) | `Assets/Settings/`, `Assets/Scenes/` | console 0 | 001 | sì | [ ] | | | |
-| TASK-010 | GREY | Greybox da `.gds/art/blueprints/PLAN.md` (`mode: probuilder`), ground top Y=0, controller del genere + `PlayerMovementTests` | `.gds/art/blueprints/*.json`, `Scripts/Player/*` | test verde + lint 0 + `.gds/screenshots/010-greybox-play.png` | 002 | sì | [ ] | | | |
+| TASK-010 | GREY | Greybox da `.gds/art/blueprints/PLAN.md` (`mode: probuilder`), ground top Y=0, controller del genere + `PlayerMovementTests` | `.gds/art/blueprints/*.json`, `Scripts/Player/*` | test verde + lint 0 + `.gds/screenshots/010-greybox-play.png` | 002 | sì | [ ] | | | needs:controls,camera |
 | TASK-020 | KIT | Fetch famiglia kenney (medieval), catalogo, scala metrica, recolor palette GDD | `.gds/art/kit-catalog.json` | `.gds/gates/07-kit-fetch.md` | 001 | no | [ ] | | | |
 | TASK-021 | WORLD | Overworld terrain 400 m, seed 42, flat villaggio (0,0,35), scatter pini/querce/rocce dal catalogo | `.gds/art/world/overworld.json` | world JSON PASS + lint 0 + sheet | 010, 020 | sì | [ ] | | | |
 | TASK-030 | BP | BP-house_a — 3x2 celle, 1 piano, porta S1, finestra N0, tetto kit, interno tavolo + 2 sedie + baule, origin (0,0,12) | `.gds/art/blueprints/house_a.json` | build JSON + lint 0 + PNG | 020 | sì | [ ] | | | agent:gd-level-designer lvl:Content/Levels/Village/HouseA.nclevel |
 | TASK-040 | HERO | Batch hero: relic, altar, signpost | `Tools/*.forma`, `.gds/art/exports/*.glb` | render letti + `check_glb` 0 + foto nel motore | 020 | no | [ ] | | | |
-| TASK-050 | LOOK | Palette + `gds_lookdev stylized-day` + torce VFX | `Assets/Settings/LookDev_*.asset` | PNG con fog/bloom/ombre + lint 0 | 021, 030 | sì | [ ] | | | |
+| TASK-050 | LOOK | Palette + `gds_lookdev stylized-day` + torce VFX | `Assets/Settings/LookDev_*.asset` | PNG con fog/bloom/ombre + lint 0 | 021, 030 | sì | [ ] | | | needs:look |
 | TASK-051 | REVIEW | Art review #1 (`gds_sheet`, rubric R1-R7) | `.gds/gates/art-review-1.md` | media ≥ 4, nessun voto < 3 | 050 | sì | [ ] | | | |
-| TASK-060 | SYS | Interact: `IInteractable` + `DoorInteractable` (slerp) + raycast nel controller + prompt HUD `[E] Apri` + test `Interact_OpensDoor` | `Scripts/Interaction/*` | test verde + console 0 | 010 | sì | [ ] | | | |
-| TASK-070 | UI | Main Menu — designer, 3-4 varianti (in parallelo con le altre schermate, scelta utente unica), UI Toolkit / NUI web (Nucleon) | `ui/main-menu/`, `Assets/UI/MainMenu.*` | mock HTML + PNG Play Mode | 001 | no | [ ] | | | |
+| TASK-060 | SYS | Interact: `IInteractable` + `DoorInteractable` (slerp) + raycast nel controller + prompt HUD `[E] Apri` + test `Interact_OpensDoor` | `Scripts/Interaction/*` | test verde + console 0 | 010 | sì | [ ] | | | needs:controls |
+| TASK-070 | UI | Main Menu — designer, 3-4 varianti (in parallelo con le altre schermate, scelta utente unica), UI Toolkit / NUI web (Nucleon) | `ui/main-menu/`, `Assets/UI/MainMenu.*` | mock HTML + PNG Play Mode | 001 | no | [ ] | | | needs:interface |
 | TASK-090 | QA | Playtest completo (menu → obiettivo → win/fail) | `.gds/gates/playtest.md` | PNG Play Mode con HUD + tutti i test verdi | tutti | sì | [ ] | | | |
 | TASK-091 | SLICE | Recap gate e report slice | `.gds/gates/slice.md` | tutti i gate PASS | 090 | no | [ ] | | | |

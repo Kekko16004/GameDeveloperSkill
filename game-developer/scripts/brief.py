@@ -21,6 +21,8 @@ import context_budget as cb  # noqa: E402
 import gds_paths as gp  # noqa: E402
 import tasks as tk  # noqa: E402
 
+BEFORE_BRIEF = ("gdd", "prototype", "review", "design-review")     # the only jobs that may start while the designer is still deciding
+
 PATH = re.compile(r"[\w<>.*$/-]+/[\w<>.*$/-]*|[\w-]+\.(?:md|json|csv|forma|glb|lua|cs|rs|ts)\b")
 
 
@@ -152,6 +154,12 @@ def main(argv=None):
             row["spec"] = cells[spec_col] if spec_col < len(cells) and spec_col != head.get("evidence") else ""
         else:
             tid, row = token, {"name": "", "evidence": "", "note": "", "track": "", "spec": ""}
+            try:
+                g = tk.dr.gate(project, [], before_brief=a.phase in BEFORE_BRIEF)
+            except tk.dr.Refused as e:
+                raise SystemExit(f"{tid} non parte: {e}")
+            if not g["ok"]:
+                raise SystemExit(f"{tid} aspetta il designer: {g['reason']}")
         phase = a.phase or phase_of(m, row["track"], row["note"])
         if phase not in m["phases"]:
             raise SystemExit(f"{tid}: fase sconosciuta «{row['track']}»: scrivi `phase:<fase>` in Note o passa --phase ({', '.join(m['phases'])})")

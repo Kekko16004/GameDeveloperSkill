@@ -1,6 +1,6 @@
 # PHASE baseline-<item> (a11y | ui-quality | onboarding | loc | playtest-kit | store-capture)
 
-Tu fai SOLO l'item della baseline del tuo task. Leggi `quality-baseline.md` (sezione dell'item), `GDD.md` blocco E, `DECISIONI.md`.
+Tu fai SOLO l'item della baseline del tuo task. Leggi `quality-baseline.md` (sezione dell'item), `GDD.md` (scheda tecnica), `DECISIONI.md`.
 - **a11y:** rimappatura tastiera + pad con "Ripristina predefiniti", dimensione testo, movimento ridotto (+ opzionali scelti nel GDD); prompt HUD che leggono il binding corrente. Test per ognuno; screenshot di ogni schermata al 150 %.
 - **ui-quality:** transizioni ≤ 0,5 s saltabili, hover + focus su ogni pulsante (mouse, tastiera, pad), coda notifiche (se `yes`), controllo coerenza numeri.
 - **onboarding:** tutorial ≤ 4 passi, suggerimenti alla prima occasione (salvati per profilo), comparsa graduale nelle schermate dense.

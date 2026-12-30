@@ -32,7 +32,7 @@ DOCUMENTO       mondo + decisioni + scheda tecnica già compilata → GDD.md loc
 16  design-review → piano dei gate (solo proposte approvate, launch-link.md §5) → iterate-gate ×N → design-review "dopo"
 ```
 
-I numeri sono dipendenze, non una coda: dopo il greybox le tracce LOOK, ART, CODE, UI, SOUND e QUALITY girano insieme con lo scheduler. Il proprietario viene fermato solo per le sue scelte, raggruppate; quante sono dipende da `involvement`. Il campo `phase:` di `GDD.md` lo aggiorna il parent dopo ogni prova superata; a ogni tappa `showcase.py stage`.
+I numeri sono dipendenze, non una coda: dopo il greybox le tracce LOOK, ART, CODE, UI, SOUND e QUALITY girano insieme con lo scheduler. Il proprietario viene fermato solo per le sue scelte, raggruppate; quali sono lo dice `direction.py status`. Il campo `phase:` di `GDD.md` lo aggiorna il parent dopo ogni prova superata; a ogni tappa `showcase.py stage`.
 
 **Greybox e arte.** Il greybox si **gioca**; l'arte lo sostituisce con lo stesso `name` (si ricostruisce sul posto). Il pezzo non è finito finché si vede una forma provvisoria.
 

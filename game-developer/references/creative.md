@@ -8,6 +8,8 @@ A finished game that looks like a hundred others is a failure of this phase, not
 
 Take the owner's pitch as it is and give back three lines: what you understood, what already sounds like *theirs*, what is still generic. Then open the interview ([gdd-interview.md](gdd-interview.md) "One turn"): two or three of these at a time, the next ones chosen from the answer, each with 2-4 concrete options drawn from **their** pitch and room for their own words:
 
+Their topics in `direction.py`: 1 `first-seconds`, 2 `emotion`, 3 `difference`, 4 `identity.taste`, 5 `identity.never`, 6 `story.roots`. Numbers 1-3 are always asked (not in a full delegation), 5 before the brief; 4 and 6 only when the talk needs them, one thing at a time ("one game you love, and what in it"), never as a list to fill in.
+
 1. **The moment.** "Describe ten seconds you would send to a friend as a video. What happens?" This is the most important answer in the whole project.
 2. **The feeling.** One word for the player during play (hunted, clever, unstoppable, tender, greedy), and one for after quitting.
 3. **The twist.** "What does the player do here that they do not do in the games it resembles?" If the answer is a setting ("but in space"), ask again: a setting is not a twist, a rule is.
@@ -19,14 +21,20 @@ Follow up on every vague answer with examples they can perceive. "Decide yoursel
 
 ## 2. Three strong ideas (one turn)
 
-From the answers write **three** directions of the same wish. They must differ in the **core rule**, not in setting or colours. For each:
+**They already have a rule of their own** (a first message that says who, where, what one does and how it fails): do not offer three other games. Offer up to three ways to make *their* rule matter more ("the wind can be seen, can push the jump, can carry the sound"), inside the game they described, in the same turn as the next question. The tests below still hold.
+
+**The choice was left to you:** weigh the three in the brief (rule, why yes, why no), take one, go on; the prototypes become the first playable stretch.
+
+**They put the prototypes off:** `DIR trial` on the topic the prototype would settle, with its experiment and criterion, and the interview goes on.
+
+Otherwise, from the answers write **three** directions of the same wish. They must differ in the **core rule**, not in setting or colours. For each:
 
 - **Name** (working title) and one sentence: *You are … and you must … but …*
 - **The rule nobody expects**: one mechanic, stated as a rule a player could read.
 - **Ten seconds of play**, moment by moment.
 - **Why someone plays it twice.**
 - **What could kill it** (honest: "it is confusing for the first minute", "needs very good animation").
-- One picture: a rough sketch, a found reference or a generated concept if an image tool is available; never a claim without something to look at.
+- One picture: a rough sketch, a found reference or a generated concept if an image tool is available; never a claim without something to look at. No image tool and no reference at hand: say it once and describe one frame of play in two sentences.
 
 ### Tests an idea must pass before the owner sees it
 

@@ -6,7 +6,7 @@ La run è **sempre continua**: il parent incatena i worker (subagent) senza ferm
 
 Su Buffet Panic! decisioni già prese (lingue, stile, Steam Deck, quote) sono state riaperte più volte da worker che non le conoscevano: il proprietario si è stancato.
 
-- Il progetto ha `DECISIONI.md` ([template](../templates/DECISIONI.md)), creato dalla fase project.
+- Il progetto ha `DECISIONI.md` ([template](../templates/DECISIONI.md)), creato dall'intervista alla prima risposta.
 - Il parent **aggiunge ogni decisione del proprietario con la data** appena viene presa (anche detta in chat, anche "va bene così"): ID, data, area, decisione, fonte. Non si cancella: un cambio è una riga nuova che "sostituisce D-NNN".
 - **Ogni foglio di lavoro** (`brief.py`) contiene: `DECISIONI=<path> — leggilo per primo; non riaprire e non segnalare come problema ciò che è deciso lì` ([worker-contract.md](worker-contract.md)).
 - Se esistono `launch/00-intenzioni.md` e la sezione "Decisioni prese" di `launch/TODO.md` (skill `game-launch-strategist`), valgono anche quelle ([launch-link.md](launch-link.md) §4): quelle che mancano in `DECISIONI.md` si copiano con `fonte:`.

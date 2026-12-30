@@ -7,17 +7,21 @@ State: PROJECT/.gds/direction.json, one per project (a new project is guided aga
 start a row whose decision is open, and by master-modeller, so only one of the two skills asks. master-modeller working alone keeps
 it in .mm/direction.json (init --home .mm). The same file is shipped in both skills.
 
-  python direction.py --project DIR init [--kind game|asset|animation|look|fix] [--home .gds|.mm]
+  python direction.py --project DIR init [--kind game|character|asset|animation|look|fix] [--home .gds|.mm]
   python direction.py --project DIR status [--json]                     mode, open questions, topics still missing, brief
-  python direction.py --project DIR ask --topics T[,T] --question TEXT  -> Q-001 (sending a question is not an answer)
+  python direction.py --project DIR ask --topics T[,T] --question TEXT [--deeper WHY]  -> Q-001 (sending a question is not an answer)
   python direction.py --project DIR answer Q-001 --text TEXT --source TEXT [--topics T,T] [--simulated]
+  python direction.py --project DIR said --topics T --text TEXT --source TEXT [--simulated]    what the designer said unasked
+  python direction.py --project DIR show [--topics T,T]                 every decision in words, to resume or to write the page
   python direction.py --project DIR decide --topics T --text TEXT --why TEXT [--touches T,T]    only inside a delegation
   python direction.py --project DIR exclude --topics T --source TEXT    not part of this game
   python direction.py --project DIR trial --topics T --experiment TEXT --criterion TEXT         to be settled by a prototype
   python direction.py --project DIR reopen --topics T --why TEXT
   python direction.py --project DIR delegate --scope all|T[,T] --quote "the designer's words" [--interpreted WHY]
-  python direction.py --project DIR revoke [--scope T,T]
-  python direction.py --project DIR brief propose|approve|change [--quote TEXT] [--source TEXT] [--simulated]
+  python direction.py --project DIR revoke [--scope T,T]                with a scope, what the skill had chosen there opens again
+  python direction.py --project DIR reserve --topics T --quote TEXT     "this one is mine": wins over any wider delegation
+  python direction.py --project DIR brief propose|approve|change|confirm [--quote TEXT] [--source TEXT] [--simulated] [--interpreted WHY]
+                                                                        confirm: a yes to what changed after the approval, nothing stops
   python direction.py --project DIR gate [--topics T,T] [--before-brief]   exit 0 = go, 2 = wait (with the reason)
 
 Topics may have parts: `characters.fur` is inside `characters`. Exit codes: 0 done, 2 refused or waiting. Standard library only.
@@ -26,9 +30,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 
@@ -48,6 +54,10 @@ TOPICS = {
         "interface": "interfaccia", "accessibility": "accessibilità", "look": "estetica", "sound": "suono",
         "platform": "piattaforme e motore", "performance": "prestazioni", "duration": "durata", "resources": "risorse e vincoli",
         "prototype": "cosa si realizza per primo", "acceptance": "come si giudica il risultato"},
+    "character": {
+        "function": "che parte ha e dove si vede", "personality": "chi è", "face": "volto", "body": "corpo e silhouette", "fur": "pelo, capelli o pelle",
+        "costume": "costume e oggetti", "movement": "movimento ed espressioni", "materials": "materiali", "references": "riferimenti",
+        "camera": "distanza della camera", "acceptance": "come si giudica"},
     "asset": {
         "function": "a cosa serve", "personality": "personalità", "shape": "forma e silhouette", "materials": "materiali",
         "references": "riferimenti", "camera": "distanza della camera", "movement": "movimento", "acceptance": "come si giudica"},
@@ -57,25 +67,33 @@ TOPICS = {
     "fix": {},                     # a technical correction inside an approved design: nothing to interview
 }
 
+OURS = ("performance",)         # technique: the skill proposes it in the brief, the designer only says if something must change
+PARTS = {"characters": ("species", "personality", "face", "fur", "costume")}    # what a protagonist seen up close still needs: a hint, not a gate
+
 # The words of a delegation. The parent understands the sentence; this only refuses the two mistakes that cost the designer control:
 # a negated sentence and a quoted example.
-_TU = re.compile(r"\b(?:fai|fare|faccia|scegli|scegliere|scelga|decidi|decidere|decida|pensaci|vedi)\s+(?:\w+\s+){0,2}?tu\b"
+_TU = re.compile(r"\b(?:(?:fai|fare|faccia|scegli|scegliere|scelga|decidi|decidere|decida|pensaci)\s+(?:\w+\s+){0,2}?|vedi\s+)tu\b"
                  r"|\b(?:you\s+(?:choose|decide)|(?:choose|decide)\s+(?:\w+\s+){0,2}?(?:for\s+me|yourself))\b|\bcarta\s+bianca\b", re.I)
 _NEG = re.compile(r"\b(?:non|senza|mai|nemmeno|don'?t|not|never|without)\b", re.I)
-_QUOTED = re.compile(r"«[^»]*»|“[^”]*”|\"[^\"]*\"|‘[^’]*’|`[^`]*`")
+_QUOTED = re.compile(r"«[^»]*»|“[^”]*”|„[^“”]*[“”]|‹[^›]*›|\"[^\"]*\"|‘[^’]*’|(?<!\w)'[^'\n]{2,80}'(?!\w)|`[^`]*`|^[ \t]*>.*$", re.M)
+_IDIOM = re.compile(r"\bnon\s+(?:lo\s+)?(?:so|saprei)\b|\bnon\s+ho\s+preferenz\w+|\bnon\s+(?:mi|m'|ci)\s*(?:importa|interessa|cambia)\b", re.I)
+_IF = re.compile(r"\b(?:se|quando|qualora|cosa|come|quale|if|what|whether)\b", re.I)
+_PART = re.compile(r"\bper\s+(?:il|la|lo|l'|i|gli|le)\s*(?!resto\b|tutto\b|gioco\b|rest\b)\w+|\b(?:solo|soltanto|tranne|eccetto|a\s+parte|only|except)\b", re.I)
+_REFUSAL = re.compile(r"^\W*(?:no|non|nope|not|aspetta|wait)\b|\bnon\s+(?:mi\s+)?(?:va|convince|piace|approvo|ci\s+siamo)\b|\b(?:ma|però|tranne|eccetto|correggi|cambia|da\s+cambiare|but|except|change)\b", re.I)
 
 
 def reads_as_delegation(text: str) -> str:
-    """'yes' | 'negated' | 'quoted' (only as an example) | 'absent'."""
+    """'yes' | 'negated' | 'quoted' (only as an example) | 'conditional' (a question or an "if") | 'absent'."""
     plain = _QUOTED.sub(lambda m: " " * len(m.group()), text or "")
     hits = list(_TU.finditer(plain))
     if not hits:
         return "quoted" if _TU.search(text or "") else "absent"
+    verdicts = []
     for m in hits:
-        clause = re.split(r"[.,;:!?\n]", plain[:m.start()])[-1]
-        if not _NEG.search(clause):
-            return "yes"
-    return "negated"
+        clause = _IDIOM.sub(" ", re.split(r"[.,;:!?\n]", plain[:m.start()])[-1])
+        asked = re.match(r"[^.,;:!\n]{0,40}\?", plain[m.end():])
+        verdicts.append("negated" if _NEG.search(clause) else "conditional" if asked or _IF.search(clause) else "yes")
+    return next((v for v in ("yes", "negated", "conditional") if v in verdicts))
 
 
 class Refused(Exception):
@@ -109,13 +127,27 @@ def load(project: str) -> dict | None:
     p = path_of(project)
     if not os.path.exists(p):
         return None
+    rel = os.path.relpath(p, os.path.abspath(project)).replace(os.sep, "/")
+    back = (f"rimetti {rel}.bak (l'ultima versione buona) o quella di git" if os.path.exists(p + ".bak")
+            else "rimetti la versione di git; se non c'è, spostalo da parte, rifai `init` e riscrivi le scelte da DECISIONI.md con `said`")
     try:
-        with open(p, encoding="utf-8") as f:
+        with open(p, encoding="utf-8-sig") as f:
             data = json.load(f)
     except (OSError, ValueError) as e:
-        raise Refused(f"{REL} non è leggibile ({e}): ripristinalo da git, le decisioni non si indovinano")
-    if not isinstance(data, dict) or data.get("schema") != SCHEMA:
-        raise Refused(f"{REL}: schema {data.get('schema') if isinstance(data, dict) else None!r}, atteso {SCHEMA!r}")
+        raise Refused(f"{rel} è rovinato ({e}). Le decisioni non si indovinano: {back}")
+    schema = data.get("schema") if isinstance(data, dict) else None
+    if isinstance(schema, str) and re.fullmatch(r"gds\.direction/\d+", schema) and int(schema.rpartition("/")[2]) > int(SCHEMA.rpartition("/")[2]):
+        raise Refused(f"{rel} è stato scritto da una versione più nuova della skill ({schema}, qui {SCHEMA}): aggiorna la skill, non toccare il file")
+    wrong = [] if isinstance(data, dict) and schema == SCHEMA else ["schema"]
+    if not wrong:
+        wrong = [k for k, t in (("kind", str), ("delegations", list), ("questions", list), ("topics", dict), ("brief", dict)) if not isinstance(data.get(k), t)]
+        wrong += ["kind"] if not wrong and data["kind"] not in TOPICS else []
+        wrong += [f"topics.{t}" for t, v in (data.get("topics") or {}).items() if not isinstance(v, dict) or "status" not in v] if not wrong else []
+        wrong += ["questions"] if not wrong and not all(isinstance(q, dict) and {"id", "topics", "question", "status"} <= set(q) for q in data["questions"]) else []
+        wrong += ["delegations"] if not wrong and not all(isinstance(d, dict) and isinstance(d.get("scope"), list) for d in data["delegations"]) else []
+        wrong += ["brief.status"] if not wrong and data["brief"].get("status") not in ("draft", "proposed", "approved") else []
+    if wrong:
+        raise Refused(f"{rel} è rovinato (campo mancante o sbagliato: {', '.join(wrong)}). Le decisioni non si indovinano: {back}")
     return data
 
 
@@ -126,6 +158,8 @@ def save(project: str, state: dict, home: str | None = None) -> None:
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
         json.dump(state, f, ensure_ascii=False, indent=1)
         f.write("\n")
+    if os.path.exists(p):                                  # the state just read was valid: keep it one step back
+        shutil.copyfile(p, p + ".bak")
     os.replace(tmp, p)
 
 
@@ -161,6 +195,21 @@ def is_delegated(state: dict, topic: str) -> bool:
     return any(covers(s, topic) for s in scopes(state))
 
 
+def may_decide(state: dict, topic: str) -> bool:
+    """A delegation, or the technique: that is always ours, and it is shown in the brief."""
+    return is_delegated(state, topic) or (topic.split(".")[0] in OURS and not any(covers(r, topic) for r in reserved(state)))
+
+
+def decided_by_designer(state: dict, topic: str) -> dict | None:
+    """The line where the designer settled this topic (its own, or its parent's), or None."""
+    while topic:
+        row = state["topics"].get(topic)
+        if row:
+            return row if row["status"] in ("confirmed", "excluded") else None
+        topic = topic.rpartition(".")[0]
+    return None
+
+
 def mode(state: dict) -> str:
     s = scopes(state)
     if "all" in s and not reserved(state):
@@ -186,8 +235,10 @@ def missing(state: dict) -> list[str]:
 
 
 def put(state: dict, topic: str, **values) -> None:
-    """Change one topic and keep what it was before."""
+    """Change one topic and keep what it was before. Words added to a choice of the designer do not hide the first ones."""
     old = state["topics"].get(topic)
+    if old and old["status"] == values["status"] == "confirmed" and old.get("text") != values.get("text"):
+        values["earlier"] = old.get("earlier", []) + [old["text"]]
     history = (old.pop("history", []) + [old]) if old else []
     state["topics"][topic] = dict(values, at=now(), **({"history": history} if history else {}))
 
@@ -212,8 +263,11 @@ def touch_brief(state: dict, topics: list[str]) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------- actions
-def ask(state, topics, question):
+def ask(state, topics, question, deeper=None):
     topics = known(state, topics)
+    done = {t: row["text"] for t in topics for row in [state["topics"].get(t)] if row and row["status"] == "confirmed"}
+    if done and not (deeper or "").strip():
+        raise Refused("già deciso: " + "; ".join(f"{t} = «{v}»" for t, v in done.items()) + ". Non si richiede: per andare più a fondo --deeper PERCHÉ, per cambiare `reopen`")
     mine = [t for t in topics if is_delegated(state, t)]
     if len(mine) == len(topics):
         raise Refused(f"{', '.join(mine)}: delegato alla skill. Decidi e scrivi il perché (decide), non richiederlo")
@@ -228,22 +282,53 @@ def answer(state, qid, text, source, topics=None, simulated=False):
         raise Refused(f"{qid}: domanda sconosciuta")
     if not (text or "").strip() or not (source or "").strip():
         raise Refused("una risposta ha le parole del designer (--text) e da dove arrivano (--source)")
-    settled = known(state, topics) if topics else q["topics"]
+    if q["status"] != "open":
+        raise Refused(f"{q['id']} ha già la sua risposta («{q.get('answer', '')}»): per cambiarla `reopen --topics {','.join(q['topics'])}` e una domanda nuova")
+    if reads_as_delegation(text) == "yes" and len(re.findall(r"\w+", text)) <= 6:
+        raise Refused(f"«{text}» è una delega, non una risposta: `delegate --scope {','.join(q['topics'])} --quote \"{text}\"`, poi `decide`")
+    settled = known(state, topics) if topics else list(q["topics"])
     changed = [t for t in settled if t in state["topics"]]
-    q.update(status="answered", answer=text, source=source, answered=now(), **({"simulated": True} if simulated else {}))
+    rest = [t for t in q["topics"] if not any(covers(s, t) for s in settled)]
+    if rest:                                               # half an answer: the other half stays open, with the words already given
+        q.setdefault("partial", []).append({"topics": settled, "text": text, "at": now()})
+        q["topics"] = rest
+    else:
+        q.update(status="answered", answer=text, source=source, answered=now(), **({"simulated": True} if simulated else {}))
     for t in settled:
         put(state, t, status="confirmed", text=text, source=source, question=q["id"], **({"simulated": True} if simulated else {}))
     if changed:
         touch_brief(state, changed)
-    left = [t for t in q["topics"] if t not in settled and status_of(state, t) not in RESOLVED]
-    return {"settled": settled, "stillOpen": left}
+    return {"settled": settled, "stillOpen": rest}
+
+
+def said(state, topics, text, source, simulated=False):
+    """Something the designer said without being asked: a first message, a remark. It is theirs, also inside a delegation."""
+    if not (text or "").strip() or not (source or "").strip():
+        raise Refused("servono le parole del designer (--text) e da dove arrivano (--source)")
+    changed = [t for t in known(state, topics) if t in state["topics"]]
+    for t in topics:
+        put(state, t, status="confirmed", text=text, source=source, **({"simulated": True} if simulated else {}))
+    if changed:
+        touch_brief(state, changed)
+    close_settled(state)
+    return {"settled": topics}
+
+
+def close_settled(state):
+    """Close the questions that have nothing left to ask."""
+    for q in state["questions"]:
+        if q["status"] == "open" and all(status_of_line(state, t) in RESOLVED + ("trial",) for t in q["topics"]):
+            q["status"] = "closed"
 
 
 def decide(state, topics, text, why, touches=()):
     topics = known(state, topics)
-    outside = [t for t in topics if not is_delegated(state, t)]
+    outside = [t for t in topics if not may_decide(state, t)]
     if outside:
         raise Refused(f"{', '.join(outside)}: è una scelta del designer, non delegata. Chiedi (ask) e aspetta la risposta")
+    theirs = [f"{t} («{row.get('text') or 'escluso'}»)" for t in topics for row in [decided_by_designer(state, t)] if row and t in state["topics"]]
+    if theirs:
+        raise Refused(f"l'ha già deciso il designer: {', '.join(theirs)}. Una delega non riscrive le sue parole: per cambiarle `reopen`, e solo se lo chiede")
     linked = [t for t in touches if not is_delegated(state, t) and status_of(state, t) not in RESOLVED]
     if linked:
         raise Refused(f"questa scelta condiziona {', '.join(linked)}, che è del designer: spiega il legame e chiedi solo quello")
@@ -251,15 +336,14 @@ def decide(state, topics, text, why, touches=()):
         raise Refused("una scelta delegata ha il suo perché (--why)")
     for t in topics:
         put(state, t, status="delegated", text=text, why=why)
+    close_settled(state)
     touch_brief(state, topics)
 
 
 def settle(state, topics, status, **values):
     for t in known(state, topics):
         put(state, t, status=status, **values)
-    for q in state["questions"]:
-        if q["status"] == "open" and all(status_of_line(state, t) in RESOLVED + ("trial",) for t in q["topics"]):
-            q["status"] = "closed"
+    close_settled(state)
     touch_brief(state, topics)
 
 
@@ -281,18 +365,46 @@ def delegate(state, scope, quote, interpreted=None):
         raise Refused(f"«{quote}» nega la delega: il designer tiene il controllo")
     if verdict == "quoted":
         raise Refused("«fai tu» compare solo come citazione o esempio: non è una delega")
-    if verdict == "absent" and not (interpreted or "").strip():
-        raise Refused("nessuna delega esplicita in quelle parole. Se il senso è chiaro lo stesso, scrivi perché con --interpreted")
+    if verdict in ("absent", "conditional") and not (interpreted or "").strip():
+        raise Refused("nessuna delega esplicita in quelle parole" + (": è una domanda o un «se»" if verdict == "conditional" else "")
+                      + ". Se il senso è chiaro lo stesso, scrivi perché con --interpreted")
+    if "all" in scope and not (interpreted or "").strip():
+        said_there = [quote[m.start():].split(".")[0] for m in _TU.finditer(quote)]
+        if said_there and all(_PART.search(x) for x in said_there):
+            raise Refused(f"«{quote}» lascia solo una parte: usa --scope con quel tema; ciò che tiene per sé si scrive con `reserve`")
     d = {"id": f"DEL-{len(state['delegations']) + 1:02d}", "scope": scope, "quote": quote, "at": now()}
-    if verdict == "absent":
+    if verdict != "yes":
         d["interpreted"] = interpreted
     state["delegations"].append(d)
-    state["reserved"] = [r for r in reserved(state) if not any(covers(s, r) for s in scope)]
+    state["reserved"] = [r for r in reserved(state) if not any(s != "all" and covers(s, r) for s in scope)]    # "the rest" is not what they kept
+    for q in state["questions"]:                           # a question they left to us is no longer theirs to answer
+        if q["status"] == "open":
+            left = [t for t in q["topics"] if not is_delegated(state, t)]
+            q["delegated"] = q.get("delegated", []) + [t for t in q["topics"] if t not in left]
+            q.update(topics=left) if left else q.update(status="delegated")
     return d
 
 
+def reserve(state, topics, quote):
+    """"I decide this one": written also when nothing is delegated yet, so a later "you do the rest" does not take it."""
+    if not (quote or "").strip():
+        raise Refused("servono le parole con cui il designer lo tiene per sé (--quote)")
+    state["reserved"] = sorted(set(reserved(state)) | set(known(state, topics)))
+    return {"reserved": state["reserved"], "reopened": hand_back(state, topics)}
+
+
+def hand_back(state, scope):
+    """What the skill had chosen in a part the designer takes back is a proposal again, not a decision."""
+    back = [t for t, row in state["topics"].items() if row["status"] == "delegated" and any(covers(s, t) for s in scope)]
+    for t in back:
+        put(state, t, status="open", why="il designer lo decide", proposal=state["topics"][t].get("text"))
+    if back:
+        touch_brief(state, back)
+    return back
+
+
 def revoke(state, scope=None):
-    """Without a scope every delegation ends. With one, only that part goes back to the designer; what was already chosen stays."""
+    """Without a scope every delegation ends and what was chosen stays. With one, that part goes back to the designer and opens again."""
     if not scope:
         for d in state["delegations"]:
             d.setdefault("revoked", now())
@@ -303,23 +415,56 @@ def revoke(state, scope=None):
         if not d.get("revoked") and all(any(covers(s, x) for s in scope) for x in d["scope"]):
             d["revoked"] = now()
     state["reserved"] = sorted(set(reserved(state)) | {s for s in scope if any(covers(x, s) for x in scopes(state))})
+    hand_back(state, scope)
 
 
-def brief(state, action, quote=None, source=None, simulated=False):
+def page_of(project):
+    """The hash of "The game in one page" of GDD.md: the page the designer says yes to. None when it is not written yet."""
+    try:
+        with open(os.path.join(project, "GDD.md"), encoding="utf-8-sig") as f:
+            part = re.search(r"^## The game in one page\s*\n(.*?)(?=^## |\Z)", f.read(), re.M | re.S)
+    except OSError:
+        return None
+    return hashlib.sha256(part.group(1).strip().encode()).hexdigest()[:16] if part and part.group(1).strip() else None
+
+
+def brief(state, action, quote=None, source=None, simulated=False, page=None, interpreted=None):
     b = state["brief"]
-    if action == "propose":
+    if action in ("approve", "confirm") and mode(state) != "full" and _REFUSAL.search(quote or "") and not (interpreted or "").strip():
+        raise Refused(f"«{quote}» non è un sì pieno: `brief change` e la domanda sul punto da cambiare. Se lo è davvero, scrivi perché con --interpreted")
+    if action == "confirm":
+        if b["status"] != "approved" or not b.get("changed"):
+            raise Refused("non c'è nulla da confermare: serve un progetto approvato con dei temi cambiati dopo")
+        waiting = [t for t in b["changed"] if status_of(state, t) not in RESOLVED]
+        if waiting:
+            raise Refused("ancora aperti: " + ", ".join(waiting))
+        if mode(state) != "full" and (not (quote or "").strip() or not (source or "").strip()):
+            raise Refused("la conferma è del designer: servono le sue parole (--quote) e da dove arrivano (--source)")
+        b.setdefault("confirmed", []).append({"topics": b.pop("changed"), "quote": quote, "source": source, "at": now()})
+        b["revision"] += 1
+    elif action == "propose":
+        if b["status"] == "approved":
+            raise Refused("il progetto è già approvato e riproporlo fermerebbe tutto. Per ciò che è cambiato: `brief confirm`; per rifarlo: `brief change`")
         gaps = missing(state)
         if gaps:
             raise Refused("il brief non è completo, mancano: " + ", ".join(gaps))
-        b.update(status="proposed", revision=b["revision"] + 1, proposed=now())
+        b.update(status="proposed", revision=b["revision"] + 1, proposed=now(), page=page)
+        if state["kind"] == "game" and page is None:
+            b["warning"] = "GDD.md non ha ancora «The game in one page»: il designer deve vedere la pagina prima di dire sì"
+        else:
+            b.pop("warning", None)
     elif action == "change":
-        b.update(status="draft", note=quote or "")
+        if not (quote or "").strip():
+            raise Refused("che cosa va cambiato? Scrivi le parole del designer con --quote")
+        b.update(status="draft", note=quote)
     else:
         if b["status"] != "proposed":
             raise Refused("prima si mostra il brief completo (brief propose), poi si approva")
         gaps = missing(state)
         if gaps:
             raise Refused("dopo la proposta si sono riaperti: " + ", ".join(gaps))
+        if b.get("page") and page != b["page"]:
+            raise Refused("la pagina di GDD.md è cambiata dopo che gliel'hai mostrata: `brief change`, mostrala di nuovo, poi si approva")
         if mode(state) == "full":
             b.update(status="approved", by="delegation", at=now())
         elif not (quote or "").strip() or not (source or "").strip():
@@ -364,21 +509,42 @@ def gate(project: str, topics=(), before_brief=False, state=None) -> dict:
 def overview(state: dict) -> dict:
     names = TOPICS.get(state["kind"], {})
     return {"mode": mode(state), "kind": state["kind"], "delegated": scopes(state), "reserved": reserved(state),
-            "open": [{k: q[k] for k in ("id", "topics", "question")} for q in state["questions"] if q["status"] == "open"],
+            "open": [dict({k: q[k] for k in ("id", "topics", "question")}, **({"partial": q["partial"]} if q.get("partial") else {}))
+                     for q in state["questions"] if q["status"] == "open"],
+            "deepen": [f"{t}.{p}" for t, parts in PARTS.items() if state["kind"] == "game" and status_of(state, t) in RESOLVED
+                       for p in parts if f"{t}.{p}" not in state["topics"]],
             "missing": missing(state), "trials": [t for t, v in state["topics"].items() if v["status"] == "trial"],
             "settled": sum(status_of(state, t) in RESOLVED for t in names), "of": len(names), "brief": state["brief"]}
 
 
 def text_of(state: dict) -> str:
     o, names = overview(state), TOPICS.get(state["kind"], {})
-    word = {"guided": "guidata: decide il designer", "partial": "delega parziale: " + ", ".join(o["delegated"]), "full": "delega completa"}
+    word = {"guided": "guidata: decide il designer", "partial": "delega parziale: " + ", ".join("tutto" if d == "all" else d for d in o["delegated"]), "full": "delega completa"}
     lines = [f"direzione {word[o['mode']]} · temi {o['settled']}/{o['of']} · brief {o['brief']['status']}"]
-    lines += [f"  aspetta risposta {q['id']}: {q['question']}" for q in o["open"]]
+    if o["reserved"]:
+        lines.append("  tenuti dal designer: " + ", ".join(o["reserved"]))
+    for q in o["open"]:
+        half = "; ".join(f"«{p['text']}»" for p in q.get("partial", []))
+        lines.append(f"  aspetta risposta {q['id']}: {q['question']}" + (f" (ha già detto {half}; manca {', '.join(names.get(t, t) for t in q['topics'])})" if half else ""))
     if o["missing"]:
         lines.append("  ancora da definire: " + ", ".join(names.get(t, t) for t in o["missing"]))
+    if o["deepen"]:
+        lines.append("  non ancora chiesto sul protagonista: " + ", ".join(o["deepen"]))
     if o["brief"].get("changed"):
-        lines.append("  cambiati dopo l'approvazione, da rivedere: " + ", ".join(o["brief"]["changed"]))
+        lines.append("  cambiati dopo l'approvazione, da rivedere (brief confirm): " + ", ".join(o["brief"]["changed"]))
     return "\n".join(lines)
+
+
+def show_of(state: dict, only=()) -> str:
+    """The decisions in words, one line each, with who took them: enough to resume or to write the page."""
+    who = {"confirmed": "designer", "delegated": "skill", "excluded": "escluso", "trial": "da provare", "open": "aperto"}
+    lines = []
+    for t, row in state["topics"].items():
+        if only and not any(covers(s, t) or covers(t, s) for s in only):
+            continue
+        text = " · ".join([*row.get("earlier", []), row.get("text") or row.get("experiment") or row.get("proposal") or row.get("source") or ""])
+        lines.append(f"{t} [{who[row['status']]}] {text}" + (f" (perché: {row['why']})" if row.get("why") else ""))
+    return "\n".join(lines) or "nessuna decisione ancora"
 
 
 def main(argv=None) -> int:
@@ -389,12 +555,12 @@ def main(argv=None) -> int:
     ap.add_argument("--project", default=".")
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init")
-    i.add_argument("--kind", choices=sorted(TOPICS), default="game")
+    i.add_argument("--kind", choices=sorted(TOPICS), help="game when not said")
     i.add_argument("--home", choices=HOMES, default=HOMES[0], help=".mm for a 3D job outside a game project")
     sub.add_parser("status").add_argument("--json", action="store_true")
     flags = {"ask": ("topics", "question"), "answer": ("text", "source"), "decide": ("topics", "text", "why"),
              "exclude": ("topics", "source"), "trial": ("topics", "experiment", "criterion"), "reopen": ("topics", "why"),
-             "delegate": ("scope", "quote")}
+             "delegate": ("scope", "quote"), "said": ("topics", "text", "source"), "reserve": ("topics", "quote")}
     for name, needed in flags.items():
         s = sub.add_parser(name)
         if name == "answer":
@@ -403,13 +569,19 @@ def main(argv=None) -> int:
             s.add_argument("--simulated", action="store_true", help="test data, not a real answer of the designer")
         for f in needed:
             s.add_argument("--" + f, required=True)
+        if name == "said":
+            s.add_argument("--simulated", action="store_true", help="test data, not real words of the designer")
+        if name == "ask":
+            s.add_argument("--deeper", help="why a settled topic is asked again")
         if name == "decide":
             s.add_argument("--touches", default="")
         if name == "delegate":
             s.add_argument("--interpreted")
     sub.add_parser("revoke").add_argument("--scope")
+    sub.add_parser("show").add_argument("--topics")
     b = sub.add_parser("brief")
-    b.add_argument("action", choices=("propose", "approve", "change"))
+    b.add_argument("action", choices=("propose", "approve", "change", "confirm"))
+    b.add_argument("--interpreted")
     b.add_argument("--quote")
     b.add_argument("--source")
     b.add_argument("--simulated", action="store_true")
@@ -425,8 +597,11 @@ def main(argv=None) -> int:
             return 0 if out["ok"] else 2
         if a.cmd == "init":
             if state is None:
-                state = new_state(a.kind)
+                state = new_state(a.kind or "game")
                 save(a.project, state, a.home)
+            elif a.kind and a.kind != state["kind"]:
+                raise Refused(f"questo progetto è già «{state['kind']}»" + (": una correzione che non cambia il progetto si fa e basta, senza init" if a.kind == "fix"
+                              else f": per un lavoro «{a.kind}» separato usa un'altra cartella"))
             print(json.dumps(dict(overview(state), ok=True), ensure_ascii=False))
             return 0
         if state is None:
@@ -434,9 +609,16 @@ def main(argv=None) -> int:
         if a.cmd == "status":
             print(json.dumps(overview(state), ensure_ascii=False) if a.json else text_of(state))
             return 0
+        if a.cmd == "show":
+            print(show_of(state, split(a.topics)))
+            return 0
         out = {}
         if a.cmd == "ask":
-            out = ask(state, split(a.topics), a.question)
+            out = ask(state, split(a.topics), a.question, a.deeper)
+        elif a.cmd == "said":
+            out = said(state, split(a.topics), a.text, a.source, a.simulated)
+        elif a.cmd == "reserve":
+            out = reserve(state, split(a.topics), a.quote)
         elif a.cmd == "answer":
             out = answer(state, a.id, a.text, a.source, split(a.topics) or None, a.simulated)
         elif a.cmd == "decide":
@@ -452,7 +634,7 @@ def main(argv=None) -> int:
         elif a.cmd == "revoke":
             revoke(state, split(a.scope))
         else:
-            out = brief(state, a.action, a.quote, a.source, a.simulated)
+            out = brief(state, a.action, a.quote, a.source, a.simulated, page_of(a.project), a.interpreted)
         save(a.project, state)
         o = overview(state)
         print(json.dumps(dict(out, ok=True, mode=o["mode"], missing=len(o["missing"]), waiting=[q["id"] for q in o["open"]]),

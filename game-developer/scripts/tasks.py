@@ -513,7 +513,8 @@ def refuse_held(a, closing: bool = False) -> bool:
     reg = registry(a.project)
     found = {t: why for t in (reg.find(x) for x in a.ids) for why in [reg.hold(t, closing)] if why}
     for t, why in found.items():
-        print(f"{t} non {'si chiude' if closing else 'parte'}: {why}. Chiedi al designer (direction.py), poi riprova.", file=sys.stderr)
+        fix = "" if ".gds/" in why or ".mm/" in why else ". Chiedi al designer (direction.py), poi riprova"
+        print(f"{t} non {'si chiude' if closing else 'parte'}: {why}{fix}.", file=sys.stderr)
     return bool(found)
 
 
@@ -571,7 +572,11 @@ def cmd_block(a):
 
 
 def cmd_reopen(a):
-    return change(a, lambda reg, tid: reg.set(tid, status=MARK["open"], start="", dur=""))
+    def fn(reg, tid):
+        reg.set(tid, status=MARK["open"], start="", dur="")
+        after = [r for r in reg.rows if tid in reg.deps(r) and reg.state(r) == "done"]
+        return f"{', '.join(after)}: già chius{'o' if len(after) == 1 else 'i'}, ma dipende da {tid}: rivedi solo ciò che è cambiato" if after else None
+    return change(a, fn)
 
 
 def cmd_sync(a):

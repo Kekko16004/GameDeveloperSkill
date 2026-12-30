@@ -19,6 +19,7 @@ Content root: the game's own content goes in the PROJECT'S OWN folders, stored i
   The resolved "layout" (kind -> folder) is stored next to "contentRoot"; every worker and script uses it.
   "folders" holds the folders the owner named for a kind ("levels go in Content/Maps/Act1"): they win over everything detected.
 
+  python gds_paths.py resolve PROJECT              what this folder is, reading only: ours | other | empty | missing, its engine, what to do next
   python gds_paths.py where PROJECT REL            the path to read REL from (and where a new one would be written)
   python gds_paths.py init PROJECT                 make .gds/, its .gitignore rules and, in a new game, the direction state (idempotent)
   python gds_paths.py content PROJECT [--engine E] the recorded content root, or the question to ask (JSON)
@@ -240,7 +241,7 @@ def resolve_layout(project, engine, root):
 
 
 def content_root(project, engine=None):
-    """{"root", "mode", "layout", "recorded", "ask", "options"}: the recorded answer, else what to propose (asked at D3 of the interview)."""
+    """{"root", "mode", "layout", "recorded", "ask", "options"}: the recorded answer, else what to propose (asked in the interview, topic resources.folders)."""
     engine = engine or detect_engine(project)
     data = load_project(project)
     if data.get("contentRoot") is not None and data.get("contentMode") in CONTENT_MODES:
@@ -468,6 +469,20 @@ def init_direction(project):
     return "created"
 
 
+def resolve(project):
+    """What the folder is, without writing anything."""
+    ours = [n for n in (os.path.join(WORK, PROJECT_JSON), "GDD.md", "GAME_TASKS.md", os.path.join(WORK, "GAME_TASKS.md")) if os.path.exists(os.path.join(project, n))]
+    if ours or dr.found(project):
+        kind, step = "ours", "/resumegame"
+    elif not os.path.isdir(project):
+        kind, step = "missing", "ask where the game will live, then interview"
+    elif [n for n in safe_list(project) if not n.startswith(".")]:
+        kind, step = "other", "project-attach.md: adopt its folders, never recreate"
+    else:
+        kind, step = "empty", "interview"
+    return {"kind": kind, "engine": detect_engine(project), "next": step}
+
+
 def init(project):
     os.makedirs(work_dir(project), exist_ok=True)
     gi = os.path.join(os.path.abspath(project), ".gitignore")
@@ -530,6 +545,7 @@ def main(argv=None):
     w = sub.add_parser("where")
     w.add_argument("project")
     w.add_argument("rel")
+    sub.add_parser("resolve").add_argument("project")
     i = sub.add_parser("init")
     i.add_argument("project")
     c = sub.add_parser("content")
@@ -561,6 +577,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "where":
         out = {"read": read_path(a.project, a.rel), "write": write_path(a.project, a.rel, make_dirs=False)}
+    elif a.cmd == "resolve":
+        out = resolve(a.project)
     elif a.cmd == "init":
         out = init(a.project)
     elif a.cmd == "dir":

@@ -10,7 +10,7 @@ Ispirato alla skill `director` di mango-gamedev (MIT, [docs/PROVENANCE.md](../PR
 
 ## Fare una domanda
 
-- **Un argomento per messaggio**, poche righe: di tre argomenti ne viene letto uno. (La galleria unica delle varianti UI è l'eccezione dichiarata: una risposta per tutte.)
+- **Un argomento per messaggio**, poche righe: di tre argomenti ne viene letto uno. Nell'intervista l'argomento è uno e le domande sono 2-3 che si tengono fra loro ([gdd-interview.md](gdd-interview.md)). (La galleria unica delle varianti UI è l'eccezione dichiarata: una risposta per tutte.)
 - La domanda **porta dentro il suo contesto**: cosa esiste, cosa vedrebbe con ciascuna risposta, un esempio concreto. Non ricorda i dettagli di una proposta di giorni prima.
 - Una scelta arriva come **opzioni, quella consigliata per prima**, ciascuna con cosa cambia per il giocatore (`panel.py --ask "..." --options "a|b"`).
 - Una parola che può voler dire due cose si **risolve prima** di chiedere un sì ("la finestra": il vetro o l'apertura nel muro?). Una cosa approvata con una parola e costruita come un'altra costa un giro.
@@ -28,7 +28,7 @@ Ispirato alla skill `director` di mango-gamedev (MIT, [docs/PROVENANCE.md](../PR
 
 ## Ascoltare
 
-- Quando apre un'idea sua, la si ascolta **per intero** e si chiede solo per capire: opzioni già pronte prima che abbia chiesto una direzione chiudono la conversazione (vale anche nell'intervista, [gdd-interview.md](gdd-interview.md)).
+- Quando apre un'idea sua, la si ascolta **per intero** e si chiede solo per capire: la prima domanda su un'idea sua è aperta, con esempi e non con un menu, e lascia sempre spazio alle sue parole (vale anche nell'intervista, [gdd-interview.md](gdd-interview.md)).
 - Un **dubbio** su una scelta visibile ("forse il blu è sbagliato") vale come un via: la versione successiva lo toglie, anche "per confronto", e mostra le alternative.
 - Quando dice che qualcosa è sbagliato, **si cerca la causa in numeri** prima di toccare ([playtest.md](playtest.md) "Quando qualcosa non sembra giusto"). Quando nomina un difetto in una parola ("bug", "le casse") si va a guardare dove sta guardando lui prima di rispondere.
 - Quando racconta la storia e il team la mette in ordine: un passo alla volta, senza anticipare quelli che non ha detto; un passo si scrive solo quando lo approva e i passi gli si ridanno numerati a ogni cambio.

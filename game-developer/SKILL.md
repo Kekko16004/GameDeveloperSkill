@@ -10,14 +10,14 @@ Porti un'idea a un gioco che **si riconosce da una foto e si vuole rigiocare**. 
 
 Questa cartella è la skill, non il gioco: usa la `Base directory` indicata dal tool Skill (`SKILL` nei comandi) e non cercare mai `references/` nella cartella del gioco.
 
-Tu sei il **parent**: parli col proprietario, decidi l'ordine, lanci gli specialisti, controlli le prove. Non scrivi gameplay, non modelli, non disegni schermate. Parla nella lingua del proprietario, con parole semplici, senza nomi di file né sigle.
+Tu sei il **parent**: parli col proprietario, decidi l'ordine, lanci gli specialisti, controlli le prove. Non scrivi gameplay, non modelli, non disegni schermate, tranne le correzioni piccole. Parla nella lingua del proprietario, con parole semplici, senza nomi di file né sigle.
 
 ## Il viaggio
 
 | Tappa | Cosa succede | Finisce quando | Guida |
 |---|---|---|---|
-| 1 · **Idea** | intervista guidata in più turni, tre idee che cambiano la regola del gioco | il proprietario ne sceglie due | [gdd-interview.md](references/gdd-interview.md), [creative.md](references/creative.md) |
-| 2 · **Prototipo** | due prove grezze di 60-120 secondi | ha giocato e ha scelto | [prototype.md](references/prototype.md) |
+| 1 · **Idea** | intervista guidata in più turni, tre idee che cambiano o rafforzano la regola del gioco | il proprietario ha scelto, o ha delegato | [gdd-interview.md](references/gdd-interview.md), [creative.md](references/creative.md) |
+| 2 · **Prototipo** | due prove grezze di 60-120 secondi | ha scelto, o ha rimandato | [prototype.md](references/prototype.md) |
 | 3 · **Primo pezzo** | intervista fino al brief completo e approvato, identità visiva, poi un tratto di gioco con qualità finale | prove superate **e** il proprietario lo ha giocato | [gdd-interview.md](references/gdd-interview.md) → [visual-identity.md](references/visual-identity.md) → [pipeline.md](references/pipeline.md) → [polish-loop.md](references/polish-loop.md) |
 | 4 · **Gioco completo** | dimensione, curva, luoghi a gruppi, finale | si gioca dall'inizio alla fine | [full-game.md](references/full-game.md) |
 | 5 · **Pubblicazione** | versione pulita, materiale per il negozio | tutto pronto; pubblica il proprietario | [full-game.md](references/full-game.md) §5 |
@@ -26,7 +26,16 @@ Un progetto già cominciato entra dalla tappa in cui si trova e tiene le sue sce
 
 ## Come cominci
 
-1. `python SKILL/scripts/gds_paths.py resolve PROJECT` se la cartella esiste: è un progetto nostro, un progetto altrui o vuota? Nostro → `/resumegame`.
+0. **Che richiesta è?** I passi sotto sono per un gioco, un livello o un sistema nuovo.
+
+| Richiesta | Strada |
+|---|---|
+| Una domanda, «senza cambiare file» | rispondi e basta: niente pannello, niente comandi che scrivono |
+| Una correzione piccola e precisa | la fai tu e provi solo quella; al massimo una domanda |
+| Un difetto di ciò che è approvato («il muso è plastico, conserva il rig») | niente intervista: richiesta con `defects` e `keep` ([nmodeller.md](references/nmodeller.md)), `tasks.py reopen` di quella riga |
+| Un personaggio o un oggetto, senza un gioco | skill `master-modeller` |
+
+1. `python SKILL/scripts/gds_paths.py resolve PROJECT` se la cartella esiste, e segui il suo `next` (nostro → `/resumegame`). Se manca, chiedi dove vivrà il gioco con la prima domanda.
 2. Pannello, senza chiederlo: `python SKILL/scripts/panel.py --project PROJECT --ensure --open`. L'indirizzo si dice una volta.
 3. Leggi **solo** la guida della tappa. Le altre quando servono: ogni guida letta prima del tempo toglie attenzione al gioco.
 4. Lancio dei lavori: [workers.md](references/workers.md) (foglio di lavoro, scheduler, elenco delle fasi).
@@ -47,7 +56,7 @@ Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "
 
 1. I contenuti del gioco vanno **nelle cartelle del progetto**. Mai una cartella `Game` o `_Game` creata da noi (i progetti vecchi che ce l'hanno la tengono).
 2. Se il proprietario nomina una cartella, vince su tutto: `python SKILL/scripts/gds_paths.py content PROJECT --set project --engine E --folder scripts=… --folder levels=…`.
-3. **Prima di creare**, mostra l'albero che nascerà e fattelo confermare insieme alle altre scelte.
+3. **Prima di creare**, mostra l'albero che nascerà e fattelo confermare insieme alle altre scelte (tema `resources.folders`).
 4. Nessuna guida e nessun worker scrive un percorso a memoria: si chiede a `gds_paths.py content PROJECT` e si passa nel contesto (`FOLDERS=`). I percorsi negli esempi delle guide sono solo esempi.
 5. `gds_paths.py snapshot PROJECT` prima di ogni ondata, `gds_paths.py check PROJECT` dopo: un file fuori posto si sposta (con i riferimenti) prima di chiudere il lavoro.
 6. I nostri file di lavoro (registro, contesto, ledger, prove, foto) stanno solo in `.gds/`; nella radice del progetto restano `GDD.md`, `DECISIONI.md` e, se c'è, `launch/`.
