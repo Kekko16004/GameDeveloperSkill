@@ -108,6 +108,7 @@ Le condizioni precise di ogni prova sono in [gates.md](references/gates.md): è 
 | Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
 | Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
 | Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [lookdev.md](references/lookdev.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
+| Regia (cosa si legge prima, luci, camera, un contatto un istante, replay) · dodici tecniche di resa con prova A/B | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
 | Interfaccia nel motore | [ui-bridge.md](references/ui-bridge.md) |
 | Prove · prestazioni · revisione indipendente | [playtest.md](references/playtest.md) · [optimization.md](references/optimization.md) · [review.md](references/review.md) |
 | Pannello · domande al proprietario | [panel.md](references/panel.md) · [owner-communication.md](references/owner-communication.md) |

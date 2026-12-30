@@ -9,7 +9,8 @@
 - Record `feature_toggles list differs:true` next to every look shot and number: a switch someone left on changes both.
 - Post process and sky: the Post Process panel / `lighting` table of the level or `project.ncproject`; sun = the Directional Light flagged `atmosphere_sun`.
 - Lookdev preset = a `lighting`+`environment` table written by the lookdev worker into the level (`call entity_modify` on the sun + Project Settings) and a `shot` per preset view; art review as for Unity ([art-direction.md](../art-direction.md)).
-- Software rendering (CI, Xvfb/llvmpipe) washes colours out: art review only on screenshots from the owner's GPU.
+- **One effect at a time** (noise, normals, roughness, occlusion, HDRI, soft shadows, puddle reflections, light under the skin, particles, beams, motion blur, grade): [render.md](render.md) says when each is worth it, how it is really switched on, how it goes wrong, and proves it with an A/B pair. Order of reading, lights with a job, camera, replay: [../staging.md](../staging.md).
+- Software rendering (CI, Xvfb/llvmpipe): fine to prove that an effect works (`render_check.py`), never for the final colour verdict or a cost. Art review on screenshots from the owner's GPU.
 
 
 ## 8a. Materials: `scripts/nc_mat.py` (the material system of 21 October 2026)

@@ -263,7 +263,8 @@
    "engineOptional": {
     "nucleon": [
      "references/nucleon/spec.md#4c. Cameras",
-     "references/nucleon/bridge-extra.md"
+     "references/nucleon/bridge-extra.md",
+     "references/staging.md"
     ]
    },
    "agent": "gd-level-designer",
@@ -411,7 +412,9 @@
    },
    "engineOptional": {
     "nucleon": [
-     "references/nucleon/bridge-extra.md"
+     "references/nucleon/bridge-extra.md",
+     "references/nucleon/render.md",
+     "references/staging.md"
     ]
    },
    "agent": "gd-lookdev-lighting",
@@ -440,7 +443,9 @@
     "nucleon": [
      "references/nucleon/perf.md",
      "references/nucleon/gameplay-extra.md",
-     "references/nucleon/spec.md#4b. Worlds"
+     "references/nucleon/spec.md#4b. Worlds",
+     "references/nucleon/render.md",
+     "references/staging.md"
     ]
    },
    "agent": "gd-lookdev-lighting",
@@ -558,7 +563,9 @@
    },
    "engineOptional": {
     "nucleon": [
-     "references/nucleon/gameplay-extra.md"
+     "references/nucleon/gameplay-extra.md",
+     "references/nucleon/render-air.md",
+     "references/staging.md"
     ]
    }
   },
@@ -613,7 +620,12 @@
      "references/nucleon/tests.md"
     ]
    },
-   "agent": "gd-qa-performance"
+   "agent": "gd-qa-performance",
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/render.md"
+    ]
+   }
   },
   "slice": {
    "engine": false,

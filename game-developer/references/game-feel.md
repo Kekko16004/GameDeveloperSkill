@@ -25,7 +25,7 @@ Starting values, not laws: write the final ones in the game's data file with the
 1. **Anticipation, action, reaction.** For each verb write the three: what the player sees *before*, *during*, *after*. An action without a reaction is the first fix.
 2. **Input kindness:** jump buffer 0.10-0.15 s, coyote time 0.08-0.12 s, attack buffer 0.15-0.20 s, generous pickup radius, hurt box smaller than the picture and hit box slightly larger.
 3. **Motion curves:** fast out and slow in; no linear movement on anything the player triggered. Fall gravity 1.5-2.2 × rise gravity for a snappy jump, closer to 1 for a floaty one.
-4. **Camera:** looks ahead of the movement, never moves twice for one cause, never rotates in shake above 1-2° in first person.
+4. **Camera:** never moves twice for one cause, never rotates in shake above 1-2° in first person. Walls, soft return, look-ahead: [staging.md](staging.md) 3.
 5. **Sound before particles:** a well-timed sound does more than fifty sprites. At least 3 variants for anything heard more than ten times a minute.
 6. **Silence and stillness:** leave a second of calm before a heavy event and after it.
 
@@ -50,6 +50,7 @@ The game says what happened once; sound, particles, camera, vibration and interf
 `{name, who, where, strength 0-1, surface}`: `step`, `jump`, `land`, `hit`, `pickup`, plus the game's own. `strength` comes from the physics (fall speed, impact), not from a constant.
 
 - **Steps come from the foot.** The clip carries its contact events (a model of ours delivers them, [nmodeller.md](nmodeller.md)); no clip event yet → the frame the foot's height reaches the ground. A timer slides away from the feet at the first change of speed.
+- **Same frame.** Sound, particles, mark and pose start on the frame of the contact, the camera 1-2 frames later. Log `event, frame, strength` in every listener: one contact, one line each, one frame.
 - **One owner of time.** Slow motion, pause and hit-stop go through one place with a stack, so two effects cannot leave the game slowed. Hit-stop holds the two actors only.
 - **Test:** count `step` events in 5 s of walking and running against the contacts of the clip; pause during a hit-stop and resume at normal speed.
 

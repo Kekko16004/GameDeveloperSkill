@@ -1,0 +1,44 @@
+# Twelve rendering techniques: index and proof (Nucleon)
+
+Read this page, then only the file of the technique you touch. Keys and traps come from the engine's sources and `docs/rendering/`; "seen" means drawn by the player and looked at (OpenGL, software renderer).
+
+| N. | Technique | Reach for it when the picture shows | File |
+|---|---|---|---|
+| 01 | Procedural noise | one flat tone over a big surface, or a tile that repeats | [render-surface.md](render-surface.md) |
+| 02 | Normal maps | relief that is right from the front and dead under a side light | render-surface.md |
+| 03 | Roughness maps | everything shines alike, so everything is plastic | render-surface.md |
+| 08 | Light under the surface | ears, snow, wax, leaves like painted plaster against the light | render-surface.md |
+| 04 | Ambient occlusion | things that float, corners as bright as open wall | [render-light.md](render-light.md) |
+| 05 | HDRI and image light | black or empty metal, shade without a colour | render-light.md |
+| 06 | Soft shadows | an edge as sharp far from its caster as at its foot, or stepped in little squares | render-light.md |
+| 07 | Planar reflection | a puddle that loses what leaves the screen | render-light.md |
+| 09 | Particles | a contact with no answer | [render-air.md](render-air.md) |
+| 10 | Volumetric light | a lamp with no body in fog, silhouettes that sink | render-air.md |
+| 11 | Motion blur | a fast action that strobes | render-air.md |
+| 12 | Colour grade | shots of one place that do not belong together | render-air.md |
+
+## Rules for all twelve
+
+1. **Order**: exposure, key light, material, then 04-08, then 09-11, the grade last. A grade never repairs a light.
+2. **Presets switch things on by themselves.** With `autoFeatures` (on by default) High turns on occlusion, soft shadows, fog and temporal smoothing even where the settings say off. For a pair set `lighting = {autoFeatures = false}`: the preset then only scales what the project asked for.
+3. **Ask the player, not the settings.** The path really used is in `Lighting.getStats()`, `Water.getStats()` and `model:getMaterialState(slot)`; the parity dump shows what was written, not what ran.
+4. **One change per pair.** Same camera, exposure (automatic exposure off), clock, seed, frame. Then look at it with the grade on and off.
+5. A surface too bright or too dull: `require("nc.lookreport").start()` in the running game splits it into light, base colour and roughness before you touch anything.
+6. Edges in little squares have four causes, each with its own cure: a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
+
+## Prove it: `scripts/render_check.py`
+
+Twelve A/B pairs drawn by the real player in an isolated project, a numbered board and `Verifica_rendering_12.md` with exactly twelve rows.
+
+```
+python SKILL/scripts/render_check.py --dir OUT init                       # the built-in wet roof; OUT outside the game
+python SKILL/scripts/render_check.py --dir OUT run --engine ENGINE [--only 04,06]     # also NUCLEON_ROOT
+python SKILL/scripts/render_check.py --dir OUT judge 04 --state verificato --note "A: ... B: ..." [--limit "..."] [--gap G1]
+python SKILL/scripts/render_check.py --dir OUT report && python SKILL/scripts/render_check.py --dir OUT check
+```
+
+- **In your game**: `render_check.py plan > PLAN.json`, change `level`, cameras, entity names and materials, then `init --from GAME --plan PLAN.json`. It works on a copy; 04, 05, 06, 10, 11 and 12 usually need only the camera and the names to hide.
+- **Look at every picture** before `judge`: B next to A, then the sequence. `run` never gives a state. `verificato` is refused when a picture is missing or was replaced, A equals B, the difference is no larger than between two equal runs, the player used another path, or something else changed too.
+- States: `verificato`, `parziale`, `non supportato`, `non verificato`. The last three need `--limit`.
+- A software renderer draws, it does not measure: the cost stays `N/D`. On a real card add `--time 600` for the median and p95 difference (written, not yet run on one).
+- An engine limit is written down (what, proof, consequence, what it would take) and goes to the engine inbox ([core.md](core.md) §12). Never hide it behind a trick in the scene.

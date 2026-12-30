@@ -25,4 +25,5 @@ Un file `.gds/art/movement/<scena>.md` (testo; con un disegno 2D se aiuta) scrit
 - Il blueprint si scrive **dalla pagina**, le cose usate hanno la loro spec prima ([single-source.md](single-source.md)); le cose che mancano si elencano e diventano task.
 - Il tratto si cammina come lo percorre il giocatore (lungo il tracciato segnato, non in linea retta); il tratto prima arriva lì e il tratto dopo parte da lì senza comandi di servizio.
 - **Un frame preso mentre si gioca**, accanto all'immagine approvata o al reference board: figure in posa non sono il gioco, e una scena può essere bella da ferma e sbagliata in gioco.
+- Ordine di lettura, luci, camera e replay con tre momenti: [staging.md](staging.md).
 - La scena è finita quando: si gioca dentro la scena approvata e il frame del gioco è lo stesso posto; succede tutto ciò che la pagina dice, coi suoi suoni; ci si arriva e si prosegue senza comandi né tagli; i controlli sono detti quando servono; il fallimento (o ciò che lo sostituisce) avviene dove la pagina dice; è stata giocata nel gioco, il frame time non è peggiorato, i test passano.

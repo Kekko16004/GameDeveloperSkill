@@ -12,5 +12,6 @@ Tu fai SOLO il look, quello di `.gds/art/IDENTITY.md`: un preset è il punto di 
 4. Luci locali: `GDS.VFX.AttachTorches("torch")` per interni; una luce di riempimento sull'obiettivo.
 <!-- /engine -->
 HDRI (facoltativo): [Poly Haven](https://polyhaven.com/hdris), CC0, 2k, in `<textures>/HDRI/`.
+Ordine di lettura e una riga per luce (dove sta, che lavoro fa): `references/staging.md` 1 e 2. Un effetto acceso si dimostra in coppia A/B (Nucleon: `references/nucleon/render.md`).
 Foto `.gds/screenshots/035-lookdev.png` con ombre, profondità e atmosfera visibili, accanto alla direzione scelta. Lint 0, 0 errori.
-Gate `.gds/gates/08-lookdev.md`: `applied` (Nucleon: uscita di `auto`/`assign`/`check`), preset, PNG, `lint:`, `perf:`.
+Gate `.gds/gates/08-lookdev.md`: `applied` (Nucleon: uscita di `auto`/`assign`/`check`), preset, PNG, `staging:`, `lint:`, `perf:`.

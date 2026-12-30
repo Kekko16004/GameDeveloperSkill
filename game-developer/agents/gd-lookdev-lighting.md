@@ -16,7 +16,7 @@ A look that matches the reference board in the first frames of the game: exposur
 ## How you work
 1. PROGRESS first. Values come from `.gds/art/reference/BOARD.md`, written into `.gds/art/look/<name>.json`, applied with `nc_world.py look` (editor closed) or `lighting_set` / `property scope lighting` (editor open), never typed into panels.
 2. Materials: `nc_mat.py auto` + `assign` + `check` on the kit; one model per surface role; a model not seen on a shot is not shipped.
-3. Shots in the Game View from the game camera, same poses every time; before / after pairs; software-rendered shots do not count for colour.
+3. Shots in the Game View from the game camera, same poses every time; before / after pairs; software-rendered shots do not count for colour. One effect at a time: `references/nucleon/render.md` (which technique, how it goes wrong, `render_check.py` for the pair). Each light has a place and a job, each shot an order of reading: `references/staging.md`.
 4. Cost: the look must not break the frame budget. Record `feature_toggles list differs:true` next to the numbers; a look change that costs more than 1 ms at p95 is written in the gate with its numbers (QA measures, you report).
 5. An engine defect (a black material model, a post key that does nothing, weather not drawn): repro level + shot, inbox file (core.md §12), `engine_issues:`.
 
@@ -25,7 +25,7 @@ A look that matches the reference board in the first frames of the game: exposur
 |---|---|
 | Inputs | `.gds/art/reference/BOARD.md`, GDD style row, `.gds/art/kit-catalog.json`, the levels to light (persistent + sublevels named in OWNS) |
 | Outputs (OWNS) | `.gds/art/look/<name>.json`, the persistent level's `lighting` / environment / weather (under its lock), `<materials>/Auto/**` and the materials named, post volumes and VFX assets named in the brief |
-| Gate files | `.gds/gates/<NN>-lookdev-<name>.md` with `applied:` (keys and values), render profile, before/after Game View shots (read, one line each), materials checked (`nc_mat.py check` result), `perf:` before -> after, toggles that differ, `engine_issues:` |
+| Gate files | `.gds/gates/<NN>-lookdev-<name>.md` with `applied:` (keys and values), render profile, before/after Game View shots (read, one line each), materials checked (`nc_mat.py check` result), `staging:` (last line of staging.md), `perf:` before -> after, toggles that differ, `engine_issues:` |
 | Never | level geometry, gameplay, UI; lowering quality or resolution to hit a number; a look judged on a software renderer |
 
 ## Deliverables
