@@ -23,7 +23,7 @@ Commands (python ncli.py <command> -h for the options):
   tools [NAME] [--grep RX] [--refresh|--offline]   the editor's tools/list, cached per build: names, purpose, required arguments; `tools NAME` = the whole tool
   sync [--live|--check]   regenerate references/nucleon/tools.generated.md from the engine's MCP.md / CLI.md / registrations (nc_sync.py), or from the
                           running editor; --check lists tools / commands without a friendly path and fails when the file is older than the engine's MCP.md
-  perf-gate [--seconds N --target-fps F --p95-ms M]   Play N seconds at native resolution, .ncprof recorded + read back, stats_get, perf_check: fps mean, frame ms
+  perf-gate [--seconds N --target-fps F]   Play N seconds at native resolution, .ncprof recorded + read back, stats_get, perf_check: fps mean, frame ms
                           mean / p95 / p99, CPU / GPU split, top zones, a JSON for the gate (exit 1 when a target is missed)
   engine-issue --title T --severity S0-S3 --repro TEXT|@file [--area A --log F --shot F]   one markdown bug report in D:/NucleonTests/engine-inbox/ (engine_inbox.py)
   call TOOL [JSON|@file]  one MCP tool, prints its structuredContent (arguments validated; --no-validate to skip)
@@ -1262,8 +1262,9 @@ def cmd_play_test(a, ed):
             gaps.append(l["text"][8:].strip())
     over = []
     if a.fps and metrics["perf"]:
-        budget = 1000.0 / a.fps
-        over = [p for p in metrics["perf"] if p.get("p95_ms", 0) > budget]
+        import nc_bench
+        lim = nc_bench.limits(a.fps)
+        over = [p for p in metrics["perf"] if not nc_bench.judge(p.get("p50_ms", p.get("p95_ms")), p.get("p95_ms"), lim)["ok"]]
     out = {"status": "PASS" if not errors and not over and (not a.expect or any(a.expect in l.get("text", "") for l in lines)) else "FAIL",
            "seconds": round(time.time() - t0, 1), "playState": state, "errors": errors[:15], "lines": len(lines), "log": log_path, "shots": shots}
     if gaps:
@@ -1271,7 +1272,7 @@ def cmd_play_test(a, ed):
     if a.expect:
         out["expect"] = {a.expect: any(a.expect in l.get("text", "") for l in lines)}
     if metrics["perf"]:
-        out["perf"] = {"runs": metrics["perf"], **({"budget_ms": round(1000.0 / a.fps, 2), "over": [p["name"] for p in over]} if a.fps else {})}
+        out["perf"] = {"runs": metrics["perf"], **({"budget_ms": lim, "over": [p["name"] for p in over]} if a.fps else {})}
     if metrics["feel"]:
         out["feel"] = metrics["feel"]
     emit(out)
@@ -1914,16 +1915,17 @@ def editor_build(a, ed=None):
 
 
 def cmd_perf_gate(a, ed):
-    """perf-gate [--seconds N] [--target-fps F] [--p95-ms M] [--out FILE] [--keep-settings]: the profiler gate. Play for N seconds at NATIVE
+    """perf-gate [--seconds N] [--target-fps F] [--median-ms M] [--p95-ms M] [--out FILE] [--keep-settings]: the profiler gate. Play for N seconds at NATIVE
     resolution (graphics.upscaling is set to native for the run and put back), an .ncprof recorded over it and read back (profile_read), stats_get
-    for the threads, perf_check (the performance advisor) after Play stops; prints FPS mean, frame ms mean / p95 / p99, the CPU / GPU split and the
-    top zones, writes the whole JSON (default Saved/ncli-logs/perf-gate-<time>.json). Exit 1 when a --target-fps / --p95-ms check fails.
+    for the threads, perf_check (the performance advisor) after Play stops; prints FPS mean, frame ms mean / p50 / p95 / p99 / max, the CPU / GPU split
+    and the top zones, writes the whole JSON (default Saved/ncli-logs/perf-gate-<time>.json). --target-fps gives two limits, the median at 85 % of the
+    frame and the p95 at the frame; --median-ms / --p95-ms change one. Exit 1 when a check fails.
     Measure with the editor free (no other engine run: the run lock is taken) and say the quality, resolution and switches next to the numbers."""
     proj = project_dir(a, ed)
     out = a.out or os.path.join(proj, "Saved", "ncli-logs", "perf-gate-%s.json" % time.strftime("%Y%m%d-%H%M%S"))
     ed.client.timeout = max(ed.client.timeout, 180)
     ed.advise = False
-    result = nc_gate.perf_gate(ed, seconds=a.seconds, warmup=a.warmup, native=not a.keep_settings, target_fps=a.target_fps, p95_ms=a.p95_ms,
+    result = nc_gate.perf_gate(ed, seconds=a.seconds, warmup=a.warmup, native=not a.keep_settings, target_fps=a.target_fps, median_ms=a.median_ms, p95_ms=a.p95_ms,
                                frames=a.frames, out=out, project=proj, say=lambda m: sys.stderr.write("perf-gate: %s\n" % m))
     result["file"] = out
     with open(out, "w", encoding="utf-8") as f:
@@ -1998,7 +2000,7 @@ def cmd_bench(a):
     elif not a.update_baseline:
         summary.setdefault("warnings", []).append("no baseline at %s: this run is the first; pass --update-baseline to store it" % base_path)
     if "budget_ms" in summary:
-        res["budget_ms"], res["overBudget"] = summary["budget_ms"], summary["overBudget"]
+        res["budget_ms"], res["overBudget"], res["overBudgetOn"] = summary["budget"], summary["overBudget"], summary["overBudgetOn"]
         if summary["overBudget"]:
             verdict = "OVER_BUDGET"
     untrusted = [w for w in summary["warnings"] if any(k in w for k in ("vsync", "another engine", "software", "frames", "did not finish"))]
@@ -3088,7 +3090,7 @@ def main():
     c.add_argument("--fresh", action="store_true", help="serve session: restart the editor first (clean input state; use for the gate evidence run)")
     c.add_argument("--until", help="stop as soon as a log line contains this (default: GDS-TEST DONE when --expect is a GDS-TEST line)")
     c.add_argument("--min-seconds", type=float, default=0)
-    c.add_argument("--fps", type=float, help="frame budget: every GDS-PERF p95 must be under 1000/fps ms (GDD targetFps)")
+    c.add_argument("--fps", type=float, help="frame target (GDD targetFps): every GDS-PERF median under 85 %% of 1000/fps ms and p95 under 1000/fps")
     c = sub.add_parser("capture", help="store/trailer screenshots and GIF frames from a plan, in real Play")
     c.add_argument("plan")
     c.add_argument("--seconds", type=float, help="maximum Play time (default: last shot + 60 s)")
@@ -3296,8 +3298,9 @@ def main():
     c = sub.add_parser("perf-gate", help="the profiler gate: Play N seconds at native resolution, .ncprof recorded and read back, stats_get, perf_check; FPS mean, frame ms mean / p95 / p99, CPU / GPU split, top zones; writes a JSON")
     c.add_argument("--seconds", type=float, default=30, help="seconds recorded in Play (after the warm-up)")
     c.add_argument("--warmup", type=float, default=3, help="seconds of Play before the recording starts")
-    c.add_argument("--target-fps", type=float, help="the gate fails (exit 1) when the mean fps is below this")
-    c.add_argument("--p95-ms", type=float, help="the gate fails when the p95 frame time is above this")
+    c.add_argument("--target-fps", type=float, help="the gate fails (exit 1) when the mean fps is below this, the median frame above 85 %% of 1000/F ms or the p95 above 1000/F ms")
+    c.add_argument("--median-ms", type=float, help="another limit for the median frame time")
+    c.add_argument("--p95-ms", type=float, help="another limit for the p95 frame time")
     c.add_argument("--frames", type=int, help="the Profiler ring (60..10000; a PERSISTENT editor preference): raise it when the capture holds fewer seconds than asked")
     c.add_argument("--keep-settings", action="store_true", help="do not force graphics.upscaling = native (the numbers are then NOT native resolution)")
     c.add_argument("--out", help="the gate JSON (default Saved/ncli-logs/perf-gate-<time>.json)")
@@ -3416,7 +3419,7 @@ def main():
     c.add_argument("--speed", type=float, default=6, help="m/s along a --path")
     c.add_argument("--warmup", type=float, default=5)
     c.add_argument("--load-wait", type=float, default=120)
-    c.add_argument("--fps", type=float, help="target fps of the GDD: budget = 1000 / fps, compared with the wall p95")
+    c.add_argument("--fps", type=float, help="target fps of the GDD: the wall median must stay under 85 %% of 1000/fps ms and the wall p95 under 1000/fps")
     c.add_argument("--baseline", help="baseline JSON (default docs/bench/<name>.baseline.json)")
     c.add_argument("--update-baseline", action="store_true", help="store this run as the baseline")
     c.add_argument("--tolerance", type=float, default=10.0, help="percent a p95 may worsen before the run counts as a regression")

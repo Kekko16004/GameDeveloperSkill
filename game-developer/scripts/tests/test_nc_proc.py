@@ -142,7 +142,15 @@ class Bench(unittest.TestCase):
         self.assertEqual(s["bound"], "gpu")
         self.assertEqual(s["budget_ms"], 16.67)
         self.assertTrue(s["overBudget"])           # p95 30 ms against 16.67
+        self.assertEqual((s["budget"], s["overBudgetOn"]), ({"median_ms": 14.17, "p95_ms": 16.67}, ["p95"]))
         self.assertEqual(s["drawCalls"]["p50"], 100)
+
+    def test_two_limits_and_a_capped_median(self):
+        lim = nc_bench.limits(60)
+        self.assertEqual(nc_bench.judge(15.2, 16.4, lim)["over"], ["median"])
+        self.assertEqual(nc_bench.judge(9.0, 21.0, lim)["over"], ["p95"])
+        self.assertEqual(nc_bench.judge(None, None, lim)["over"], ["median", "p95"])
+        self.assertEqual(nc_bench.judge(16.66, 16.67, lim), {"ok": True, "over": [], "capped": True})     # a 60 Hz limiter, not a cost
 
     def test_cpu_bound_and_present_bound(self):
         base = dict(wall_ms={"p50": 10}, gpu_ms={"p50": 4}, cpu_ms={"p50": 9}, present_ms={"mean": 0.1})

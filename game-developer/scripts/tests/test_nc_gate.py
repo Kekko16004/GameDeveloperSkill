@@ -112,11 +112,27 @@ class PerfGate(unittest.TestCase):
         self.assertTrue(any("NOT" in w or "WITHOUT" in w for w in r["warnings"]))
 
     def test_verdict(self):
-        r = self.run_gate(FakeEd(handlers(upscaling="native")), target_fps=60, p95_ms=20)
+        r = self.run_gate(FakeEd(handlers(upscaling="native")), target_fps=60, median_ms=17, p95_ms=20)
         self.assertTrue(r["verdict"]["pass"])
         r = self.run_gate(FakeEd(handlers(upscaling="native")), target_fps=90, p95_ms=10)
         self.assertFalse(r["verdict"]["pass"])
-        self.assertEqual([c["ok"] for c in r["verdict"]["checks"]], [False, False])
+        self.assertEqual([c["ok"] for c in r["verdict"]["checks"]], [False, False, False])
+
+    def test_the_target_gives_two_limits_and_either_one_fails_the_gate(self):
+        def gate(p50, p95):
+            s = dict(SUMMARY, fps_mean=70.0, frame_ms=dict(SUMMARY["frame_ms"], p50=p50, p95=p95))
+            r = self.run_gate(FakeEd(handlers(upscaling="native", profile_read=s)), target_fps=60)
+            self.assertEqual(r["limits_ms"], {"median": 14.17, "p95": 16.67})
+            return r["verdict"]["pass"], [c["name"].split()[1] for c in r["verdict"]["checks"][1:] if not c["ok"]]
+        self.assertEqual(gate(13.0, 16.0), (True, []))
+        self.assertEqual(gate(13.0, 24.0), (False, ["p95"]))         # smooth on average, and it stutters
+        self.assertEqual(gate(15.5, 16.0), (False, ["median"]))      # inside the frame, with no room left
+        self.assertEqual(gate(None, 16.0), (False, ["median"]))      # a number nobody measured is not a pass
+
+    def test_the_conditions_that_void_a_measure_are_named(self):
+        self.assertEqual(self.run_gate(FakeEd(handlers(upscaling="native")))["untrusted"], [])
+        r = self.run_gate(FakeEd(handlers(upscaling="quality", profile_read=dict(SUMMARY, vsync="on", seconds=9.0, gpu_diagnostics_dred="on"))), native=False)
+        self.assertEqual(r["untrusted"], ["vsync on", "capture shorter than asked", "not native resolution", "DRED on"])
 
     def test_warnings_short_capture_vsync_and_advisor_failure(self):
         short = dict(SUMMARY, seconds=10.0, vsync="on")
@@ -162,7 +178,7 @@ class PerfGate(unittest.TestCase):
             data = json.load(open(out, encoding="utf-8"))
             self.assertEqual(data["fps_mean"], r["fps_mean"])
             line = nc_gate.gate_line({**r, "file": out})
-            self.assertEqual(line["frame_ms"], {"mean": 16.6, "p95": 19.0, "p99": 24.5})
+            self.assertEqual(line["frame_ms"], {"mean": 16.6, "p50": 16.4, "p95": 19.0, "p99": 24.5, "max": 40.0})
             self.assertEqual(line["top_zones"][0], ("Opaque", 4.1))
             self.assertLess(len(json.dumps(line)), 1500)                                  # a few hundred tokens, like every ncli answer
         finally:

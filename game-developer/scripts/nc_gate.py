@@ -6,7 +6,7 @@ perf_gate(ed, ...)      ncli perf-gate: Play for N seconds at NATIVE resolution 
                         recorded over it, read back with profile_read, plus stats_get (the threads) and perf_check (the performance advisor
                         of the level, run after Play stops). One JSON for the gate: fps mean, frame ms mean / p95 / p99, the CPU / GPU split,
                         the top GPU passes, the conditions it was measured under (settings, switches that differ from their defaults) and the
-                        verdict against --target-fps / --p95-ms when given.
+                        verdict against --target-fps, which gives two limits (median and p95; --median-ms / --p95-ms change one).
 
 (`ncli engine-issue` is in ncli.py: it fills scripts/engine_inbox.py, which owns the format of the engine inbox.)
 
@@ -20,6 +20,9 @@ import os
 import re
 import time
 
+import nc_bench      # the two frame limits, one definition for every tool
+
+OFF = ("off", "0", "false", "none", "disabled")
 NATIVE = "native"          # graphics.upscaling: full size, anti-aliasing only (Scalability::upscalingName; "off" is the preset's resolution, NOT native)
 THREAD_LABELS = re.compile(r"game|main|render|rhi|gpu|frame|worker|job", re.I)
 
@@ -76,7 +79,7 @@ def advisor_digest(res):
             "top": [{"id": f.get("id"), "rule": f.get("rule"), "message": (f.get("message") or "")[:160], "est_ms": f.get("est_ms")} for f in findings[:5]]}
 
 
-def perf_gate(ed, seconds=30.0, warmup=3.0, native=True, target_fps=None, p95_ms=None, frames=None, out=None, project=None,
+def perf_gate(ed, seconds=30.0, warmup=3.0, native=True, target_fps=None, median_ms=None, p95_ms=None, frames=None, out=None, project=None,
               sleep=time.sleep, now=time.time, say=None):
     """Run the gate through `ed` (an Editor, or anything with .call(tool, args)). Returns the result dict (also written to `out`)."""
     say = say or (lambda m: None)
@@ -174,7 +177,7 @@ def perf_gate(ed, seconds=30.0, warmup=3.0, native=True, target_fps=None, p95_ms
     result["hitches"] = {"over_33ms": summary.get("frames_over_33ms"), "over_50ms": summary.get("frames_over_50ms")}
     if summary.get("seconds") is not None and summary["seconds"] < seconds * 0.9:
         warnings.append("the capture holds %.1fs of the %.0fs asked: the Profiler ring was full (pass --frames up to 10000; it is a persistent preference)" % (summary["seconds"], seconds))
-    if str(summary.get("vsync", "")).lower() not in ("off", "0", "false", "none", "disabled"):
+    if str(summary.get("vsync", "")).lower() not in OFF:
         warnings.append("vsync is %r: the frame time is capped by the display, not the engine" % summary.get("vsync"))
     if result["toggles_differing"]:
         warnings.append("%d Feature Toggles differ from their defaults (listed in toggles_differing)" % len(result["toggles_differing"]))
@@ -189,11 +192,19 @@ def perf_gate(ed, seconds=30.0, warmup=3.0, native=True, target_fps=None, p95_ms
         ok = result["fps_mean"] >= target_fps
         verdict["checks"].append({"name": "fps_mean >= %s" % target_fps, "value": result["fps_mean"], "ok": ok})
         verdict["pass"] &= ok
-    if p95_ms is not None and result["frame_ms"].get("p95") is not None:
-        ok = result["frame_ms"]["p95"] <= p95_ms
-        verdict["checks"].append({"name": "frame_ms p95 <= %s" % p95_ms, "value": result["frame_ms"]["p95"], "ok": ok})
-        verdict["pass"] &= ok
+    lim = nc_bench.limits(target_fps) if target_fps else {}
+    result["limits_ms"] = lim = {"median": median_ms if median_ms is not None else lim.get("median_ms"), "p95": p95_ms if p95_ms is not None else lim.get("p95_ms")}
+    for name, key in (("median", "p50"), ("p95", "p95")):
+        if lim[name] is not None:
+            value = result["frame_ms"].get(key)
+            ok = value is not None and value <= lim[name]          # a number the capture did not give is not a pass
+            verdict["checks"].append({"name": "frame_ms %s <= %s" % (name, lim[name]), "value": value, "ok": ok})
+            verdict["pass"] &= ok
     result["verdict"] = verdict
+    result["untrusted"] = [why for why, bad in (("vsync on", str(summary.get("vsync", "")).lower() not in OFF),
+                                                ("capture shorter than asked", summary.get("seconds") is not None and summary["seconds"] < seconds * 0.9),
+                                                ("not native resolution", not native and cond["upscaling"] not in (NATIVE, "Native AA")),
+                                                ("DRED on", str(summary.get("gpu_diagnostics_dred", "off")).lower() not in OFF)) if bad]
     result["warnings"] = warnings
     result["settings_changed_and_restored"] = [c[0] for c in changed]
     result["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -208,7 +219,8 @@ def gate_line(result):
     """The compact answer ncli prints: the numbers of the gate in one object (the file has the rest)."""
     fm, sp = result.get("frame_ms") or {}, result.get("split_ms") or {}
     return {"ok": (result.get("verdict") or {}).get("pass", True), "fps_mean": result.get("fps_mean"), "fps_1pct_low": result.get("fps_1pct_low"),
-            "frame_ms": {"mean": fm.get("mean"), "p95": fm.get("p95"), "p99": fm.get("p99")},
+            "frame_ms": {k: fm.get(k) for k in ("mean", "p50", "p95", "p99", "max")}, "limits_ms": result.get("limits_ms"),
+            "hitches": result.get("hitches"), "untrusted": result.get("untrusted"),
             "cpu_ms_mean": sp.get("cpu_frame_mean"), "gpu_ms_mean": sp.get("gpu_mean"), "threads": [(t["label"], t.get("avg", t.get("value"))) for t in sp.get("threads", [])][:8],
             "top_zones": [(z.get("name"), z.get("ms")) for z in (result.get("top_zones") or [])[:6]],
             "advisor": {k: (result.get("advisor") or {}).get(k) for k in ("findings", "by_severity", "est_ms")} if result.get("advisor") else None,

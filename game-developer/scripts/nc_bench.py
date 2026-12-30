@@ -40,6 +40,23 @@ def dist(xs):
     return {"p50": round(q(xs, .5), 2), "p95": round(q(xs, .95), 2), "p99": round(q(xs, .99), 2), "max": round(max(xs), 2)}
 
 
+MEDIAN_SHARE = 0.85      # of the frame: the usual frame keeps 15 % free for the busy moments and for a slower machine
+
+
+def limits(fps):
+    """The two limits of a frame target. One number hides a problem: a good median with bad peaks stutters, a good p95 with a median at
+    the limit has no room left."""
+    return {"median_ms": round(MEDIAN_SHARE * 1000.0 / fps, 2), "p95_ms": round(1000.0 / fps, 2)}
+
+
+def judge(p50, p95, lim):
+    """{"ok", "over": ["median" | "p95"], "capped"}. A value that was not measured is over: no number is not a pass.
+    capped: the median sits on a refresh interval with almost no spread, so a frame limiter was on and the median says nothing."""
+    capped = bool(p50 and p95 and p50 > lim["median_ms"] and (p95 - p50) / p50 < 0.06 and any(abs(p50 - 1000.0 / hz) * hz / 1000.0 < 0.04 for hz in COMMON_REFRESH))
+    over = [n for n, v, k in (("median", p50, "median_ms"), ("p95", p95, "p95_ms")) if v is None or (v > lim[k] and not (capped and n == "median"))]
+    return {"ok": not over, "over": over, "capped": capped}
+
+
 def find_bench_module():
     """tools/nucleon-bench/bench.py: next to the skill folder in the repository, inside it once installed."""
     skill = os.path.dirname(HERE)
@@ -93,8 +110,9 @@ def summarize(rows, gpu, cpu, threads, name="bench", fps=None):
            "instancedItems": {"p50": int(q(inst, .5))} if inst else None}
     out["bound"] = attribute(out)
     if fps:
-        out["budget_ms"] = round(1000.0 / fps, 2)
-        out["overBudget"] = out["wall_ms"].get("p95", 0) > out["budget_ms"]
+        out["budget_ms"], out["budget"] = round(1000.0 / fps, 2), limits(fps)
+        verdict = judge(out["wall_ms"].get("p50"), out["wall_ms"].get("p95"), out["budget"])
+        out["overBudget"], out["overBudgetOn"] = not verdict["ok"], verdict["over"]
     return out
 
 
