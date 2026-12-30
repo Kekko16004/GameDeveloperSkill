@@ -47,7 +47,7 @@ Then add CoplayDev package (Package Manager git URL from config `unity.coplayGit
 
 ## Folders: `.gds/` for us, the project's own for the game
 
-**Working files: one hidden folder, `.gds/`** (`python SKILL/scripts/gds_paths.py init PROJECT` makes it and adds the `.gitignore` rules). Everything the skill makes for itself lives there; the game's own content does not:
+**Working files: one hidden folder, `.gds/`** (`python SKILL/scripts/gds_paths.py init PROJECT` makes it, adds the `.gitignore` rules and gives a new game its direction state, guided, with the brief open; a game already under way keeps its own). Everything the skill makes for itself lives there; the game's own content does not:
 
 ```
 GDD.md  DECISIONI.md  launch/                 stay at the root (the owner's documents, the launch skill's folder)

@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "..", "templates", "panel", "index.html")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gds_paths as gp  # noqa: E402  (.gds/ working folder; old root folders are still read)
+import direction as dr  # noqa: E402  (who decides what, open questions, brief)
 import showcase as sc  # noqa: E402  (the first screen: shot, journey, models)
 
 HEARTBEAT = os.path.join(".gds", "panel-listening")
@@ -839,6 +840,24 @@ def final_game(project, task_rows, dec_rows):
 SIG_FILES = ("GAME_TASKS.md", "DECISIONI.md", "GDD.md", "GAME_CONTEXT.md")
 
 
+def direction_view(project):
+    """Who decides, what is still open, how far the brief is. None: a project from before direction.json. A damaged file is shown as such."""
+    try:
+        state = dr.load(project)
+        if state is None:
+            return None
+        o, names = dr.overview(state), dr.TOPICS.get(state.get("kind"), {})
+        b, label = o["brief"], lambda t: names.get(t, t)
+        return {"mode": o["mode"], "delegated": ["tutto il gioco" if t == "all" else label(t) for t in o["delegated"]], "reserved": [label(t) for t in o["reserved"]],
+                "open": [{"id": q["id"], "text": q["question"], "topics": [label(t) for t in q["topics"]]} for q in o["open"]],
+                "missing": [label(t) for t in o["missing"]], "trials": [label(t) for t in o["trials"]], "settled": o["settled"], "of": o["of"],
+                "brief": b["status"], "changed": [label(t) for t in b.get("changed", [])], "simulated": bool(b.get("simulated"))}
+    except dr.Refused as e:
+        return {"error": str(e)}
+    except (KeyError, TypeError, AttributeError) as e:
+        return {"error": "%s: campo mancante o sbagliato (%s)" % (dr.REL, e)}
+
+
 def signature(project):
     """A hash of (path, mtime, size) of everything the state reads, plus the listening flag and the date.
     Only stats, no file is opened: the page polls this and asks for the full state only when it changes."""
@@ -855,7 +874,7 @@ def signature(project):
 
     for n in SIG_FILES:
         add(gp.read_path(project, n))
-    for n in (QUEUE, QUESTIONS, JOURNAL, sc.FILE, os.path.join(".gds", "tasks-stamp.json")):
+    for n in (QUEUE, QUESTIONS, JOURNAL, sc.FILE, dr.REL, os.path.join(".gds", "tasks-stamp.json")):
         add(os.path.join(project, n))
     gd = git_dir(project)
     if gd:
@@ -1378,7 +1397,7 @@ def build_state(project):
             "engineGaps": engine_gaps(project), "media": m, "performance": performance(project), "launch": launch(project),
             "listening": listening(project), "pending": pending(project),
             "estimate": estimate(project, rows), "timeline": timeline_bars(project, rows), "waiting": waiting(project, t, g),
-            "manual": manual_rows(project), "lan": LAN.get(os.path.abspath(project), ""),
+            "manual": manual_rows(project), "direction": direction_view(project), "lan": LAN.get(os.path.abspath(project), ""),
             "lastActivity": {"time": when(last[0]), "file": last[1]} if last[0] else None}
 
 

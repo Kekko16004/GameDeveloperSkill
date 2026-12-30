@@ -13,6 +13,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+import direction as dr  # noqa: E402
+import gds_paths as gp  # noqa: E402
 import panel  # noqa: E402
 import showcase as sc  # noqa: E402
 
@@ -331,6 +333,31 @@ class NewReaders(unittest.TestCase):
         for bad in ("secret.png", "../GDD.md", "docs/gates/../../GDD.md", "docs/gates/sub/x.md", "docs\\gates\\g1.md", "/etc/passwd",
                     "docs/progress/x.json", "screenshots/rig-side.png", ".gds/panel-commands.jsonl", "", None):
             self.assertIsNone(panel.source_path(self.root, bad), bad)
+
+
+class Direction(unittest.TestCase):
+    """The panel says who decides, what waits for the designer and where the brief is (direction.py)."""
+    def test_a_project_made_by_init_shows_its_direction(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(panel.build_state(d)["direction"])                 # a project from before direction.json: nothing to say
+            before = panel.signature(d)
+            gp.init(d)
+            self.assertNotEqual(before, panel.signature(d))                      # the page refreshes when the state changes
+            state = dr.load(d)
+            dr.ask(state, ["camera"], "Prima o terza persona?")
+            dr.delegate(state, ["sound"], "per il suono fai tu")
+            dr.save(d, state)
+            v = panel.build_state(d)["direction"]
+            self.assertEqual((v["mode"], v["brief"], v["settled"], v["of"]), ("partial", "draft", 0, len(dr.TOPICS["game"])))
+            self.assertEqual([q["text"] for q in v["open"]], ["Prima o terza persona?"])
+            self.assertIn("telecamera", v["missing"])
+            self.assertEqual(v["delegated"], ["suono"])
+
+    def test_a_damaged_state_is_shown_and_does_not_stop_the_panel(self):
+        for text in ("{broken", '{"schema": "gds.direction/1"}'):
+            with tempfile.TemporaryDirectory() as d:
+                write(d, ".gds/direction.json", text)
+                self.assertIn("direction.json", panel.build_state(d)["direction"]["error"])
 
 
 class Listening(unittest.TestCase):

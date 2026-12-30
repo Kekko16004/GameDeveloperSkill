@@ -86,9 +86,19 @@ function assetButtons(id){const k='redo:'+id;return sentFor('asset','asset',id)?
 function rerunItem(r){const k='rerun:'+r.kind+':'+r.id,s=S.pending.some(c=>c.type==='rerun'&&c.kind===r.kind&&c.ref===r.id);
  return `<div class="it"><div class="q">${h(r.title)}</div><p class="m">${r.kind==='gate'?tr('Controllo non superato','Check not passed'):tr('Lavoro fermo','Blocked work')}: ${h(r.kind==='gate'?r.id:r.reason||r.id)}</p>${s?sent():`<div class="opts"><button class="btn alt" data-open="${h(k)}" ${dis()}>${tr('Riprova','Run again')}</button></div>${box(k,tr('Cosa cambiare questa volta (facoltativo)','What to change this time (optional)'),tr('Riprova','Run again'))}`}</div>`}
 const viewOnly=()=>S.listening?'':`<p class="foot">${tr('Claude non è in ascolto: qui puoi guardare, per rispondere riapri la sessione.','Claude is not listening: you can look, reopen the session to answer.')}</p>`;
-function choicesPage(){const I=S.waiting.items,R=S.waiting.reruns;
- return `<div class="wrap sec"><h1>${I.length?tr(I.length===1?'Ti aspetta una scelta':`Ti aspettano ${I.length} scelte`,I.length===1?'One choice is yours':`${I.length} choices are yours`):tr('Non serve niente da te','Nothing needs you')}</h1><p class="lead">${tr('Il lavoro che non dipende da queste scelte va avanti.','Work that does not depend on these goes on.')}</p>${viewOnly()}
- <div>${I.map(w=>`<div class="it">${waitItem(w)}</div>`).join('')}</div>${R.length?`<section class="sec"><h2>${tr('Da riprovare','To run again')}</h2>${R.map(rerunItem).join('')}</section>`:''}</div>`}
+// who decides what (direction.py): read only, the answers are given in the chat
+function directionCard(){const D=S.direction;if(!D)return '';
+ if(D.error)return `<section class="sec" id="dir"><h2>${tr('Chi decide','Who decides')}</h2><p class="blk">⚠ ${h(D.error)}</p></section>`;
+ const mode={guided:tr('Decidi tu ogni scelta di gioco','You decide every design choice'),partial:tr('Hai lasciato a Claude: ','You left to Claude: ')+h(D.delegated.join(', ')),full:tr('Hai lasciato a Claude tutte le scelte','You left every choice to Claude')}[D.mode]||h(D.mode);
+ const brief={draft:tr('in preparazione, la produzione non parte','being written, production waits'),proposed:tr('pronto, aspetta il tuo sì','ready, waiting for your yes'),approved:tr('approvato','approved')}[D.brief]||h(D.brief);
+ const row=(k,v)=>v?`<li><b>${k}</b><span>${v}</span></li>`:'',list=A=>A.length?h(A.join(', ')):'';
+ return `<section class="sec" id="dir"><h2>${tr('Chi decide','Who decides')}</h2><p>${mode}.</p><ul class="rows plan">
+ ${row(tr('Riepilogo del gioco','Game brief'),brief+(D.simulated?tr(' (con risposte di prova)',' (with test answers)'):''))}${row(tr('Temi definiti','Settled topics'),D.of?`${D.settled} / ${D.of}`:'')}
+ ${D.open.map(q=>row(tr('Aspetta la tua risposta','Waiting for your answer'),h(q.text)+` <span class="mute">${h(q.topics.join(', '))}</span>`)).join('')}
+ ${row(tr('Ancora da definire','Still to settle'),list(D.missing))}${row(tr('Si decide con una prova','Settled by a prototype'),list(D.trials))}${row(tr('Tenuti per te','Kept by you'),list(D.reserved))}${row(tr('Cambiati dopo il sì, da rivedere','Changed after your yes, to review'),list(D.changed))}</ul></section>`}
+function choicesPage(){const I=S.waiting.items,R=S.waiting.reruns,Q=(S.direction&&S.direction.open||[]).length;
+ return `<div class="wrap sec"><h1>${I.length?tr(I.length===1?'Ti aspetta una scelta':`Ti aspettano ${I.length} scelte`,I.length===1?'One choice is yours':`${I.length} choices are yours`):Q?tr(Q===1?'Una risposta da dare in chat':`${Q} risposte da dare in chat`,Q===1?'One answer to give in the chat':`${Q} answers to give in the chat`):tr('Non serve niente da te','Nothing needs you')}</h1><p class="lead">${tr('Il lavoro che non dipende da queste scelte va avanti.','Work that does not depend on these goes on.')}</p>${viewOnly()}
+ <div>${I.map(w=>`<div class="it">${waitItem(w)}</div>`).join('')}</div>${R.length?`<section class="sec"><h2>${tr('Da riprovare','To run again')}</h2>${R.map(rerunItem).join('')}</section>`:''}${directionCard()}</div>`}
 // ---------------------------------------------------------------- the map: one coast, five settings
 const PROPS={
  island:{a:'<path d="M-6 0h12v22H-6z" fill="#7a4a34"/><path d="M-44 4 0-48 44 4zM-34-26 0-68 34-26z" fill="#1d5f56"/><path d="M-44 4 0-48V4zM-34-26 0-68v42z" fill="#3f8f6d"/>',
@@ -140,7 +150,7 @@ function lightbox(){if(!U.lb)return '';const i=S.media.items.find(x=>x.p===U.lb)
 function lbStep(d){const A=shown().length?shown():S.media.items,k=A.findIndex(x=>x.p===U.lb);U.lb=A[(k+d+A.length)%A.length].p;render()}
 // ---------------------------------------------------------------- the plan (GDD and later decisions)
 const file=p=>'/file?p='+encodeURIComponent(p);
-function gamePage(){const F=S.finalGame,G=F.gdd;if(!G)return `<div class="wrap sec"><h1>${tr('Come sarà il gioco','The plan of the game')}</h1><p class="lead">${tr('Il progetto non è ancora scritto.','The design is not written yet.')}</p></div>`;
+function gamePage(){const F=S.finalGame,G=F.gdd;if(!G)return `<div class="wrap sec"><h1>${tr('Come sarà il gioco','The plan of the game')}</h1><p class="lead">${tr('Il progetto non è ancora scritto.','The design is not written yet.')}</p>${directionCard()}</div>`;
  const item=i=>`<li><b>${h(i.key)}</b><span>${i.supersededBy?`<span class="old-line">${h(i.text)}</span><br>${i.supersededBy.map(d=>h(d.text)+' ('+h(d.date)+')').join('<br>')}`:h(i.text)}</span></li>`;
  const sec=(t,I)=>I.length?`<section class="sec"><h2>${h(t)}</h2><ul class="rows plan">${I.map(item).join('')}</ul></section>`:'';
  const dec=[...F.groups.flatMap(g=>g.items),...F.rest];

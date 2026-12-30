@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import direction as dr  # noqa: E402
 import gds_paths as gp  # noqa: E402
 
 
@@ -60,6 +61,39 @@ class WorkFolder(unittest.TestCase):
             text = open(os.path.join(d, ".gitignore"), encoding="utf-8").read()
             self.assertEqual(text.count(".gds/captures/\n"), 1)
             self.assertNotIn(".gds/gates", text)
+
+
+class DirectionState(unittest.TestCase):
+    """init gives a new game its direction state with no second command, and never changes who decides in a game that is under way."""
+    def test_a_new_game_starts_guided_with_the_brief_open(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(gp.init(d)["direction"], "created")
+            state = dr.load(d)
+            self.assertEqual((dr.mode(state), state["kind"], state["brief"]["status"]), ("guided", "game", "draft"))
+            self.assertFalse(dr.gate(d)["ok"])                                  # production waits for the designer
+
+    def test_a_second_init_keeps_every_answer(self):
+        with tempfile.TemporaryDirectory() as d:
+            gp.init(d)
+            state = dr.load(d)
+            dr.delegate(state, ["sound"], "per il suono fai tu")
+            dr.save(d, state)
+            self.assertEqual(gp.init(d)["direction"], "kept")
+            self.assertEqual(dr.mode(dr.load(d)), "partial")
+
+    def test_a_damaged_state_is_not_replaced(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = touch(d, ".gds", "direction.json", text="{broken")
+            self.assertEqual(gp.init(d)["direction"], "kept")
+            self.assertEqual(open(p, encoding="utf-8").read(), "{broken")
+
+    def test_a_game_under_way_is_left_as_it_was(self):
+        for name, text in ((".gds/GAME_TASKS.md", "x"), ("GAME_TASKS.md", "x"), ("GDD.md", "status: locked\n")):
+            with tempfile.TemporaryDirectory() as d:
+                touch(d, *name.split("/"), text=text)
+                self.assertEqual(gp.init(d)["direction"], "legacy")
+                self.assertIsNone(dr.load(d))
+                self.assertTrue(dr.gate(d)["ok"])
 
 
 class ContentRoot(unittest.TestCase):

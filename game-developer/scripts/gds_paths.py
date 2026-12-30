@@ -20,7 +20,7 @@ Content root: the game's own content goes in the PROJECT'S OWN folders, stored i
   "folders" holds the folders the owner named for a kind ("levels go in Content/Maps/Act1"): they win over everything detected.
 
   python gds_paths.py where PROJECT REL            the path to read REL from (and where a new one would be written)
-  python gds_paths.py init PROJECT                 make .gds/ and its .gitignore rules (idempotent)
+  python gds_paths.py init PROJECT                 make .gds/, its .gitignore rules and, in a new game, the direction state (idempotent)
   python gds_paths.py content PROJECT [--engine E] the recorded content root, or the question to ask (JSON)
   python gds_paths.py content PROJECT --set project|game|legacy --engine E [--root FOLDER]   record the owner's answer + the layout
   python gds_paths.py content PROJECT --set project --folder levels=Content/Maps/Act1 [--folder ...]   the owner's own folders
@@ -36,6 +36,8 @@ import json
 import os
 import shutil
 import sys
+
+import direction as dr      # who decides what: a new game is born guided
 
 WORK = ".gds"
 # folders that used to live under docs/ and now sit directly under .gds/
@@ -455,6 +457,17 @@ def check(project):
 
 # ---------------------------------------------------------------- init and migration
 
+def init_direction(project):
+    """A new game starts guided, with its direction state already there (direction.py). A project that already has work of the skill keeps
+    the choices it was born with: writing a guided state there would stop tasks that are running. An existing state is never touched."""
+    if dr.found(project):
+        return "kept"
+    if any(os.path.exists(read_path(project, n)) for n in ("GAME_TASKS.md", "GAME_CONTEXT.md")) or dr.gdd_status(project) not in (None, "draft"):
+        return "legacy"
+    dr.save(project, dr.new_state("game"))
+    return "created"
+
+
 def init(project):
     os.makedirs(work_dir(project), exist_ok=True)
     gi = os.path.join(os.path.abspath(project), ".gitignore")
@@ -463,7 +476,7 @@ def init(project):
     if add:
         with open(gi, "a", encoding="utf-8", newline="\n") as f:
             f.write(("\n" if have and have[-1].strip() else "") + "\n".join(add) + "\n")
-    return {"ok": True, "work": work_dir(project), "gitignoreAdded": add}
+    return {"ok": True, "work": work_dir(project), "gitignoreAdded": add, "direction": init_direction(project)}
 
 
 def migration_plan(project):
