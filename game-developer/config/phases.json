@@ -422,6 +422,36 @@
     "references/lookdev.md"
    ]
   },
+  "scene-passes": {
+   "prompt": [
+    "references/phases/scene-passes.md"
+   ],
+   "reads": [
+    "references/scene-passes.md"
+   ],
+   "engineFiles": {
+    "nucleon": [
+     "references/nucleon/start.md",
+     "references/nucleon/look.md",
+     "references/scene-lint.md#Nucleon"
+    ]
+   },
+   "engineOptional": {
+    "nucleon": [
+     "references/nucleon/perf.md",
+     "references/nucleon/gameplay-extra.md",
+     "references/nucleon/spec.md#4b. Worlds"
+    ]
+   },
+   "agent": "gd-lookdev-lighting",
+   "unityFamily": [
+    "references/scene-lint.md",
+    "references/lookdev.md"
+   ],
+   "otherEngines": [
+    "references/lookdev.md"
+   ]
+  },
   "art-review": {
    "engine": false,
    "prompt": [
@@ -669,6 +699,7 @@
   "import": "import-art",
   "char": "characters",
   "look": "lookdev",
+  "scene": "scene-passes",
   "review": "art-review",
   "sys": "systems",
   "feel": "feel-baseline",

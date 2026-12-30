@@ -95,6 +95,7 @@ Le condizioni precise di ogni prova sono in [gates.md](references/gates.md): è 
 | Web | [web-loop.md](references/web-loop.md) |
 | Unreal, Godot (sperimentali) | [unreal-loop.md](references/unreal-loop.md), [godot-loop.md](references/godot-loop.md) |
 | Genere · stile · misure | [genres.md](references/genres.md) · [styles.md](references/styles.md) · [geometra.md](references/geometra.md) |
+| **Scene fino al livello AAA: 12 passate con foto prima e dopo** | [scene-passes.md](references/scene-passes.md) |
 | Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
 | Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
 | Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [lookdev.md](references/lookdev.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |

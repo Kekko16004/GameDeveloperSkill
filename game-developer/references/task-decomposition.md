@@ -16,6 +16,7 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 | A verb's script + its test + its prompt hook (`DoorInteractable` + `Interact_OpensDoor` + `[E] Apri`) | same worker, same compile, same test run |
 | Small related settings (tags/layers + input actions + quality) | one project-setup task |
 | Palette + lookdev preset + local lights | one lookdev task |
+| Two neighbouring passes of the same scene (`forms` + `secondary`, `story` + `accident`) | one `scene` task, closed separately |
 | All SFX wiring for one system (door open/close/locked) | one audio task |
 
 ## Keep separate (never merge)
@@ -24,6 +25,7 @@ Macro tasks ("make the village") make an agent stop early. Micro tasks ("place w
 - UI: one row for tokens and variants of all screens (one question), one row per screen to build.
 - The golden pair of the kit and the first batch: no batch before the pair is approved.
 - Each polish pass: one weakness, one row.
+- **Every scene the player sees has its `scene` rows** ([scene-passes.md](scene-passes.md)), after its lookdev and before art-review; a slice without them stops at a draft.
 - Each blueprint that another worker could build in parallel (the scheduler runs up to `parallel.maxWorkers` at once).
 - Anything with a `[WAIT-USER-ASSET]` or user choice.
 - Each art-review pass.

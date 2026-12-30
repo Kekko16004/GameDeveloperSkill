@@ -17,6 +17,7 @@ DOCUMENTO       mondo + decisioni + scheda tecnica già compilata → GDD.md loc
 07  world-gen · building-gen · level-build ×N · world-assembly · village      solo quelli che servono al luogo
 07  hero-asset ×N · characters
 08  lookdev           luci e atmosfera dalla direzione scelta
+08s scene-passes      ogni scena che si vede sale 12 passate, una alla volta, fino al livello AAA    scene-passes.md
 08r art-review
 09  systems           un verbo = script + test · feel-baseline appena il verbo principale gira nel livello vero
 10  ui variants       sopra una foto vera del gioco → una domanda sola → ui build
@@ -50,6 +51,7 @@ Ogni fase legge e scrive file piccoli, mai la conversazione. Dove non è scritto
 | `ASSET-LEDGER.md` | chi aggiunge un asset | level-build, slice, crediti |
 | `art/specs`, `art/world`, `art/blueprints` (`*.json`) | building-gen, world-gen, level-build, village | gli stessi per ricostruire, playtest |
 | `art/reference/BOARD.md` | task-decomposition | art-review |
+| `scenes/<id>/passes.json`, foto e `board.jpg` | scene-passes (`scene_passes.py`) | scene-passes, art-review, slice |
 | `lint/*.json`, `gates/NN-*.md` | strumenti, ogni worker | parent, slice |
 | `progress/<FASE>-<TASK>.md` | il worker, a ogni passo | lo stesso worker quando riparte |
 | `tests/feel-baseline.json` | feel-baseline | ogni lavoro che tocca il verbo principale |
@@ -82,6 +84,7 @@ Senza questo file la fase non è fatta. Senza `lint:` con `issues: 0` è FAIL og
 | Sintomo | Azione del parent |
 |---|---|
 | Pezzi messi uno a uno, facce modificate a mano | scarta; la specifica si corregge e si ricostruisce |
+| Scena chiusa dopo oggetti e luci, senza `scene_passes.py check` verde | FAIL: è una bozza, si riprende dalla prima passata aperta |
 | Forme provvisorie visibili dopo l'arte, scena piatta e grigia | FAIL: catalogo o luci, non altri cubi |
 | Un modello ritoccato a mano o senza script che lo ricostruisce | FAIL |
 | Due famiglie di kit nella stessa scena, kit gratuito lasciato com'era | FAIL |
