@@ -19,7 +19,7 @@ Keys of the level or project `lighting` table; engine docs `LIGHTING.md`, `WATER
 ## 06 Soft shadows
 - **Use** for any lamp or sun that has a size. The edge is sharp at the contact and widens with distance.
 - **On**: `softShadows = true`, `sunAngle` (the real sun 0.53 degrees; 1-2 for a soft day), `lightSize` = radius in metres of the local lamps, `pcssTaps` 1-16 (default 6: raise it when a big lamp shows steps).
-- **Little squares along the shadow edge of a round thing** are the texels of the local lamp's map: soft shadows with an honest `lightSize` remove them; so does a shorter lamp `range`. Then look at the mesh: a sphere of 20 segments has a stepped shade whatever the shadow does.
+- **Little squares along the shadow edge of a round thing** are the texels of the local lamp's map: soft shadows with an honest `lightSize` remove them; so does a shorter lamp `range`. Then look at the mesh: the edge between light and shade steps from facet to facet. A ball that fills half the screen wants about 140 segments, a sculpted thing seen from a metre wants facets under 1 cm (seen: 2 cm facets gave steps on snow and in an ear, 0.8 cm did not).
 - **Wrong if** the shadow is as soft at the foot as far away (a plain blur), detaches from the foot (bias), or flickers when the caster moves.
 - **Pair**: one caster moving away from a wall, the lamp to the side so that the shadow is not hidden behind the thing.
 - **Path**: `getStats().softShadows`. **Limit**: one `lightSize` for all the local lamps; only paged shadows read each lamp's own `sourceRadius`, so fill in both with the same number.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30: grafica e regia che si dimostrano
+
+| Cosa | Dove |
+|---|---|
+| **Dodici tecniche di resa** (rumore, normali, rugosità, occlusione, HDRI, ombre morbide, riflessi planari, luce sotto la pelle, particelle, luce volumetrica, mosso, colore): quando servono, come si accendono davvero in Nucleon, come si riconosce un difetto, che limite hanno. Un indice e tre file, caricati solo da chi ne tocca una | `references/nucleon/render*.md` |
+| **Prova A/B con il player**: progetto isolato, stessa camera, esposizione, orologio e seme, mappa delle differenze, tavola 01-12 e `Verifica_rendering_12.md`. Rifiuta una riga che manca, due immagini uguali, una differenza che a occhio non si vede, un percorso diverso da quello dichiarato, una prova sostituita. Vale anche per un altro gioco, su una copia | `scripts/render_check.py`, `scripts/render_scene.py` |
+| **Regia**: ordine di lettura, una luce un lavoro, camera (muri, rientro, anticipo), un contatto un istante, replay con tre momenti, meno scosse e lampi | `references/staging.md` |
+| **Bordi, pelo e pelle senza quadratini** in Nucleon: gli interruttori da accendere nell'editor, nel gioco e nel pacchetto finché il motore non li ha di serie | `references/nucleon/look.md` |
+| **Fluidità con due soglie**: mediana e p95, con le condizioni della misura. Un numero che manca è un fallimento | `optimization.md`, `scripts/nc_gate.py`, `nc_bench.py`, `ncli.py --median-ms` |
+| **Direzione dal primo comando**: chi crea le cartelle del progetto ottiene anche lo stato delle scelte, e il pannello lo mostra | `scripts/gds_paths.py`, `panel.py` |
+| **Test** del contratto degli asset dal lato del gioco e della prova di resa, con i casi guasti da respingere | `scripts/tests/` |
+
+**Compatibilità:** un `perf.json` vecchio con il solo p95 va misurato di nuovo; il resto continua come prima. **Tornare indietro:** le guide nuove sono facoltative nelle fasi (`engineOptional` in `config/phases.json`); togliendole da lì nessuno le carica.
+
 ## 2026-12-30: versione 5.1, meno da leggere e modelli tutti nativi
 
 | Cosa | Dove |

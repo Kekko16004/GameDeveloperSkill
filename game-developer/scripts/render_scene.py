@@ -377,21 +377,27 @@ PUDDLE = {"size": [4.2, 2.8], "waveHeight": 0.0, "wavelength": 1.5, "choppiness"
 
 
 def melt(parts, k):
-    """Union of tapered limbs (from a to b, with radii ra and rb) with a soft joint of about k metres."""
+    """Union of tapered limbs (from a to b, with radii ra and rb) with a soft joint of about k metres. A list among the parts is a chain, such as a
+    tail: its links share their ends, so they join without the soft joint, which would swell every link into a bead."""
     ready = []
-    for a, b, ra, rb in parts:
-        d = [b[i] - a[i] for i in range(3)]
-        ready.append((*a, *d, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] or 1e-9, ra, rb - ra))
+    for part in parts:
+        chain = []
+        for a, b, ra, rb in part if isinstance(part, list) else [part]:
+            d = [b[i] - a[i] for i in range(3)]
+            chain.append((*a, *d, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] or 1e-9, ra, rb - ra))
+        ready.append(chain)
 
     def field(p):
         x, y, z = p
         d = 9.0
-        for ax, ay, az, bx, by, bz, size, ra, grow in ready:
-            px, py, pz = x - ax, y - ay, z - az
-            t = (px * bx + py * by + pz * bz) / size
-            t = 0.0 if t < 0 else 1.0 if t > 1 else t
-            px, py, pz = px - bx * t, py - by * t, pz - bz * t
-            e = math.sqrt(px * px + py * py + pz * pz) - ra - grow * t
+        for chain in ready:
+            e = 9.0
+            for ax, ay, az, bx, by, bz, size, ra, grow in chain:
+                px, py, pz = x - ax, y - ay, z - az
+                t = (px * bx + py * by + pz * bz) / size
+                t = 0.0 if t < 0 else 1.0 if t > 1 else t
+                px, py, pz = px - bx * t, py - by * t, pz - bz * t
+                e = min(e, math.sqrt(px * px + py * py + pz * pz) - ra - grow * t)
             h = k - abs(d - e)
             d = min(d, e)
             if h > 0:
@@ -411,8 +417,8 @@ def runner():
                   ((.18 + f, .036, .075 * z), (.225 + f, .034, .075 * z), .034, .030),
                   ((-.21, .27, .075 * z), (-.31 + b * .6, .16, .078 * z), .048, .032), ((-.31 + b * .6, .16, .078 * z), (-.27 + b, .045, .075 * z), .032, .028),
                   ((-.27 + b, .036, .075 * z), (-.215 + b, .034, .075 * z), .034, .030)]
-    tail = [(-.32 - .40 * t, .46 + .02 * math.sin(3 * t) + .34 * t * t, .05 * math.sin(4 * t)) for t in (i / 7 for i in range(8))]
-    parts += [(tail[i], tail[i + 1], .040 - .0022 * i, .038 - .0022 * i) for i in range(7)]
+    tail = [(-.32 - .40 * t, .46 + .02 * math.sin(3 * t) + .34 * t * t, .05 * math.sin(4 * t)) for t in (i / 16 for i in range(17))]
+    parts.append([(tail[i], tail[i + 1], .040 - .0010 * i, .039 - .0010 * i) for i in range(16)])
     return Mesh().blend(melt(parts, .045), (-.84, -.02, -.19), (.60, .90, .19), .015)
 
 
@@ -420,10 +426,10 @@ def scarf():
     """A knitted ring round the neck and one loose end that trails: the bright note that stays readable from far."""
     c, up = (.275, .565, 0), (.68, .73, 0)
     side = (-up[1], up[0], 0)
-    ring = [tuple(c[i] + .098 * (math.cos(a) * side[i] + math.sin(a) * (0, 0, 1)[i]) for i in range(3)) for a in (2 * math.pi * q / 14 for q in range(14))]
-    parts = [(ring[i], ring[(i + 1) % 14], .030, .030) for i in range(14)]
-    end = [(.20, .62, .05), (.10, .66, .075), (.00, .655, .085), (-.10, .68, .075), (-.19, .675, .06)]
-    parts += [(end[i], end[i + 1], .026 - .002 * i, .024 - .002 * i) for i in range(4)]
+    ring = [tuple(c[i] + .098 * (math.cos(a) * side[i] + math.sin(a) * (0, 0, 1)[i]) for i in range(3)) for a in (2 * math.pi * q / 24 for q in range(24))]
+    parts = [[(ring[i], ring[(i + 1) % 24], .030, .030) for i in range(24)]]
+    end = [(.20 - .40 * t, .62 + .055 * math.sin(1.9 * t) + .012 * math.sin(9 * t), .05 + .035 * math.sin(3 * t)) for t in (i / 14 for i in range(15))]
+    parts.append([(end[i], end[i + 1], .026 - .0006 * i, .0254 - .0006 * i) for i in range(14)])
     return Mesh().blend(melt(parts, .03), (-.26, .40, -.17), (.44, .74, .17), .014)
 
 

@@ -1,6 +1,6 @@
 # Staging: what the player sees first, from where, under which light, at which instant (every engine)
 
-Key scenes start from their movement page ([scene-movement.md](scene-movement.md)); this file is how the running game shows them. Tiers, switches and the event itself belong to [game-feel.md](game-feel.md). Numbers are starting values: tune them, then write them in the game's data file.
+Key scenes start from their movement page ([scene-movement.md](scene-movement.md)); this file is how the running game shows them. Tiers, switches and the event itself belong to [game-feel.md](game-feel.md). A whole scene goes up pass by pass in [scene-passes.md](scene-passes.md); its passes `light`, `life` and `response` take their numbers from here. Numbers are starting values: tune them, then write them in the game's data file.
 
 ## 1. One order of reading per shot
 
