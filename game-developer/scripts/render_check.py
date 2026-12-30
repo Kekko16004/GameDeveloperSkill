@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import statistics
@@ -355,7 +356,7 @@ def stop(job):
     job.wait()
 
 
-def play(engine, project, cfg, size, log, timeout):
+def play(engine, project, cfg, size, log, timeout, prefix=()):
     """One run of the real player. -> {"shots": {file: stats}, "ms": [...], "renderer": text}"""
     runner = os.path.join(engine, "tools", "build", "linux-player.sh")
     if not os.path.isfile(runner):
@@ -368,7 +369,7 @@ def play(engine, project, cfg, size, log, timeout):
             os.remove(os.path.join(cfg["out"], n))
     with open(log, "w", encoding="utf-8") as out:
         env = dict(os.environ, NC_BATCH_WINDOW_SIZE=size, **{k: str(int(v)) for k, v in cfg.get("switches", {}).items()})
-        job = subprocess.Popen(["sh", runner, "shot", project, first, "5000"], stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=os.name != "nt")
+        job = subprocess.Popen([*prefix, "sh", runner, "shot", project, first, "5000"], stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=os.name != "nt")
         try:
             code = job.wait(timeout)
         except subprocess.TimeoutExpired:
@@ -563,6 +564,7 @@ def run(a):
     engine = a.engine or os.environ.get("NUCLEON_ROOT") or ""
     project, photos, logs = os.path.join(d, "progetto"), os.path.join(d, "foto"), os.path.join(d, "log")
     os.makedirs(logs, exist_ok=True)
+    prefix = shlex.split(a.prefix or os.environ.get("GDS_PLAYER_PREFIX", ""))
     only = [x.strip().zfill(2) for x in a.only.split(",")] if a.only else IDS
     if a.ready:
         s["plan"]["ready"] = a.ready
@@ -574,7 +576,7 @@ def run(a):
             sides = [("a", "A"), ("b", "B"), ("a", "A2")] + [(n, n) for n in (case.get("extra") or {})]
             for side, tag in sides:
                 cfg = side_config(s["plan"], case, side, photos, tag, main_only=tag != "B", timed=a.time if tag in "AB" else 0)
-                res[tag] = play(engine, project, cfg, s["size"], os.path.join(logs, "%s_%s.txt" % (cid, tag)), a.timeout)
+                res[tag] = play(engine, project, cfg, s["size"], os.path.join(logs, "%s_%s.txt" % (cid, tag)), a.timeout, prefix)
                 res[tag]["files"] = {n: sha(os.path.join(photos, n)) for n in cfg["shots"].values()}
                 res[tag]["main"] = cfg["shots"][str(cfg["main"])]
                 res[tag]["dump"] = read_dump(os.path.join(photos, cfg["dump"]))
@@ -766,6 +768,7 @@ def main(argv=None):
     r = sub.add_parser("run")
     r.add_argument("--only")
     r.add_argument("--engine")
+    r.add_argument("--prefix", help="command put before the player at every single run, for a machine shared by several agents (a queue, nice); also GDS_PLAYER_PREFIX")
     r.add_argument("--time", type=int, default=0, metavar="FRAMES", help="frame times to take after the pictures (300 or more, on a real card)")
     r.add_argument("--timeout", type=int, default=600)
     r.add_argument("--ready", type=int, help="frames before the clock starts, when the models of a game need longer")

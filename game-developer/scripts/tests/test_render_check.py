@@ -34,7 +34,7 @@ class Player:
     def __init__(self, plan, lies=None, software=True):
         self.cases, self.lies, self.software = {c["id"]: c for c in plan["cases"]}, lies or {}, software
 
-    def __call__(self, engine, project, cfg, size, log, timeout):
+    def __call__(self, engine, project, cfg, size, log, timeout, prefix=()):
         name = cfg["dump"][:-5]
         cid, tag = name.split("_", 1)
         case, side = self.cases[cid], "b" if tag == "B" else "a"
@@ -286,7 +286,7 @@ class Flow(unittest.TestCase):
 
 class RealRunner(unittest.TestCase):
     """play() against a small shell script in place of the engine's own."""
-    def play(self, body, timeout=20):
+    def play(self, body, timeout=20, prefix=()):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "tools", "build"))
             os.makedirs(os.path.join(d, "p", "Content", "Scripts"))
@@ -294,7 +294,7 @@ class RealRunner(unittest.TestCase):
                 f.write("cd '%s'\n%s\n" % (d, body))
             picture(os.path.join(d, "04_A.png"), 0)                             # an old picture of a run before this one
             cfg = rc.side_config(rc.builtin_plan(), rc.builtin_plan()["cases"][3], "a", d, "A")
-            return rc.play(d, os.path.join(d, "p"), cfg, "64x64", os.path.join(d, "log.txt"), timeout)
+            return rc.play(d, os.path.join(d, "p"), cfg, "64x64", os.path.join(d, "log.txt"), timeout, prefix)
 
     def fails(self, body, words):
         with self.assertRaises(rc.Bad) as e:
@@ -316,6 +316,12 @@ class RealRunner(unittest.TestCase):
         ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
                           echo '{"done":true}' >> 04_A.jsonl""")
         self.assertEqual(ok["shots"]["04_A.png"], {"env": "01"})
+
+    @unittest.skipIf(os.name == "nt", "sh")
+    def test_a_queue_goes_before_every_run(self):
+        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"turn\\":\\"$TURN\\"}}" > 04_A.jsonl
+                          echo '{"done":true}' >> 04_A.jsonl""", prefix=("env", "TURN=2"))
+        self.assertEqual(ok["shots"]["04_A.png"], {"turn": "2"})
 
     @unittest.skipIf(os.name == "nt", "sh")
     def test_a_timeout_takes_the_player_with_it(self):

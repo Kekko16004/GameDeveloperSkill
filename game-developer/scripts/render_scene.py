@@ -633,7 +633,7 @@ CASES = [
          look="il bordo sottile dell'orecchio e della neve si accende, la parte spessa resta scura", camera=[0.05, 1.0, 1.35, 0.05, 0.84, -0.3, 36],
          hide=hide_but("Orecchio", "Neve", "Mensola", "Controluce"), base={"spotResolution": 1024}, a={"materials": {"Orecchio": "pelle_opaca", "Neve": "neve_opaca"}},
          b={"materials": {"Orecchio": "pelle_sss", "Neve": "neve_sss"}}, expect={"b": {"material:Orecchio": "pelle_sss"}},
-         extra={"profilo": {"materials": {"Orecchio": "pelle_profilo", "Neve": "neve_profilo"}}}, series=dict(count=3, stride=8),
+         series=dict(count=3, stride=8),
          moves={"Controluce": [{"f": 0, "p": [0.1, 1.15, -1.35]}, {"f": 16, "p": [1.6, 1.3, 0.9]}]}),
     dict(id="09", name="Particelle", asked="schizzo all'appoggio, proporzionato alla caduta",
          look="gocce, spruzzo e velo partono dal punto dell'appoggio, non dall'aria", camera=[0.15, 0.55, 2.9, 0.1, 0.30, 1.0, 42],
@@ -657,7 +657,7 @@ CASES = [
          look="ombre più fredde e luci più calde; la sciarpa corallo resta corallo", camera=[0.9, 1.0, 3.3, 0.15, 0.50, -0.5, 45],
          hide=hide_but("Corridore", "Sciarpa", "Pozza", "Lampada", "Opaca", "Cromata"), a={"lighting": {"lut": False}},
          b={"lighting": {"lut": "Content/Textures/tono.png", "lutIntensity": 1}}, expect={"a": {"grade": False}, "b": {"grade": True}},
-         moves={"Lampada": STILL(1.2, 1.9, 1.6)}, extra={"bianco_e_contrasto": {"lighting": {"whiteTemp": 7800, "colorContrast": 1.12, "colorSaturation": 1.05}}}),
+         moves={"Lampada": STILL(1.2, 1.9, 1.6)}),
 ]
 
 

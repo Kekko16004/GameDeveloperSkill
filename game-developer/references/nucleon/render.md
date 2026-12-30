@@ -48,5 +48,6 @@ python SKILL/scripts/render_check.py --dir OUT report && python SKILL/scripts/re
 - **Look at every picture** before `judge`: B next to A, the map of the difference, then the sequence. `run` never gives a state. `verificato` is refused when a picture is missing or was replaced, A equals B, the difference is no larger than between two equal runs or **changes less than 1 % of the picture to the eye**, the player used another path, or something else changed too.
 - A pair nobody can tell apart is a badly placed camera: go closer, to the spot where the technique works (a contact, a shadow edge, still water at a low angle). Each case says in `look` what to watch. Final pictures at 960x540 or more.
 - States: `verificato`, `parziale`, `non supportato`, `non verificato`. The last three need `--limit`.
+- Machine shared with other agents: `--prefix CMD` (or `GDS_PLAYER_PREFIX`) goes before every single run of the player, for a queue or `nice`; the turn is given back after each picture.
 - A software renderer draws, it does not measure: the cost stays `N/D`. On a real card add `--time 600` for the median and p95 difference (written, not yet run on one).
 - An engine limit is written down (what, proof, consequence, what it would take) and goes to the engine inbox ([core.md](core.md) §12). Never hide it behind a trick in the scene.

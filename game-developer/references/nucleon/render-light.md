@@ -7,7 +7,7 @@ Keys of the level or project `lighting` table; engine docs `LIGHTING.md`, `WATER
 - **On**: `ssao = {radius = 0.5, intensity = 1}`, `ssaoMethod = "gtao"`. Radius is the size of the contact you want (0.3-0.6 m for props, 1-2 m for rooms). Contact right under a foot: `contactShadows`, which is a shadow, not occlusion.
 - **Wrong if** there are dark halos round things in front of a far wall (radius too big), a lit wall gets dirty (someone baked it into the colour map), or it crawls when the camera turns.
 - **Pair**: with real sky light in the scene. It darkens **indirect** light only: under a strong lamp the pair looks equal and the setting looks broken.
-- **Path**: `getStats().ssao`. **Limit**: it knows only what is on the screen; for big shapes use `dfao` or a bake.
+- **Path**: `getStats().ssao`. **Limits**: it knows only what is on the screen (for big shapes `dfao` or a bake), and in the engine of December 2026 it leaves a dark frame about 5 pixels wide on the right and top edges: look there before you approve a wall that touches them.
 
 ## 05 HDRI and image light
 - **Use** in every scene that is not fully enclosed: it gives shade a colour and metal something to show.
