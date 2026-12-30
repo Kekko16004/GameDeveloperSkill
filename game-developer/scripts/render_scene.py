@@ -438,7 +438,7 @@ def ear():
     -> (field, low corner, high corner, cell)"""
     def leaf(p, shrink, forward, bottom):
         t = max(0, min(1, p[1] / .50))
-        base = 1 - .42 * (1 - t) ** 5                                    # it narrows where it grows out of the head
+        base = 1 - .16 * (1 - t) ** 3                                    # it narrows where it grows out of the head
         w, depth = (.200 * (1 - t ** 2.1) + .016) * base - shrink, (.105 * (1 - t ** 1.7) + .013) * base - shrink * .8
         w, depth = max(w, .002), max(depth, .002)
         x, z = p[0] - .035 * t * t, p[2] + .055 * t * t - forward
@@ -446,8 +446,8 @@ def ear():
         return max(around, bottom - p[1], p[1] - .50 + shrink)
 
     def field(p):
-        low = max(0, min(1, (.24 - p[1]) / .24))                         # the hollow gets shallow towards the root and ends without a step
-        outside, inside = leaf(p, 0, 0, 0), leaf(p, .030, .072 + .16 * low * low * (3 - 2 * low), .0)
+        low = max(0, min(1, (.17 - p[1]) / .17))                         # the hollow gets shallow towards the root and ends without a step
+        outside, inside = leaf(p, 0, 0, 0), leaf(p, .026, .066 + .15 * low * low, .0)
         k = .022                                                         # the soft lip where the hollow is cut out
         h = max(0, k - abs(outside + inside)) / k
         return max(outside, -inside) + h * h * k / 4
@@ -582,7 +582,7 @@ def hide_but(*shown):
     return [n for n in ALL if n not in shown]
 
 
-PALLA = [{"f": 0, "p": [-0.55, 0.36, -0.35]}, {"f": 10, "p": [-0.10, 0.36, -0.35]}]
+PALLA = [{"f": 0, "p": [-0.55, 0.36, -0.35]}, {"f": 6, "p": [-0.10, 0.36, -0.35]}]
 LANDS = [{"f": 0, "p": [0.0, 0.55, 1.0]}, {"f": 6, "p": [0.0, -0.05, 1.0]}, {"f": 60, "p": [0.0, -0.05, 1.0]}]
 RUNS = [{"f": 0, "p": [-1.6, 0, 0]}, {"f": 20, "p": [1.2, 0, 0]}, {"f": 60, "p": [1.2, 0, 0]}]
 KEY_FAR = [{"f": 0, "p": [1.4, 3.6, 6.0]}]            # the key lamp further off, where it would burn the nearest things
@@ -591,8 +591,8 @@ CASES = [
     dict(id="01", name="Rumore procedurale", asked="grafo del materiale, tre scale in coordinate mondo",
          look="chiazze larghe, grana di una mano e pori fini, tutti insieme e mai ripetuti", camera=[-4.4, 1.95, 3.1, -4.4, 0.80, 0.35, 42],
          hide=hide_but("Falda", "Chiave"), a={"materials": {"Falda": "tinta"}}, b={"materials": {"Falda": "rumore"}},
-         expect={"b": {"material:Falda": "rumore"}}, series=dict(count=5, stride=6), moves={"camera": [
-             {"f": 0, "p": [-4.4, 1.95, 3.1, -4.4, 0.80, 0.35]}, {"f": 24, "p": [-4.25, 1.35, 1.75, -4.4, 0.85, 0.55]}]}),
+         expect={"b": {"material:Falda": "rumore"}}, series=dict(count=3, stride=8), moves={"camera": [
+             {"f": 0, "p": [-4.4, 1.95, 3.1, -4.4, 0.80, 0.35]}, {"f": 16, "p": [-4.25, 1.35, 1.75, -4.4, 0.85, 0.55]}]}),
     dict(id="02", name="Mappe delle normali", asked="mappa tangente +Y, luce radente da sinistra",
          look="ogni cupola è chiara a sinistra, verso la lampada, e scura a destra", camera=[4.6, 0.95, 2.1, 4.6, 0.85, 0.4, 42],
          hide=hide_but("Lastra", "Radente"), a={"materials": {"Lastra": "cupole_senza"}}, b={"materials": {"Lastra": "cupole"}},
@@ -618,20 +618,20 @@ CASES = [
          extra={"ruotato_90": {"lighting": {"environment": "Content/Textures/cielo.hdr", "environmentRotation": 90}}}),
     dict(id="06", name="Ombre morbide", asked="PCSS con sorgente estesa",
          look="il bordo dell'ombra sul muro: netto in A, sfumato in B, e più largo quando la palla si allontana", camera=[0.10, 1.0, 0.55, 0.10, 0.85, -2.2, 42],
-         hide=hide_but("Ostacolo", "Lampada"), main=36, a={"lighting": {"softShadows": False}}, b={"lighting": {"softShadows": True, "lightSize": 0.18, "pcssTaps": 16}},
-         expect={"a": {"softShadows": False}, "b": {"softShadows": True}}, series=dict(count=5, stride=6),
-         moves={"Lampada": STILL(-1.5, 1.5, 0.6), "Ostacolo": [{"f": 0, "p": [0.05, 0.92, -1.98]}, {"f": 24, "p": [-0.50, 1.10, -0.95]}]}),
+         hide=hide_but("Ostacolo", "Lampada"), base={"spotResolution": 1024}, main=20, a={"lighting": {"softShadows": False}}, b={"lighting": {"softShadows": True, "lightSize": 0.18, "pcssTaps": 16}},
+         expect={"a": {"softShadows": False}, "b": {"softShadows": True}}, series=dict(count=4, stride=4),
+         moves={"Lampada": STILL(-1.5, 1.5, 0.6), "Ostacolo": [{"f": 0, "p": [0.05, 0.92, -1.98]}, {"f": 12, "p": [-0.50, 1.10, -0.95]}]}),
     dict(id="07", name="Riflessioni planari", asked="planarReflection della pozza",
          look="nell'acqua: in A solo un tono di cielo, in B la palla e il muro capovolti", camera=[0.0, 0.62, 3.1, 0.0, 0.12, 0.3, 42],
          hide=hide_but("Palla", "Pozza"), base={"sunIntensity": 2.2},
-         a={"water": {"Pozza": {"planarReflection": False}}}, b={"water": {"Pozza": {"planarReflection": True}}}, main=24,
+         a={"water": {"Pozza": {"planarReflection": False}}}, b={"water": {"Pozza": {"planarReflection": True}}}, main=14,
          extra={"solo_luci_locali": {"lighting": {"sunIntensity": 0}, "show": ["Chiave"], "water": {"Pozza": {"planarReflection": True}}}},
-         expect={"a": {"water.planar": False}, "b": {"water.planar": True}}, series=dict(count=6, stride=8),
-         moves={"Palla": PALLA, "camera": [{"f": 0, "p": [0.0, 0.62, 3.1, 0.0, 0.12, 0.3]}, {"f": 24, "p": [0.0, 0.62, 3.1, 0.0, 0.12, 0.3]},
-                                           {"f": 40, "p": [0.0, 0.62, 3.1, 0.0, -0.75, 0.6]}]}),
+         expect={"a": {"water.planar": False}, "b": {"water.planar": True}}, series=dict(count=5, stride=6),
+         moves={"Palla": PALLA, "camera": [{"f": 0, "p": [0.0, 0.62, 3.1, 0.0, 0.12, 0.3]}, {"f": 14, "p": [0.0, 0.62, 3.1, 0.0, 0.12, 0.3]},
+                                           {"f": 24, "p": [0.0, 0.62, 3.1, 0.0, -0.75, 0.6]}]}),
     dict(id="08", name="Diffusione sotto la superficie", asked="modello Subsurface, orecchio e neve in controluce",
          look="il bordo sottile dell'orecchio e della neve si accende, la parte spessa resta scura", camera=[0.05, 1.0, 1.35, 0.05, 0.84, -0.3, 36],
-         hide=hide_but("Orecchio", "Neve", "Mensola", "Controluce"), a={"materials": {"Orecchio": "pelle_opaca", "Neve": "neve_opaca"}},
+         hide=hide_but("Orecchio", "Neve", "Mensola", "Controluce"), base={"spotResolution": 1024}, a={"materials": {"Orecchio": "pelle_opaca", "Neve": "neve_opaca"}},
          b={"materials": {"Orecchio": "pelle_sss", "Neve": "neve_sss"}}, expect={"b": {"material:Orecchio": "pelle_sss"}},
          extra={"profilo": {"materials": {"Orecchio": "pelle_profilo", "Neve": "neve_profilo"}}}, series=dict(count=3, stride=8),
          moves={"Controluce": [{"f": 0, "p": [0.1, 1.15, -1.35]}, {"f": 16, "p": [1.6, 1.3, 0.9]}]}),
@@ -645,13 +645,13 @@ CASES = [
          look="il fascio del faro ha corpo, e la sbarra vi scava dentro una striscia d'ombra", camera=[0.75, 1.5, 4.0, 0.75, 1.15, -0.4, 45],
          hide=hide_but("Segnale", "Faro", "Sbarra", "Riparo"), a={"lighting": {"volumetricFog": False}},
          b={"lighting": {"volumetricFog": {"density": 0.045, "height": 0, "falloff": 0.15, "anisotropy": 0.45, "distance": 14, "quality": "high"}}},
-         expect={"a": {"fogActive": False}, "b": {"fogActive": True, "fogLights": ">0"}}, main=14, series=dict(count=5, stride=6),
-         moves={"Sbarra": [{"f": 0, "p": [1.0, 1.53, -0.4]}, {"f": 14, "p": [1.0, 1.53, -0.4]}, {"f": 24, "p": [1.0, 2.05, -0.4]}]}),
+         expect={"a": {"fogActive": False}, "b": {"fogActive": True, "fogLights": ">0"}}, series=dict(count=4, stride=4),
+         moves={"Sbarra": [{"f": 0, "p": [1.0, 1.53, -0.4]}, {"f": 12, "p": [1.0, 2.05, -0.4]}]}),
     dict(id="11", name="Mosso di movimento", asked="mosso su vettori di camera e oggetti",
          look="il gatto che corre lascia una scia breve, il muro dietro resta nitido", camera=[-0.45, 0.62, 2.05, -0.45, 0.45, 0.0, 42],
          hide=hide_but("Corridore", "Sciarpa", "Chiave"), a={"lighting": {"motionBlur": False}},
          b={"lighting": {"motionBlur": {"intensity": 1, "shutter": 180, "max": 5, "quality": 2}}},
-         expect={"a": {"motionBlur": False}, "b": {"motionBlur": True}}, main=8, series=dict(count=5, stride=4),
+         expect={"a": {"motionBlur": False}, "b": {"motionBlur": True}}, main=8, series=dict(count=4, stride=4),
          moves={"Corridore": RUNS, "Sciarpa": RUNS}),
     dict(id="12", name="Correzione del colore", asked="tabella LUT dopo la curva tonale",
          look="ombre più fredde e luci più calde; la sciarpa corallo resta corallo", camera=[0.9, 1.0, 3.3, 0.15, 0.50, -0.5, 45],
