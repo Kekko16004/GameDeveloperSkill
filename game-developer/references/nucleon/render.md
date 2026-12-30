@@ -24,7 +24,14 @@ Read this page, then only the file of the technique you touch. Keys and traps co
 3. **Ask the player, not the settings.** The path really used is in `Lighting.getStats()`, `Water.getStats()` and `model:getMaterialState(slot)`; the parity dump shows what was written, not what ran.
 4. **One change per pair.** Same camera, exposure (automatic exposure off), clock, seed, frame. Then look at it with the grade on and off.
 5. A surface too bright or too dull: `require("nc.lookreport").start()` in the running game splits it into light, base colour and roughness before you touch anything.
-6. Edges in little squares have five causes, each with its own cure: the temporal filter held on one sample ([look.md](look.md) "Clean edges"), a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
+6. Edges in little squares have five causes, each with its own cure: the temporal filter held on one sample ("Engine switches" below), a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
+
+## Engine switches (until the engine has them by default)
+
+- The temporal filter (`aa = "taa"`, native resolution, no upscaler) is held on one sample: edges stay stepped, fur, whiskers and threads break into dots. `NC_TAA_FIXED_SAMPLE=0` moves the sample, `NC_TAA_STEADY_EDGES=1` takes the blink out of still edges.
+- Leave `NC_HAIR_DITHER` off (square grain on hair cards); `NC_HAIR_MIPS` does nothing without it. `NC_EYE_V2` adds a dark ring round the iris: leave it out for a soft eye. Hair, eye and mask switches are read at start only.
+- `.ncproject` does not accept them. Package: at most 24 entries, and the game's log says `[nc] package environment`. Values are `0` or `1`: a word reads as 0.
+- Proof: Lua `FeatureToggles.explain(key).effective`, then an edge at 300 %. Write them in the look file and next to every shot; delete them when the engine's default changes.
 
 ## Prove it: `scripts/render_check.py`
 
