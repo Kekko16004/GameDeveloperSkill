@@ -1,44 +1,67 @@
-# The interview: long on the game, short on the machinery
+# The interview: the user is the game designer
 
-Two parts, with the prototypes in between. The owner answers about the game; you answer about the technique and they confirm.
+You help them discover the game they want; you do not fill in a form for them. The interview goes on, turn after turn, until one real session of the game can be told from start to end. State and rules: `python SKILL/scripts/direction.py --project PROJECT …` (`DIR` below). The scheduler obeys it: until the brief is approved no production row starts, on any host, with workers, in series or after a resume.
 
-| When | What | Turns |
+## Who decides
+
+| Mode | When | What you do |
 |---|---|---|
-| Before anything | **Creative interview** and three ideas: [creative.md](creative.md) §1-2 | 2-4 |
-| Then | Two prototypes, the choice: [prototype.md](prototype.md) | 1 |
-| Now | **The world** (below) | 1-2 |
-| Now | **The decisions of the owner** (below) | 1 |
-| Now | **The technical sheet**, already filled in | 1 |
+| **Guided** (every new project) | always, also after a long first message or one with pictures | interview, propose, wait for the answer |
+| **Partial** | "fai tu per il pelo" | decide the fur and write why; interview on everything else. If your choice touches one of theirs, explain the link and ask only that |
+| **Full** | "fai tu per tutto il gioco" or the same in other words | no routine questions; still study the genre, weigh alternatives, write the brief with the reasons |
 
-Rules: one message per block; every question has 2-4 concrete options drawn from this game and a recommended one; what the owner already said is shown as understood, not asked again; a vague answer gets one follow-up with examples. Ask with the client's question tool when it exists. Write `GDD.md` as you go with `status: draft`.
+- No menu to choose the mode: start from their idea. `DIR init`, and for a delegation `DIR delegate --scope all|characters.fur --quote "their words"`.
+- A quoted "fai tu", a negation ("non fare tutto tu"), silence and a preselected option delegate nothing; the script refuses them.
+- They change their mind at any time: `DIR revoke [--scope controls]`. What was already settled stays.
+- A technical fix inside an approved design is not interviewed (`init --kind fix`); if it would change the design, show the trade-off and ask. A single asset, animation or look has its own short list of topics (`--kind asset|animation|look`).
 
-## The world
+## One turn
 
-1. **The place**: where the slice happens, in one sentence a painter could use. One landmark visible from almost everywhere.
-2. **Who the player is**: body, clothes, how they move, what they carry. Seen or not (first person)?
-3. **Who or what opposes them**: 1-2 types; what each one *wants*, how the player reads it before it acts.
-4. **How it starts, how it ends**: the first ten seconds, the win, the loss, what happens after.
-5. **The verbs** (max 4) from the prototype, with the word for how each one feels.
-6. **Light and weather**: hour, mood, what is hidden in the dark.
-7. **Sound**: what the place sounds like when nobody moves; music present, rare or none; voices.
-8. **Words**: how much text, who speaks, which tone. Languages at release.
-9. **For whom**: who would love it, how long a session lasts, where they play.
+1. **Ask with the host's question tool** (Claude Code `AskUserQuestion`; Codex `request_user_input` or its async form; check name, fields and limits in this session). No tool: the same dialogue in chat. Only one skill asks, also when master-modeller is active: it reads the same state.
+2. **2-3 linked questions**, one when the next depends on the answer. Never the whole questionnaire. No fixed total: a complex game can need dozens. Always leave room for their own words.
+3. Record it, then wait: `DIR ask --topics emotion,pacing --question "…"` gives `Q-007`. A question sent is not an answer, also with an async tool.
+4. Record the answer in their words: `DIR answer Q-007 --text "…" --source "chat 2026-12-30"` (`--topics` when it covers only a part). Then `GDD.md` and `DECISIONI.md`.
+5. **Say in one line what changed in the design**, and go deeper on the most important thing they just said. The next topic comes from the answer, not from the list.
 
-## The decisions of the owner
+**Listening.** Use their words. Keep apart what is untouchable, preferred, an example, a doubt. "It must feel heavy": heavy where? Offer things one can perceive: a long braking distance, the thud of the steps, tiredness on a climb. A contradiction is named kindly and settled; only its consequences are reopened (`DIR reopen --topics … --why …`).
 
-All in one message. Recommended first.
+**The market.** As soon as genre, audience and platform are clear, look up 3-5 close games, one recent and one of comparable size: official and store pages, gameplay, reviews, players' comments, each with source and date. Look for what people love, where they get stuck, what they expect, what nobody does. Keep observation, opinion and guess apart. No sales estimates, no rule from one review. If you cannot search, say so and call your suggestions guesses to be tried.
 
-| # | Question | Options | Record |
-|---|---|---|---|
-| D1 | How much do you want to be involved? | key moments · every visible step · almost nothing | `involvement: key\|all\|low`; `mode: autonomous` for key and low, `director` for all |
-| D2 | Engine | Nucleon · Unity · Web (opens in a browser). Unreal and Godot only if asked for, called experimental | `engine:` ([engines.md](engines.md)); say in one line what each means for this game; their answer is final |
-| D3 | Where do I save? | show the **exact tree** from `gds_paths.py content PROJECT --engine E`, then "like this, or tell me your folders" | see below |
-| D4 | Who makes the objects? | original kit · free kit · mixed · you give them to me | `kit:`, `assets:` ([original-kit.md](original-kit.md)) |
-| D5 | Which tool makes them? | automatic · NModeller · Blender | `modelBackend:` with `gds_paths.py backend PROJECT --set …` ([nmodeller.md](nmodeller.md)). Not asked for a free kit without important models |
-| D6 | Playable before beautiful? | yes · together | `gameplayFirst:` ([workflow-modes.md](workflow-modes.md)) |
-| D7 | Can I spend on outside services? | no · yes, up to an amount | `gen3d:`, `gen3dBudgetCredits:`; `none` without an explicit yes |
+**Proposals.** Report only findings that change a decision. Tie each to their priority, with gain, cost, risk and a quick way to try it. Include one original possibility. Say which you prefer and why. If they keep their idea, keep it; a rejected proposal comes back only with new evidence.
 
-**D3 in detail.** The game always lives in the project's own folders. There is no question about a `Game` folder and none is created; only an old project that already has `Game` or `_Game` may keep it (`"ask": true`). Folders named by the owner win:
+### How answers branch (an example, not a script)
+
+> "A platformer on the rooftops. I want to feel agile, but I fear falls will be frustrating."
+
+- Ask: "Which feeling do you want to reward most: the exact jump, an unbroken run, or finding hidden ways?" and "After a mistake, what is fair to lose?"
+- *"Keep the rhythm, lose only time"* → compare an automatic ledge grab with a lower path to climb back from: the second leaves control to the player and costs more level work. "Should the lower path bring you back at once, or hide a risky shortcut?"
+- *"Hard jumps"* → precision, reading distances, fast restart. "Retry the single jump at once, or master a short sequence before the checkpoint?"
+- Then camera, the anticipation poses, the first stretch. The two answers must lead to different plans and different tests.
+
+## What the brief must cover
+
+`DIR status` lists what is missing. Topics: audience, emotion, identity, difference, first-seconds, loop, goals, obstacles, failure, difficulty, progression, pacing, exploration, story, places, characters, animation, camera, controls, interface, accessibility, look, sound; then platform, performance, duration, resources, prototype (what is made first), acceptance (how it is judged). Parts have names of their own (`characters.fur`).
+
+- Order follows the talk; one answer can settle several topics. Multiplayer, monetisation and the like only when pertinent.
+- Not in this game: `DIR exclude --topics story --source "…"`. Never skipped in silence.
+- Only a prototype can tell: `DIR trial --topics controls --experiment "…" --criterion "…"`. Work that depends on it waits for the result.
+- [creative.md](creative.md) gives the opening questions and the three ideas; [prototype.md](prototype.md) the two short prototypes. In the areas they kept, they choose which ideas are tried and which prototype goes on.
+
+## The practical choices
+
+Asked when they come up, never as a block; what they already said is shown as understood.
+
+| Choice | Options (recommended first) | Record |
+|---|---|---|
+| Engine | Nucleon · Unity · Web. Unreal and Godot only if asked for, called experimental | `engine:` ([engines.md](engines.md)); their answer is final |
+| Where I save | the **exact tree** of `gds_paths.py content PROJECT --engine E`, then "like this, or tell me your folders" | below |
+| Objects | original kit · free kit · mixed · you give them to me | `kit:`, `assets:` ([original-kit.md](original-kit.md)) |
+| Playable before beautiful | yes · together | `gameplayFirst:` ([workflow-modes.md](workflow-modes.md)) |
+| Outside services | no · yes, up to an amount | `gen3d:`, `gen3dBudgetCredits:`; `none` without an explicit yes |
+
+Not asked: the modelling tool. It is **NucleonModeller** ([nmodeller.md](nmodeller.md)); something it cannot do is said, written in the register of gaps and solved in the engine or cut with their agreement, never moved to another program in silence.
+
+**Folders.** The game lives in the project's own folders; no `Game` folder is proposed or created (an old project that has `Game` or `_Game` keeps it). Folders the designer names win:
 
 ```sh
 python SKILL/scripts/gds_paths.py content PROJECT --set project --engine nucleon --folder levels=Content/Maps --folder meshes=Content/Art
@@ -48,33 +71,37 @@ If a folder is refused (the engine would not load it), say why in one sentence a
 
 ## The technical sheet: "I would do it this way"
 
-Do not ask these one by one. Fill them all in for **this** game, show one table with a reason of few words, and ask only: *"All right, or do you want to change something?"*
+Technique is ours: fill it in for **this** game, show one table with a short reason each, and ask only whether something should change.
 
 | Field | How to choose |
 |---|---|
-| `genre`, `camera`, `verbs` | from the prototype and [genres.md](genres.md) |
+| `genre`, `camera`, `verbs` | from the interview, the prototype and [genres.md](genres.md) |
 | `style` | row of [styles.md](styles.md) nearest to the look wanted; it is a technique, the identity comes later |
 | `world`, `worldSize` | from the place; the smallest size that holds the ten seconds |
-| `platform`, `targetFps` | PC at 60 unless the owner said otherwise |
-| `win`, `fail`, `enemies`, `progression`, `save` | from the world block |
+| `platform`, `targetFps` | PC at 60 unless they said otherwise |
+| `win`, `fail`, `enemies`, `progression`, `save` | from their answers |
 | `modelling` | `classic`; `structured` for objects whose numbers the game reads: moving parts, seats, doors, vehicles ([workflow-modes.md](workflow-modes.md)) |
-| `variantPick` | `owner` with involvement `all`, else `reviewer` |
+| `variantPick` | `owner` where the look is theirs, `reviewer` where it is delegated |
 | `ui` | screens the loop needs, no others |
 | `a11y`, `onboarding`, `notifications`, `sharedNumbers` | all the recommended values of [quality-baseline.md](quality-baseline.md) |
-| `languages` | the owner's and English, texts in a table from the first day |
+| `languages` | theirs and English, texts in a table from the first day |
 | `playtestKit`, `storeCapture`, `sold` | yes if it will be sold or tested by strangers |
 | `parallel`, `polishPasses` | `config.json`, 8 |
 | `assetStore`, `fab`, `toon`, `outline`, `hdri` | no, unless the direction needs it |
 
 Hardware is never asked: `hwdetect.py` finds it.
 
-## Lock
+## Closing
 
-1. One page to confirm: the game in one page ([creative.md](creative.md) §3), the decisions, the technical sheet. What you decided alone is marked `(provisional)`.
-2. Corrections → show only what changed. Approval → `status: locked`; every choice becomes a line in `DECISIONI.md`.
-3. Right after: the visual direction ([visual-identity.md](visual-identity.md) §1), while the project is being created.
-4. With `game-launch-strategist` installed, offer once the review of the idea with market data ([launch-link.md](launch-link.md) §10).
+The brief is complete when you can tell one concrete session from the first second to the end, say what is made first and how it will be judged, with no contradiction and no essential choice hanging.
 
-No engine, model or interface work before the lock; the prototypes are the only exception.
+1. `DIR brief propose` (refused while something is missing). Show one readable page: the game in one page ([creative.md](creative.md) §3), what is confirmed, delegated with its reason, excluded, to be tried; then the technical sheet.
+2. Ask with the tool: **approve, correct a point, or go deeper?** A correction goes back only to the topics it touches (`DIR brief change`).
+3. Their yes: `DIR brief approve --quote "their words" --source "chat …"`, `GDD.md` `status: locked`, one line per choice in `DECISIONI.md`. With a full delegation `DIR brief approve` is enough. **Never invent an answer, an approval or a play session.** Answers made up for a test carry `--simulated` and stay marked.
+4. Then the visual direction ([visual-identity.md](visual-identity.md) §1) while the project is being created. With `game-launch-strategist` installed, offer once its review of the idea ([launch-link.md](launch-link.md) §10).
 
-`GDD.md` contains: `mode`, `involvement`, `gameplayFirst`, `modelling`, `variantPick`, `kit`, `modelBackend`, `genre`, `style`, `engine`, `world`, `worldSize`, `camera`, `lookdev`, `palette`, `verbs`, `win`, `fail`, `enemies`, `ui`, `parallel`, `assets`, `gen3d`, `gen3dBudgetCredits`, `gen3dMaxAssets`, `assetStore`, `fab`, `platform`, `targetFps`, `toon`, `outline`, `hdri`, `a11y`, `notifications`, `sharedNumbers`, `onboarding`, `languages`, `playtestKit`, `storeCapture`, `sold`, `polishPasses`. `palette` and `lookdev` are filled in by the visual direction. An older `GDD.md` without the new fields stays valid: missing means the recommended value, and `involvement` follows `mode`.
+During the interview you may research, check the tools and prepare comparisons that help a choice (rows with `pre:brief`). Rows that build something their answer shapes carry `needs:TOPIC`. **During production** ask again at three moments, in the areas they kept: silhouette and movement study of an important protagonist before refinement; what to keep or fix at the first playable stretch; any correction that would change the design.
+
+**Resume:** `DIR status`, then start from the open question. Nothing already answered is asked again. A new project is guided again.
+
+`GDD.md` contains: `mode`, `involvement`, `gameplayFirst`, `modelling`, `variantPick`, `kit`, `modelBackend`, `genre`, `style`, `engine`, `world`, `worldSize`, `camera`, `lookdev`, `palette`, `verbs`, `win`, `fail`, `enemies`, `ui`, `parallel`, `assets`, `gen3d`, `gen3dBudgetCredits`, `gen3dMaxAssets`, `assetStore`, `fab`, `platform`, `targetFps`, `toon`, `outline`, `hdri`, `a11y`, `notifications`, `sharedNumbers`, `onboarding`, `languages`, `playtestKit`, `storeCapture`, `sold`, `polishPasses`. `mode` follows the direction: `director` when guided or partial, `autonomous` with a full delegation. `palette` and `lookdev` are filled in by the visual direction. An older `GDD.md` without the new fields stays valid: missing means the recommended value.

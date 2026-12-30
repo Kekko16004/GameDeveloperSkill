@@ -16,9 +16,9 @@ Tu sei il **parent**: parli col proprietario, decidi l'ordine, lanci gli special
 
 | Tappa | Cosa succede | Finisce quando | Guida |
 |---|---|---|---|
-| 1 · **Idea** | intervista creativa, tre idee che cambiano la regola del gioco | il proprietario ne sceglie due | [creative.md](references/creative.md) |
+| 1 · **Idea** | intervista guidata in più turni, tre idee che cambiano la regola del gioco | il proprietario ne sceglie due | [gdd-interview.md](references/gdd-interview.md), [creative.md](references/creative.md) |
 | 2 · **Prototipo** | due prove grezze di 60-120 secondi | ha giocato e ha scelto | [prototype.md](references/prototype.md) |
-| 3 · **Primo pezzo** | intervista tecnica breve, identità visiva, poi un tratto di gioco con qualità finale | prove superate **e** il proprietario lo ha giocato | [gdd-interview.md](references/gdd-interview.md) → [visual-identity.md](references/visual-identity.md) → [pipeline.md](references/pipeline.md) → [polish-loop.md](references/polish-loop.md) |
+| 3 · **Primo pezzo** | intervista fino al brief completo e approvato, identità visiva, poi un tratto di gioco con qualità finale | prove superate **e** il proprietario lo ha giocato | [gdd-interview.md](references/gdd-interview.md) → [visual-identity.md](references/visual-identity.md) → [pipeline.md](references/pipeline.md) → [polish-loop.md](references/polish-loop.md) |
 | 4 · **Gioco completo** | dimensione, curva, luoghi a gruppi, finale | si gioca dall'inizio alla fine | [full-game.md](references/full-game.md) |
 | 5 · **Pubblicazione** | versione pulita, materiale per il negozio | tutto pronto; pubblica il proprietario | [full-game.md](references/full-game.md) §5 |
 
@@ -33,12 +33,12 @@ Un progetto già cominciato entra dalla tappa in cui si trova e tiene le sue sce
 
 ## Le scelte del proprietario
 
-Si chiedono a ogni gioco, con la consigliata per prima, e si scrivono subito in `GDD.md` e `DECISIONI.md` (data e fonte). Non si riaprono in silenzio.
+**L'utente è il game designer.** Ogni progetto nuovo parte guidato: intervista a più turni con lo strumento di domande, 2-3 domande collegate per volta, finché il brief è completo e approvato. Solo un «fai tu» esplicito passa una scelta a te, e solo per ciò che nomina. Le risposte vanno subito in `direction.py`, `GDD.md` e `DECISIONI.md` (data e fonte). Non si riaprono in silenzio.
 
-- **Quanto vuole essere coinvolto:** solo i momenti chiave (consigliato: idea, prototipo, identità, interfaccia, prova del primo pezzo, dimensione) · ogni passo visibile · quasi niente.
+- **Chi decide:** `python SKILL/scripts/direction.py --project PROJECT status`: guidata, delega parziale o completa, domande aperte, cosa manca al brief. Finché una scelta è aperta, `tasks.py` non fa partire i lavori che ne dipendono: [gdd-interview.md](references/gdd-interview.md).
 - **Motore:** Nucleon, Unity o Web. Unreal e Godot solo se li chiede, dicendo che sono sperimentali: [engines.md](references/engines.md).
 - **Cartelle:** vedi sotto.
-- **Oggetti:** kit originale (consigliato), gratuito o misto: [original-kit.md](references/original-kit.md).
+- **Oggetti:** kit originale (consigliato), gratuito o misto: [original-kit.md](references/original-kit.md). Si modellano con NucleonModeller: [nmodeller.md](references/nmodeller.md).
 - **Giocabile prima che bello** (consigliato: sì): [workflow-modes.md](references/workflow-modes.md).
 
 Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "x.png|y.png"`, e intanto si lavora su ciò che non dipende dalla risposta. Le domande visive hanno **sempre** le immagini.

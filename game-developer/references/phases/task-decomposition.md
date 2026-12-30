@@ -4,6 +4,7 @@ Tu fai SOLO la scomposizione dei task e l'inizializzazione della memoria central
 Leggi `SKILL/references/task-decomposition.md`, `art-pipeline.md`, `level-builder.md`, `context-management.md`, e i template `SKILL/templates/GAME_TASKS.md` e `GAME_CONTEXT.md`.
 Genera:
 1. `.gds/GAME_TASKS.md`: righe numerate (TASK-001..), un task = un deliverable (60-80 totali). Per l'art: **un task per edificio Blender** (`BG-inn`: stile, volumi, porte, balconi → `.gds/art/specs/inn.json`), **un task per blueprint kit/ProBuilder** (`BP-house_a`: volumi, aperture, partizioni, attach, prop, scatter), **un task per il villaggio** (`VL-hamlet`: strade, piazza, pesi edifici) se il GDD e esterno, e **un task per hero asset**. Con `kit: original|mixed`: `kit-build` in catena (piano → coppia d'oro → gruppi di 3-4 pezzi in parallelo → foto di famiglia), poi i blueprint; `kit-fetch` solo con `free|mixed`. In fondo una riga per passaggio di `polish`, in catena. VIETATO "modelli 3D"/"props" generici, VIETATO un task per muro.
+   Ogni task che realizza una scelta del designer porta in Note `needs:TEMA` (temi di `direction.py`: controls, camera, characters, look…); la ricerca e i prototipi scelti portano `pre:brief`.
 2. `.gds/GAME_CONTEXT.md`: visione, game loop, win/fail, controlli, mapping script, lookdev preset, kit del gioco e `IDENTITY.md`.
 3. `.gds/ASSET-LEDGER.md`: una riga per blueprint e per hero asset, `source:` dal catalogo `cc0-sources.md` o tier gen3d del GDD.
 4. `.gds/art/reference/BOARD.md` + 4-8 immagini di riferimento ([art-direction.md](../art-direction.md)).

@@ -15,6 +15,7 @@
 - **Note:** `fg:wNN key:<chiave>[,<chiave>] gate:NN` per i task nati da un'ondata del focus group (piano `.gds/gates/plan-wNN.md`, launch-link.md §5); alla chiusura del gate il parent lancia `gate_link.py apply-status --write` e `todo --run`.
 - **Ed:** `sì` se il task usa l'editor (prende il lock), `no` se lavora solo su file (JSON, script, test, mock, Blender): i `no` partono sempre in parallelo.
 - **Note `agent:` / `lvl:`:** `agent:gd-level-designer` = lo specialista che lo fa (references/specialists.md); `lvl:<levels>/<Area>.nclevel` = il livello o sottolivello che il task modifica (Nucleon: un editor per livello, mai due task con lo stesso `lvl:` insieme). `tasks.py ready --json` li restituisce come `agent` e `level`.
+- **Note `needs:` / `pre:brief`:** `needs:controls,characters.fur` = le scelte del designer da cui il task dipende: finché una è aperta non parte (`tasks.py held` dice quali e perché). `pre:brief` = ricerca, verifica strumenti, confronti e prototipi scelti dal designer, ammessi prima dell'approvazione del brief. `owner:ask needs:TEMA` = la domanda stessa: si chiude solo con la risposta.
 - **Inizio:** `HH:MM` quando passa a `[/]`. **Durata:** minuti quando chiude (`[x]` o `[!]`), retry inclusi.
 - **Chi scrive lo stato:** solo `scripts/tasks.py` (`start` / `done` / `block` / `reopen`), che aggiorna anche "Stato Globale". Mai a mano, mai dai worker: uno Stato cambiato in altro modo resta segnalato (`tasks.py verify`, pannello, hook) finché non si ripristina o si conferma con `tasks.py adopt`.
 

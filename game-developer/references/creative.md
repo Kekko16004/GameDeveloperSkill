@@ -4,9 +4,9 @@ Run by the parent, with the owner, before any technical question. Speak the owne
 
 A finished game that looks like a hundred others is a failure of this phase, not of the art. The later phases can only protect what is decided here.
 
-## 1. Listen first (one turn)
+## 1. Listen first
 
-Take the owner's pitch as it is and give back three lines: what you understood, what already sounds like *theirs*, what is still generic. Then ask these, in one message, each with 2-4 concrete options drawn from **their** pitch and a recommended one:
+Take the owner's pitch as it is and give back three lines: what you understood, what already sounds like *theirs*, what is still generic. Then open the interview ([gdd-interview.md](gdd-interview.md) "One turn"): two or three of these at a time, the next ones chosen from the answer, each with 2-4 concrete options drawn from **their** pitch and room for their own words:
 
 1. **The moment.** "Describe ten seconds you would send to a friend as a video. What happens?" This is the most important answer in the whole project.
 2. **The feeling.** One word for the player during play (hunted, clever, unstoppable, tender, greedy), and one for after quitting.
@@ -15,7 +15,7 @@ Take the owner's pitch as it is and give back three lines: what you understood, 
 5. **Never.** What must not be in this game, even if it is normal for the genre.
 6. **Whose story.** Something from their own life, city, job or language that could enter the game. Real detail is the cheapest originality there is.
 
-Follow up on every vague answer once, with examples. "Decide yourself" is a valid answer: decide, write it as `(provisional)`, and say so.
+Follow up on every vague answer with examples they can perceive. "Decide yourself" delegates **that** choice only: `direction.py delegate --scope TOPIC --quote "…"`, then decide and write why.
 
 ## 2. Three strong ideas (one turn)
 

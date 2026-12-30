@@ -12,7 +12,7 @@ Recommended (free, unlimited, already wired):
 | Deterministic layer | `<content>/Editor/GDS/*` ([gds-editor.md](gds-editor.md)) | Buildings from JSON, lint, lookdev, characters, VFX — no LLM eyeballing |
 | Buildings / rooms | blueprint JSON → `GDS.LevelBuilder` (kit) / `GDS.PB` (ProBuilder shells) | One call per building; pivot-agnostic; door/window gaps without CSG |
 | Modular look | the game's own kit ([original-kit.md](original-kit.md)); with `kit: free` **one** family: Kenney zips **or** KayKit GitHub **or** Quaternius MegaKit Standard **or** Synty POLYGON Starter (Asset Store, `assetStore`) | Same palette, snap |
-| Missing hero prop | `blender -b -P Tools/<asset>_build.py` with `scripts/blender/hero_kit.py` ([hero-procedural.md](hero-procedural.md)); organic only: Blender MCP Poly Pizza → Poly Haven → Sketchfab CC0 → gen3d tier (`gen3d`, D7) | Deterministic script, previews read against the reference, engine screenshot |
+| Missing hero prop | `blender -b -P Tools/<asset>_build.py` with `scripts/blender/hero_kit.py` ([hero-procedural.md](hero-procedural.md)); organic only: Blender MCP Poly Pizza → Poly Haven → Sketchfab CC0 → gen3d tier (`gen3d`) | Deterministic script, previews read against the reference, engine screenshot |
 | Look | `GDS.LookDev.Apply(<`lookdev` preset>)` + palette; optional toon (Delt06) / outline (CristianQiu) | Sun, fog, skybox/HDRI, ACES, bloom, AO, vignette in one call |
 | Characters | KayKit / Kenney Animated / Quaternius UBC + UAL → `GDS.Characters` | Humanoid, Animator, CharacterController from code |
 | Enemies / AI | skill `initialize-ai-navigation` + `NavMeshAgent` | Already installed |
@@ -26,7 +26,7 @@ Recommended (free, unlimited, already wired):
 
 With `nmodeller` or `auto` the same "never" list holds in spirit: no hand modelling, only scripts and sessions the worker can rebuild from zero.
 
-Optional, chosen once in `gen3d`, D7 (never mid-pipeline):
+Optional, chosen once in `gen3d` (never mid-pipeline):
 
 | Tier | Needs | Use |
 |---|---|---|

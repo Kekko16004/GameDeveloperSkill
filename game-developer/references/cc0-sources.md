@@ -2,7 +2,7 @@
 
 Only sources that are **$0, unlimited copies, commercial OK**. No daily caps. No personal-use-only licenses.
 
-**Not default (opt-in via GDD `gen3d`, D7 only):** Meshy, Tripo, Rodin/Hyper3D, local Hunyuan/TRELLIS (see [gen3d.md](gen3d.md)). **Banned:** Sloyd Guest, Quaternius Pro/Source paid zips, Unity Asset Store paid packs.
+**Not default (opt-in via GDD `gen3d` only):** Meshy, Tripo, Rodin/Hyper3D, local Hunyuan/TRELLIS (see [gen3d.md](gen3d.md)). **Banned:** Sloyd Guest, Quaternius Pro/Source paid zips, Unity Asset Store paid packs.
 
 Kenney **All-in-1** is $19.95 (itch). Use it **only** if already on disk (`config.paths.kenneyAllInOne`). Do not buy it in the pipeline. Per-pack zips on kenney.nl stay $0.
 

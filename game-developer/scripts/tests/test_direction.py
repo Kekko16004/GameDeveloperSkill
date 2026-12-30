@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Tests of direction.py (guided interview, delegations, brief) and of the planner that obeys it:  python scripts/tests/test_direction.py
+Every answer in here is test data: no designer said any of it."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import direction as dr  # noqa: E402
+import tasks  # noqa: E402
+
+ROWS = """# GAME_TASKS
+
+## Stato Globale
+- **Totale:** 0 · **Fatti:** 0 (0%) · **In corso:** 0 · **Bloccati:** 0
+- **Tempo totale:** 0 min
+
+| ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Ed | Stato | Inizio | Durata | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| TASK-001 | RESEARCH | Giochi affini | `x` | | | no | [ ] | | | pre:brief |
+| TASK-002 | OWNER | Scelta del salto | `x` | | | no | [ ] | | | owner:ask needs:controls |
+| TASK-003 | SYS | Salto | `x` | | 002 | no | [ ] | | | needs:controls |
+| TASK-004 | HERO | Pelo della protagonista | `x` | | | no | [ ] | | | needs:characters.fur |
+| TASK-005 | KIT | Tetti | `x` | | | no | [ ] | | | |
+"""
+
+
+def run(project, script, *args):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "..", script), "--project", project, *args], capture_output=True, text=True,
+                       encoding="utf-8")
+    return r.returncode, r.stdout, r.stderr
+
+
+class Project(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.root, ".gds"))
+        with open(os.path.join(self.root, ".gds", "GAME_TASKS.md"), "w", encoding="utf-8") as f:
+            f.write(ROWS)
+
+    def direct(self, *args, code=0):
+        got, out, err = run(self.root, "direction.py", *args)
+        self.assertEqual(got, code, out + err)
+        return json.loads(out) if out.startswith("{") else out
+
+    def ready(self):
+        return [t["id"] for t in json.loads(run(self.root, "tasks.py", "ready", "--json")[1])]
+
+    def settle_all(self, skip=()):
+        """A complete interview with simulated answers."""
+        for t in dr.missing(dr.load(self.root)):
+            if t not in skip:
+                q = self.direct("ask", "--topics", t, "--question", f"{t}?")["id"]
+                self.direct("answer", q, "--text", f"prova {t}", "--source", "test", "--simulated")
+
+    def approve(self):
+        self.direct("brief", "propose")
+        return self.direct("brief", "approve", "--quote", "va bene così", "--source", "test", "--simulated")
+
+
+class Words(unittest.TestCase):
+    def test_what_is_and_is_not_a_delegation(self):
+        for text, want in {
+            "Fai tu.": "yes", "Fai tu per il pelo. Sul salto voglio decidere io.": "yes", "fai tu per tutto il gioco": "yes",
+            "Scegli tu il resto": "yes", "Fai tu, ma non toccare il salto": "yes", "You decide the fur": "yes",
+            "Non fare tutto tu": "negated", "non voglio che decida tu": "negated", "Don't decide for me": "negated",
+            "Se scrivo «fai tu» cosa succede?": "quoted", 'esempio: "fai tu per tutto"': "quoted",
+            "Voglio una piccola esploratrice dal pelo soffice": "absent", "": "absent"}.items():
+            self.assertEqual(dr.reads_as_delegation(text), want, text)
+
+
+class Interview(Project):
+    def test_a_new_project_is_guided_and_holds_production(self):
+        self.assertEqual(self.direct("init")["mode"], "guided")
+        self.assertEqual(self.ready(), ["TASK-001", "TASK-002"])          # research and the question itself, nothing else
+        code, _, err = run(self.root, "tasks.py", "start", "005")
+        self.assertEqual(code, 2)
+        self.assertIn("brief non ancora approvato", err)
+        with open(os.path.join(self.root, ".gds", "GAME_TASKS.md"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), ROWS)                               # refused = nothing written
+
+    def test_asking_is_not_an_answer(self):
+        self.direct("init")
+        self.direct("ask", "--topics", "controls", "--question", "Precisione o fluidità?")
+        self.assertIn("controls", self.direct("status", "--json")["missing"])
+        self.assertEqual(run(self.root, "tasks.py", "done", "002")[0], 2)
+
+    def test_first_turn_cannot_close_the_brief(self):
+        self.direct("init")
+        q = self.direct("ask", "--topics", "emotion", "--question", "Cosa vuoi premiare?")["id"]
+        self.direct("answer", q, "--text", "ritmo", "--source", "test", "--simulated")
+        out = self.direct("brief", "propose", code=2)
+        self.assertIn("mancano", out["reason"])
+
+    def test_whole_path_to_production(self):
+        self.direct("init")
+        self.settle_all()
+        self.direct("brief", "propose")
+        self.direct("brief", "approve", code=2)                             # silence is not an approval
+        got = self.approve()
+        self.assertEqual((got["status"], got["by"], got["simulated"]), ("approved", "designer", True))
+        self.assertEqual(self.ready(), ["TASK-001", "TASK-002", "TASK-004", "TASK-005"])
+        self.assertEqual(run(self.root, "tasks.py", "done", "002")[0], 0)
+        self.assertIn("TASK-003", self.ready())
+
+    def test_a_changed_answer_reopens_only_what_depends_on_it(self):
+        self.direct("init")
+        self.settle_all()
+        self.approve()
+        run(self.root, "tasks.py", "done", "002")
+        self.direct("reopen", "--topics", "controls", "--why", "vuole la presa automatica")
+        self.assertNotIn("TASK-003", self.ready())
+        self.assertIn("TASK-005", self.ready())                             # the rest goes on
+        self.assertEqual(run(self.root, "tasks.py", "start", "003")[0], 2)
+        q = self.direct("ask", "--topics", "controls", "--question", "Presa automatica o salto preciso?")["id"]
+        self.direct("answer", q, "--text", "presa automatica", "--source", "test", "--simulated")
+        self.assertIn("TASK-003", self.ready())
+        state = dr.load(self.root)
+        self.assertEqual(state["brief"]["changed"], ["controls"])
+        self.assertEqual(state["topics"]["controls"]["history"][0]["text"], "prova controls")
+
+    def test_a_trial_needs_its_answer_before_dependent_work(self):
+        self.direct("init")
+        self.settle_all(skip=("controls",))
+        self.direct("trial", "--topics", "controls", "--experiment", "due salti, 60 s", "--criterion", "meno di 3 cadute a tratto")
+        self.approve()
+        run(self.root, "tasks.py", "start", "002")
+        self.assertEqual(run(self.root, "tasks.py", "done", "002")[0], 2)
+        self.assertNotIn("TASK-003", self.ready())
+
+    def test_partial_answer_leaves_the_rest_open(self):
+        self.direct("init")
+        q = self.direct("ask", "--topics", "failure,pacing", "--question", "Dopo un errore cosa si perde, e quanto si aspetta?")["id"]
+        out = self.direct("answer", q, "--text", "solo tempo", "--source", "test", "--topics", "failure", "--simulated")
+        self.assertEqual((out["settled"], out["stillOpen"]), (["failure"], ["pacing"]))
+
+
+class Delegation(Project):
+    def test_partial_delegation_covers_only_its_scope(self):
+        self.direct("init")
+        out = self.direct("delegate", "--scope", "characters.fur", "--quote", "Fai tu per il pelo")
+        self.assertEqual(out["mode"], "partial")
+        self.direct("decide", "--topics", "characters.fur", "--text", "sottopelo chiaro", "--why", "stacca in controluce")
+        self.assertIn("non delegata", self.direct("decide", "--topics", "controls", "--text", "x", "--why", "y", code=2)["reason"])
+        self.assertIn("characters", self.direct("status", "--json")["missing"])     # the fur is not the whole character
+        linked = self.direct("decide", "--topics", "characters.fur", "--text", "pelo lungo", "--why", "volume", "--touches", "animation", code=2)
+        self.assertIn("animation", linked["reason"])
+
+    def test_no_delegation_from_a_negation_a_quote_or_silence(self):
+        self.direct("init")
+        for words in ("Non fare tutto tu", "Se scrivo «fai tu» cosa succede?", "Voglio un gioco sui tetti", ""):
+            self.direct("delegate", "--scope", "all", "--quote", words, code=2)
+        self.assertEqual(self.direct("status", "--json")["mode"], "guided")
+
+    def test_full_delegation_still_writes_the_whole_brief(self):
+        self.direct("init")
+        self.assertEqual(self.direct("delegate", "--scope", "all", "--quote", "Fai tu.")["mode"], "full")
+        self.assertEqual(self.ready(), ["TASK-001", "TASK-002"])
+        self.direct("brief", "propose", code=2)
+        self.direct("ask", "--topics", "look", "--question", "Che luce?", code=2)       # no routine questions
+        for t in dr.TOPICS["game"]:
+            self.direct("decide", "--topics", t, "--text", "scelta", "--why", "motivo")
+        self.direct("brief", "propose")
+        self.assertEqual(self.direct("brief", "approve")["by"], "delegation")
+        self.assertIn("TASK-005", self.ready())
+
+    def test_the_designer_takes_one_part_back(self):
+        self.direct("init")
+        self.direct("delegate", "--scope", "all", "--quote", "Fai tu")
+        self.assertEqual(self.direct("revoke", "--scope", "controls")["mode"], "partial")
+        self.direct("decide", "--topics", "controls", "--text", "x", "--why", "y", code=2)
+        self.direct("decide", "--topics", "look", "--text", "x", "--why", "y")
+
+    def test_another_project_is_guided_again(self):
+        self.direct("init")
+        self.direct("delegate", "--scope", "all", "--quote", "Fai tu")
+        other = tempfile.mkdtemp()
+        run(other, "direction.py", "init")
+        self.assertEqual(dr.mode(dr.load(other)), "guided")
+
+
+class Compatibility(Project):
+    def test_old_project_keeps_working_and_a_draft_does_not(self):
+        self.assertIn("TASK-005", self.ready())                             # no direction.json, no GDD: as before
+        with open(os.path.join(self.root, "GDD.md"), "w", encoding="utf-8") as f:
+            f.write("# G\n\n- status: draft\n")
+        self.assertEqual(self.ready(), ["TASK-001", "TASK-002"])
+        with open(os.path.join(self.root, "GDD.md"), "w", encoding="utf-8") as f:
+            f.write("# G\n\n- status: locked\n")
+        self.assertIn("TASK-005", self.ready())
+
+    def test_a_damaged_file_never_means_go(self):
+        with open(os.path.join(self.root, ".gds", "direction.json"), "w") as f:
+            f.write("{")
+        self.assertEqual([t for t in self.ready() if t != "TASK-002"], [])
+        self.assertEqual(run(self.root, "tasks.py", "start", "005")[0], 2)
+
+    def test_a_technical_fix_is_not_interviewed(self):
+        self.direct("init", "--kind", "fix")
+        self.assertIn("TASK-005", self.ready())
+
+    def test_guard_works_when_the_registry_is_in_gds(self):
+        """Regression GD-01: the stamp went to .gds/.gds/ and a hand edit was never seen."""
+        self.assertEqual(run(self.root, "tasks.py", "start", "001")[0], 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".gds", "tasks-stamp.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".gds", ".gds")))
+        p = os.path.join(self.root, ".gds", "GAME_TASKS.md")
+        with open(p, encoding="utf-8") as f:
+            text = f.read()
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text.replace("| no | [ ] | | | owner:ask", "| no | [x] | | | owner:ask"))
+        self.assertEqual(run(self.root, "tasks.py", "verify")[0], 2)
+
+    def test_misplaced_guard_files_are_brought_back(self):
+        lost = os.path.join(self.root, ".gds", ".gds")
+        os.makedirs(lost)
+        reg = tasks.Registry(os.path.join(self.root, ".gds", "GAME_TASKS.md"))
+        rows = dict(tasks.statuses(reg), **{"TASK-005": "[/]"})
+        with open(os.path.join(lost, "tasks-stamp.json"), "w", encoding="utf-8") as f:
+            json.dump({"sha": "", "rows": rows}, f)
+        self.assertEqual(run(self.root, "tasks.py", "verify")[0], 2)
+        self.assertFalse(os.path.exists(lost))
+
+
+if __name__ == "__main__":
+    unittest.main()

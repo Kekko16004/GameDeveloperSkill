@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-30: il designer è l'utente (intervista guidata e scelte che bloccano davvero)
+
+| Cosa | Dove |
+|---|---|
+| **Intervista guidata, predefinita in ogni progetto nuovo.** Più turni di 2-3 domande collegate con lo strumento di domande del client, ricerca sui giochi affini, proposte con costo e rischio, fino a un brief completo che l'utente approva. Prima le domande arrivavano in blocco e la skill poteva produrre senza un sì | `references/gdd-interview.md` riscritta, `creative.md`, `SKILL.md`, `command/game.md`, `command/resumegame.md` |
+| **Delega solo esplicita**: parziale («fai tu per il pelo») o completa. Negazioni, citazioni e silenzio vengono respinti | `scripts/direction.py`, `.gds/direction.json` |
+| **Il pianificatore aspetta il designer**: con una scelta aperta o il brief non approvato, `tasks.py ready` non offre i task che ne dipendono e `start` / `done` li rifiutano, con ogni client, con i worker, in serie e alla ripresa. `tasks.py held` dice cosa si aspetta. Un task dichiara le sue scelte con `needs:TEMA` in Note | `scripts/tasks.py`, `templates/GAME_TASKS.md` |
+| **Corretto (GD-01):** con il registro in `.gds/` la guardia scriveva impronta e diario in `.gds/.gds/`, dove nessuno li leggeva: uno Stato cambiato a mano risultava regolare e il riassunto di sessione restava vuoto. I file finiti fuori posto vengono riportati al primo comando | `scripts/tasks.py`, `tests/test_direction.py` |
+
+**Compatibilità:** un progetto senza `.gds/direction.json` continua come prima, tranne quando il suo `GDD.md` dice ancora `status: draft`. **Tornare indietro:** togliere `.gds/direction.json` dal progetto riporta il comportamento precedente.
+
 ## 2026-12-22: versione 5, dall'idea al gioco completo
 
 | Cosa | Dove |

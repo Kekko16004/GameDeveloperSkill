@@ -2,7 +2,8 @@
 """tasks.py: the only way the parent changes GAME_TASKS.md, so the registry, the panel and the client's todo list never lag.
 
   python tasks.py --project DIR list   [--json]             every row with its state
-  python tasks.py --project DIR ready  [--json]             open rows whose dependencies are all done
+  python tasks.py --project DIR ready  [--json]             open rows whose dependencies are all done and whose decisions are taken
+  python tasks.py --project DIR held   [--json]             rows that would be ready but wait for the designer, and for what
   python tasks.py --project DIR start  ID [ID ...]          -> [/] + Inizio HH:MM (when a worker is launched)
   python tasks.py --project DIR done   ID [ID ...] [--min N] -> [x] + Durata in minutes (when its gate is verified)
   python tasks.py --project DIR block  ID --reason TEXT     -> [!] + reason in Note (after 2 retries)
@@ -24,6 +25,11 @@ Guard (any AI host): every write also records .gds/tasks-stamp.json (Stato of ev
 .gds/tasks-journal.jsonl ({ts, id, from, to, by, cmd}). A Stato that differs from the stamp was edited by hand (or by a worker):
 `verify` lists it, every other command warns about it, the panel shows it, the git pre-commit hook and the Claude Code hook
 (scripts/tasks_guard.py) stop on it. A hand edit stays flagged until `adopt` or a tasks.py command on that row.
+
+Decisions (direction.py, .gds/direction.json): until the brief is approved only rows with `pre:brief` in Note go out (research, tool
+checks, comparisons, the prototypes the designer chose). `needs:camera,characters.fur` in Note names the decisions a row depends on:
+while one is open the row is held for every host, worker, serial run and resume. `start` and `done` refuse it (exit 2, nothing written).
+A row the designer answers (`owner:ask`) can start, and closes only when its `needs:` are answered.
 """
 from __future__ import annotations
 
@@ -38,6 +44,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import direction as dr  # noqa: E402  (who decides what, and whether production may start)
 import gds_paths as gp  # noqa: E402  (.gds/ working folder, old root files still read)
 import time
 
@@ -183,9 +190,35 @@ class Registry:
                         "minutes": minutes(self.get(tid, "dur")), "deps": self.deps(tid), "evidence": self.get(tid, "evidence")})
         return out
 
-    def ready(self) -> list[str]:
+    @property
+    def project(self) -> str:
+        """The game's folder: the registry sits in PROJECT/.gds/ (old projects: in PROJECT)."""
+        d = os.path.dirname(os.path.abspath(self.path))
+        return os.path.dirname(d) if os.path.basename(d) == gp.WORK else d
+
+    def unblocked(self) -> list[str]:
+        """Open rows whose dependencies are done, whatever the designer still has to say."""
         return [t for t in self.rows if self.state(t) == "open"
                 and all(self.state(d) == "done" for d in self.deps(t))]
+
+    def hold(self, tid: str, closing: bool = False) -> str:
+        """Why this row waits for a decision of the designer; "" when it does not. A damaged direction file holds everything."""
+        note = self.get(tid, "note")
+        needs = [t for m in re.findall(r"\bneeds:([\w.,-]+)", note) for t in dr.split(m)]
+        asks = bool(re.search(r"\bowner:ask\b", note))
+        if asks and not closing:
+            return ""                                                   # asking is how the decision gets taken
+        try:
+            g = dr.gate(self.project, needs, before_brief=asks or bool(re.search(r"\bpre:brief\b", note)))
+        except dr.Refused as e:
+            return str(e)
+        return "" if g["ok"] else g["reason"]
+
+    def ready(self) -> list[str]:
+        return [t for t in self.unblocked() if not self.hold(t)]
+
+    def held(self) -> dict[str, str]:
+        return {t: why for t in self.unblocked() for why in [self.hold(t)] if why}
 
     def save(self):
         self.lines = refresh_summary(self.lines, self.table())
@@ -287,8 +320,7 @@ def manual_changes(project: str) -> list[dict]:
 
 def write_stamp(reg: Registry, rows: dict, flagged: bool = False) -> None:
     """flagged: some hand edits are still open, so the sha is left empty and every check parses the table."""
-    project = os.path.dirname(os.path.abspath(reg.path))
-    path = os.path.join(project, STAMP)
+    path = os.path.join(reg.project, STAMP)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -325,7 +357,7 @@ def save_tracked(reg: Registry, before: dict, cmd: str, touched: list[str], manu
     """Save the file, journal what this command changed, and re-stamp. Rows changed by hand and not touched by this
     command keep their old stamp, so they stay flagged until `adopt`: a later command never launders a hand edit."""
     reg.save()
-    project = os.path.dirname(os.path.abspath(reg.path))
+    project = reg.project
     after = statuses(reg)
     journal(project, [{"id": t, "from": before.get(t), "to": after.get(t), "by": "tasks.py", "cmd": cmd}
                       for t in touched if before.get(t) != after.get(t)])
@@ -364,7 +396,8 @@ def progress_line(reg: Registry, changed: list[str]) -> str:
     if ready:
         tail += " · pronti: " + ", ".join(ready[:6]) + (" …" if len(ready) > 6 else "")
     elif not active and done < len(rows):
-        tail += " · nessun task pronto"
+        held = reg.held()
+        tail += f" · {len(held)} task aspettano una scelta del designer: {next(iter(held.values()))}" if held else " · nessun task pronto"
     return " · ".join(parts + [tail])
 
 
@@ -405,7 +438,20 @@ def registry(project: str) -> Registry:
     path = tasks_path(project)
     if not os.path.exists(path):
         raise SystemExit(f"GAME_TASKS.md non trovato in {os.path.abspath(project)}")
+    rescue_guard_files(project)
     return Registry(path)
+
+
+def rescue_guard_files(project: str) -> None:
+    """Before 5.3 a registry in .gds/ had its stamp and journal written in .gds/.gds/, where nothing read them. Bring them back once."""
+    for rel in (STAMP, JOURNAL):
+        lost, right = os.path.join(project, gp.WORK, rel), os.path.join(project, rel)
+        if os.path.isfile(lost) and not os.path.exists(right):
+            os.replace(lost, right)
+    try:
+        os.rmdir(os.path.join(project, gp.WORK, gp.WORK))               # only when empty
+    except OSError:
+        pass
 
 
 def cmd_list(a):
@@ -443,9 +489,32 @@ def cmd_ready(a):
     else:
         for t in ids:
             print(f"{t}  {short(reg.get(t, 'name'))}")
+        held = reg.held()
         if not ids:
             print("nessun task pronto")
+        if held:
+            print(f"{len(held)} in attesa del designer (tasks.py held): {next(iter(held.values()))}", file=sys.stderr)
     return 0
+
+
+def cmd_held(a):
+    warn_manual(a.project)
+    reg = registry(a.project)
+    held = reg.held()
+    if a.json:
+        print(json.dumps([{"id": t, "title": short(reg.get(t, "name")), "reason": why} for t, why in held.items()], ensure_ascii=False))
+    else:
+        print("\n".join(f"{t}  {short(reg.get(t, 'name'))}: {why}" for t, why in held.items()) or "nessun task aspetta il designer")
+    return 0
+
+
+def refuse_held(a, closing: bool = False) -> bool:
+    """True when a named row waits for the designer: nothing is written, the reason is printed."""
+    reg = registry(a.project)
+    found = {t: why for t in (reg.find(x) for x in a.ids) for why in [reg.hold(t, closing)] if why}
+    for t, why in found.items():
+        print(f"{t} non {'si chiude' if closing else 'parte'}: {why}. Chiedi al designer (direction.py), poi riprova.", file=sys.stderr)
+    return bool(found)
 
 
 def change(a, fn):
@@ -466,6 +535,9 @@ def change(a, fn):
 
 
 def cmd_start(a):
+    if refuse_held(a):
+        return 2
+
     def fn(reg, tid):
         if reg.state(tid) == "done":
             return f"{tid} era già [x]: riaperto e avviato"
@@ -476,6 +548,9 @@ def cmd_start(a):
 
 
 def cmd_done(a):
+    if refuse_held(a, closing=True):
+        return 2
+
     def fn(reg, tid):
         mins = a.min if a.min is not None else elapsed(reg.get(tid, "start"), now_hm())
         reg.set(tid, status=MARK["done"], dur=str(mins) if mins is not None else reg.get(tid, "dur"))
@@ -643,6 +718,7 @@ def summary_text(project: str, since: str, now: dt.datetime, start: int = 0) -> 
     L += ["## Bloccati", ""] + ([f"- ⚠ {title(t)}: {reg.get(t, 'note') or 'motivo non scritto'}" for t in blocked] or ["- nessuno"]) + [""]
     L += ["## Prossimi pronti", ""] + ([f"- ○ {title(t)}" for t in ready[:10]] + ([f"- … e altri {len(ready) - 10}"] if len(ready) > 10 else []) or ["- nessuno"]) + [""]
     need = [f"- {title(t)}: {reg.get(t, 'note') or 'scelta tua'}" for t in waiting]
+    need += [f"- {title(t)}: {why}" for t, why in reg.held().items() if t not in waiting]
     need += [f"- Stato cambiato a mano su **{m['id']}** ({m['stamp'] or 'riga nuova'} → {m['now'] or 'riga tolta'}): confermalo (`tasks.py adopt`) o va ripristinato" for m in manual]
     if blocked:
         need.append(f"- {len(blocked)} task bloccati: se uno dipende da una tua scelta o da un tuo file, dillo e riparte")
@@ -770,7 +846,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Update GAME_TASKS.md (state, times, Stato Globale) and print the progress.")
     ap.add_argument("--project", default=".")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("list", "ready", "sync", "todo", "verify"):
+    for name in ("list", "ready", "held", "sync", "todo", "verify"):
         s = sub.add_parser(name)
         s.add_argument("--json", action="store_true")
         if name == "verify":
@@ -796,7 +872,7 @@ def main(argv=None) -> int:
     for k in ("json", "min", "reason", "done", "quiet", "since"):
         if not hasattr(a, k):
             setattr(a, k, None)
-    return {"list": cmd_list, "ready": cmd_ready, "start": cmd_start, "done": cmd_done, "block": cmd_block,
+    return {"list": cmd_list, "ready": cmd_ready, "held": cmd_held, "start": cmd_start, "done": cmd_done, "block": cmd_block,
             "reopen": cmd_reopen, "sync": cmd_sync, "todo": cmd_todo, "verify": cmd_verify, "adopt": cmd_adopt,
             "install-guard": cmd_install_guard, "summary": cmd_summary}[a.cmd](a)
 

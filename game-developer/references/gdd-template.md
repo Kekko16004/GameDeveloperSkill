@@ -6,14 +6,14 @@ Write this file at `<game-root>/GDD.md`.
 ---
 status: draft
 genre: action-adventure   # row of genres.md
-engine: nucleon           # D2, the owner's choice: nucleon (default) | unity | web; unreal | godot are experimental (engines.md)
-mode: autonomous          # autonomous (involvement key, low) | director (involvement all); workflow-modes.md
-gameplayFirst: yes        # D6: yes | no (rough shapes until the fun gate passes)
+engine: nucleon           # the owner's choice: nucleon (default) | unity | web; unreal | godot are experimental (engines.md)
+mode: director            # director (guided or partial delegation) | autonomous (full delegation); direction.py, workflow-modes.md
+gameplayFirst: yes        # yes | no (rough shapes until the fun gate passes)
 modelling: classic        # structured | classic (structured-assets.md; DECISIONI.md carries `route: structured|classic`)
 variantPick: reviewer     # reviewer | owner (always owner when mode is director)
-modelBackend: auto       # D5, the owner's choice: blender | nmodeller | auto (per asset, by nmodeller.md routing); also in .gds/project.json
-involvement: key          # D1: key (key moments) | all (every visible step) | low (almost nothing)
-kit: original             # D4: original | mixed | free (original-kit.md)
+modelBackend: nmodeller  # always nmodeller in a new project; `blender` only in an old project already recorded so (nmodeller.md)
+involvement: key          # old projects: key (key moments) | all (every visible step) | low (almost nothing)
+kit: original             # original | mixed | free (original-kit.md)
 polishPasses: 8           # improvement passes on the slice (polish-loop.md)
 fullGame: ask             # after the slice: ask | yes | no (full-game.md)
 style: lowpoly            # lowpoly | toon | stylized | voxel | realistic | 2d-pixel (styles.md)
