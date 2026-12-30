@@ -12,7 +12,7 @@ Recommended (free, unlimited, already wired):
 | Deterministic layer | `<content>/Editor/GDS/*` ([gds-editor.md](gds-editor.md)) | Buildings from JSON, lint, lookdev, characters, VFX — no LLM eyeballing |
 | Buildings / rooms | blueprint JSON → `GDS.LevelBuilder` (kit) / `GDS.PB` (ProBuilder shells) | One call per building; pivot-agnostic; door/window gaps without CSG |
 | Modular look | the game's own kit ([original-kit.md](original-kit.md)); with `kit: free` **one** family: Kenney zips **or** KayKit GitHub **or** Quaternius MegaKit Standard **or** Synty POLYGON Starter (Asset Store, `assetStore`) | Same palette, snap |
-| Missing hero prop | `blender -b -P Tools/<asset>_build.py` with `scripts/blender/hero_kit.py` ([hero-procedural.md](hero-procedural.md)); organic only: Blender MCP Poly Pizza → Poly Haven → Sketchfab CC0 → gen3d tier (`gen3d`) | Deterministic script, previews read against the reference, engine screenshot |
+| Hero object, character, creature | `Tools/<asset>.forma` in NucleonModeller ([nmodeller.md](nmodeller.md)), skill `master-modeller`; library or gen3d models only if the GDD allows them | One script rebuilds it, judged in the engine |
 | Look | `GDS.LookDev.Apply(<`lookdev` preset>)` + palette; optional toon (Delt06) / outline (CristianQiu) | Sun, fog, skybox/HDRI, ACES, bloom, AO, vignette in one call |
 | Characters | KayKit / Kenney Animated / Quaternius UBC + UAL → `GDS.Characters` | Humanoid, Animator, CharacterController from code |
 | Enemies / AI | skill `initialize-ai-navigation` + `NavMeshAgent` | Already installed |
@@ -21,10 +21,6 @@ Recommended (free, unlimited, already wired):
 | UI | 3-4 variants over a real picture → the engine's own UI ([ui-bridge.md](ui-bridge.md)) | Born from the world of the game |
 | Audio | Kenney Audio CC0 + `AudioManager` | [audio-pipeline.md](audio-pipeline.md) |
 | QA | `GDS.SceneLint` (issues 0) + Unity Play Mode + TerminalMCP WASD | Numbers, then real input |
-| 3D model backend (D5) | `blender` (the rows above) · `nmodeller` (`.forma` / CLI sessions → GLB `--profile nucleon` → `check-glb`) · `auto` (per asset, routing table) | The owner chooses; [nmodeller.md](nmodeller.md). Hero / characters / reference / style / kits: skill `master-modeller` |
-| Blender client | `uvx mcp-for-blender` stdio → TCP `9876` | **Not** `http://localhost:9876/mcp` |
-
-With `nmodeller` or `auto` the same "never" list holds in spirit: no hand modelling, only scripts and sessions the worker can rebuild from zero.
 
 Optional, chosen once in `gen3d` (never mid-pipeline):
 
@@ -32,11 +28,10 @@ Optional, chosen once in `gen3d` (never mid-pipeline):
 |---|---|---|
 | `local` (Modly: Hunyuan3D-2mini / TripoSG / TRELLIS2) | NVIDIA ≥ 8 GB VRAM (detected, `hwdetect.py`) | hero props offline |
 | `meshy` / `tripo` | API key in MCP env + credit budget | CoplayDev `generate_model` |
-| `hyper3d` | key in Blender MCP addon | `generate_hyper3d_model_via_*` |
 
 Never (unless user overrides in GDD and has the hardware/licence):
 
-- `execute_blender_code` cubes / bevel / boolean "handmade"
+- meshes modelled or retouched by hand: the script changes and rebuilds
 - placing walls/floors one by one with `manage_gameobject`, or ProBuilder MCP face-index edits for rooms
 - Sloyd Guest, Blockbench / Dust3D (extra app, no gain)
 - Quaternius Pro/Source paid zips, paid Asset Store packs, Fantasy Kingdom assets in a shipped build (non-commercial EULA)

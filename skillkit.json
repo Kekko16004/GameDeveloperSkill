@@ -2,7 +2,7 @@
   "$comment": "Manifest of the skillkit installer (installer/install.mjs). Skills are installed once in ~/.agents/skills, hosts that do not read that folder get a link, external dependencies come from their GitHub repos at the latest commit.",
   "id": "game-developer",
   "name": "game-developer",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "repo": "https://github.com/Kekko16004/GameDeveloperSkill.git",
   "brand": {
     "mark": "[▲]",
@@ -81,10 +81,10 @@
       "id": "blenderMcp",
       "kind": "mcp",
       "needs": ["cmd:uvx"],
-      "label": { "it": "Blender MCP", "en": "Blender MCP" },
-      "hint": { "it": "edifici e hero prop (uvx mcp-for-blender + addon)", "en": "buildings and hero props (uvx mcp-for-blender + addon)" },
+      "label": { "it": "Blender MCP (progetti vecchi)", "en": "Blender MCP (old projects)" },
+      "hint": { "it": "solo per finire asset nati in Blender o per FiveM; i giochi nuovi usano NucleonModeller", "en": "only to finish assets born in Blender, or for FiveM; new games use NucleonModeller" },
       "mcp": { "name": "blender", "command": "uvx", "args": ["mcp-for-blender"], "env": { "BLENDER_HOST": "localhost", "BLENDER_PORT": "9876" }, "adopt": "mcp-for-blender|blender-mcp" },
-      "recommended": true
+      "recommended": false
     },
     {
       "id": "voxelai",

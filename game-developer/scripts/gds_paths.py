@@ -293,17 +293,18 @@ def set_content(project, mode, engine=None, root=None, folders=None):
     return data
 
 
-MODEL_BACKENDS = ("blender", "nmodeller", "auto")
+MODEL_BACKENDS = ("nmodeller",)
+OLD_MODEL_BACKENDS = ("blender", "auto")   # read in projects that recorded them, only for the assets born there (references/blender-old.md)
 
 
 def model_backend(project):
-    """The owner's answer to D5 (who models the 3D assets): blender | nmodeller | auto. Not recorded -> ask: true (old projects: blender)."""
+    """Who models the 3D assets. Always NucleonModeller, never asked; a project that recorded an older answer reports it as `old`."""
     b = load_project(project).get("modelBackend")
-    return {"backend": b, "ask": False} if b in MODEL_BACKENDS else {"backend": None, "ask": True, "default": "blender"}
+    return {"backend": "nmodeller", "ask": False, **({"old": b} if b in OLD_MODEL_BACKENDS else {})}
 
 
 def set_model_backend(project, backend):
-    """Record D5 in .gds/project.json (`modelBackend`); a per-asset decision made by `auto` goes in ASSET-LEDGER.md, not here."""
+    """Record the modeller in .gds/project.json (`modelBackend`): moves an old project to the native one."""
     if backend not in MODEL_BACKENDS:
         raise ValueError("backend: one of %s" % ", ".join(MODEL_BACKENDS))
     data = load_project(project)

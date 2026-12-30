@@ -1,5 +1,7 @@
 # Blender building generator — real houses from a 20-line spec
 
+> Only for buildings of an old project ([blender-old.md](blender-old.md)). New ones: [native-buildings.md](native-buildings.md).
+
 `templates/blender/gds_building.py` is a deterministic procedural architect (pure bpy/bmesh, no addons, Blender 4.x/5.x). The LLM writes **what** (footprint volumes, style, doors, balconies); the script decides **how it looks**: wall thickness, plinth, cornices, timber beams, window frames + sills + mullions + shutters, door frame + planks + step + awning, gable/hip/flat roofs with overhang, fascia, ridge beam, chimneys, balconies with railings, interior slabs, partitions with door frames, stairs. Flat-shaded, bevelled, box-UV'd, 5–25 k tris, one mesh with 6–8 material slots, pivot at footprint corner on the ground, exported as **GLB + FBX**.
 
 Samples: `docs/samples/blender-inn_hero.png`, `docs/samples/blender-mage_house.png`.

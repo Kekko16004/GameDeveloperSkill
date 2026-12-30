@@ -4,7 +4,7 @@ Asked once per game, after the direction is chosen ([visual-identity.md](visual-
 
 > Who gives this game its objects? **Original kit** (recommended): I build a small family of pieces for this game with NModeller. Nobody else has it; it takes longer. **Free kit**: faster, but others use the same pieces; I repaint it and make the important ones myself. **Mixed**: original for what the player sees up close, free for the background.
 
-Record `kit: original|free|mixed` in `GDD.md`, one line in `DECISIONI.md`. Engine facts and commands of the modeller: [nmodeller.md](nmodeller.md). With `modelBackend: blender` the same method applies with Blender scripts ([hero-procedural.md](hero-procedural.md)).
+Record `kit: original|free|mixed` in `GDD.md`, one line in `DECISIONI.md`. Engine facts and commands of the modeller: [nmodeller.md](nmodeller.md).
 
 ## 1. Plan the family before modelling
 

@@ -1,7 +1,7 @@
 """Writes block.glb from the design with the standard library only: a plain box, no bevel, one single-sided material.
 
-For a machine without Blender (or a first run of the skeleton): the same file name and the same units as make_block.py, which
-builds the beveled one. Not a modelling path for a game: models come from Blender or NModeller.
+For a first run of the skeleton without the modeller: the same file name and the same units as make_block.py, which builds the
+beveled one. Not a modelling path for a game: models come from NucleonModeller.
 
     python models/make_block_plain.py <output folder>
 """

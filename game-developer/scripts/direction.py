@@ -4,9 +4,10 @@
 The user is the game designer. Every new project starts GUIDED: the skill interviews, the designer decides. Only an explicit
 delegation ("fai tu per il pelo", "fai tu per tutto il gioco") moves a choice to the skill, and only inside its scope.
 State: PROJECT/.gds/direction.json, one per project (a new project is guided again). Read by tasks.py, which does not hand out or
-start a row whose decision is open, and by master-modeller, so only one of the two skills asks.
+start a row whose decision is open, and by master-modeller, so only one of the two skills asks. master-modeller working alone keeps
+it in .mm/direction.json (init --home .mm). The same file is shipped in both skills.
 
-  python direction.py --project DIR init [--kind game|asset|animation|look|fix]
+  python direction.py --project DIR init [--kind game|asset|animation|look|fix] [--home .gds|.mm]
   python direction.py --project DIR status [--json]                     mode, open questions, topics still missing, brief
   python direction.py --project DIR ask --topics T[,T] --question TEXT  -> Q-001 (sending a question is not an answer)
   python direction.py --project DIR answer Q-001 --text TEXT --source TEXT [--topics T,T] [--simulated]
@@ -33,6 +34,7 @@ import tempfile
 
 SCHEMA = "gds.direction/1"
 REL = os.path.join(".gds", "direction.json")
+HOMES = (".gds", ".mm")        # the game's own decisions first; .mm only for a 3D job outside a game project
 RESOLVED = ("confirmed", "delegated", "excluded")
 
 # What a brief must settle before production, by kind of job. A topic may be excluded, never skipped in silence.
@@ -84,8 +86,17 @@ def now() -> str:
     return dt.datetime.now().isoformat(timespec="seconds")
 
 
+def found(project: str) -> str | None:
+    """The direction file of this project, or None."""
+    for home in HOMES:
+        p = os.path.join(os.path.abspath(project), home, "direction.json")
+        if os.path.exists(p):
+            return p
+    return None
+
+
 def path_of(project: str) -> str:
-    return os.path.join(os.path.abspath(project), REL)
+    return found(project) or os.path.join(os.path.abspath(project), REL)
 
 
 def new_state(kind: str = "game") -> dict:
@@ -108,8 +119,8 @@ def load(project: str) -> dict | None:
     return data
 
 
-def save(project: str, state: dict) -> None:
-    p = path_of(project)
+def save(project: str, state: dict, home: str | None = None) -> None:
+    p = found(project) or os.path.join(os.path.abspath(project), home or HOMES[0], "direction.json")
     os.makedirs(os.path.dirname(p), exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".direction-", suffix=".json", dir=os.path.dirname(p))
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -133,6 +144,15 @@ def scopes(state: dict) -> list[str]:
 def reserved(state: dict) -> list[str]:
     """Topics the designer kept or took back after a delegation: they win over a wider scope."""
     return state.get("reserved", [])
+
+
+def words(state: dict, topic: str) -> str | None:
+    """The words that settled a topic: its own line, else its parent's."""
+    while topic:
+        if topic in state["topics"]:
+            return state["topics"][topic].get("text")
+        topic = topic.rpartition(".")[0]
+    return None
 
 
 def is_delegated(state: dict, topic: str) -> bool:
@@ -368,7 +388,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", default=".")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("init").add_argument("--kind", choices=sorted(TOPICS), default="game")
+    i = sub.add_parser("init")
+    i.add_argument("--kind", choices=sorted(TOPICS), default="game")
+    i.add_argument("--home", choices=HOMES, default=HOMES[0], help=".mm for a 3D job outside a game project")
     sub.add_parser("status").add_argument("--json", action="store_true")
     flags = {"ask": ("topics", "question"), "answer": ("text", "source"), "decide": ("topics", "text", "why"),
              "exclude": ("topics", "source"), "trial": ("topics", "experiment", "criterion"), "reopen": ("topics", "why"),
@@ -404,7 +426,7 @@ def main(argv=None) -> int:
         if a.cmd == "init":
             if state is None:
                 state = new_state(a.kind)
-                save(a.project, state)
+                save(a.project, state, a.home)
             print(json.dumps(dict(overview(state), ok=True), ensure_ascii=False))
             return 0
         if state is None:

@@ -2,21 +2,20 @@
 
 The owner's `kit:` answer comes first: `original` = the family of pieces made for this game ([original-kit.md](original-kit.md)) takes the place of the free kit everywhere below, with the same catalog and the same blueprints; `mixed` = original up close, free in the background; `free` = one free family, repainted, with the landmark and the interactive objects made by us.
 
-AI `execute_blender_code` modelling is banned (hero props are built by a script run with `blender -b`, [hero-procedural.md](hero-procedural.md): that is allowed and is the default). It drifts, floats pivots, leaks light. Hand-placing 40 kit walls via MCP calls never finishes either. A playable slice uses pieces that already exist, assembled by `GDS.LevelBuilder` from a JSON blueprint ([level-builder.md](level-builder.md)), then lit by `GDS.LookDev` ([lookdev.md](lookdev.md)).
+Models are rebuilt from a script, never pushed by hand ([nmodeller.md](nmodeller.md)): hand-moved meshes drift, float pivots and cannot be repeated. Hand-placing 40 kit walls never finishes either. A playable slice uses pieces that already exist, assembled by `GDS.LevelBuilder` from a JSON blueprint ([level-builder.md](level-builder.md)), then lit by `GDS.LookDev` ([lookdev.md](lookdev.md)).
 
 ## Rank (first that fits)
 
 | Rank | Tool | Cost | Use for | Never for |
 |---|---|---|---|---|
-| **1** | **Blender building generator** (`gds-building.ps1`, spec JSON) | $0, seconds | Every exterior building that must look finished: houses, inns, tower-houses, shops, sheds | Curved towers (PB), furniture (kits) |
+| **1** | **Native building** (`Tools/buildings/<name>.forma`: generated shell + pieces of the game's kit, [native-buildings.md](native-buildings.md)) | $0, seconds | Exterior buildings and their real rooms | A bare shell; curved towers (kit piece or PB) |
 | **0** | **Original kit** (`kit-build`, `kit: original\|mixed`) via the same blueprints | $0, longer | Structure, props that fill, landmark pieces: everything the player sees up close | Characters, one-off heroes (they have their own phase) |
 | **1b** | **Free kit family** (Kenney zips / KayKit / Quaternius Standard / Synty Starter if `assetStore`) via blueprint `mode: kit` + `attach` | $0 | Buildings in the kit's own style, furniture, props, fences, lanterns, trees, rocks | Mixing families in one room; left as downloaded |
 | **2** | **ProBuilder** via `GDS.PB` / blueprint `mode: probuilder` + palette material | $0 | Rooms, corridors, towers, stairs, arches, collision shell when the kit has no walls | Hero props, characters |
-| **2b** | **Procedural hero script** (`Tools/<asset>_build.py` + `scripts/blender/hero_kit.py`, `blender -b`) | $0, seconds | Every unique hero prop from a reference: badges, clocks, furniture pieces, machines, signs, weapons, statues of objects | Characters, animals, faces |
-| **2c** | **NModeller** (`.forma` / CLI sessions, `--profile nucleon`, `check-glb`; GDD D5 `nmodeller` or `auto`) | $0, seconds | Same jobs as 2b where the probe finds the operators, plus custom kits and characters of a body it can sculpt and rig ([nmodeller.md](nmodeller.md)); `master-modeller` for hero / reference / style / kit / character | Hair strands, cloth simulation, cinematic renders (Blender) |
-| **3** | **Poly Pizza / Poly Haven models / Sketchfab CC0** (Blender MCP, sanitize, export) | $0 | Characters / organic props a script cannot reach; normalize to Geometra metres | Levels, dioramas, 50k scans next to Kenney |
+| **2b** | **NucleonModeller** (`Tools/<asset>.forma`, [nmodeller.md](nmodeller.md)); skill `master-modeller` for heroes, characters, creatures, vehicles, references | $0 | Every unique object, custom kits, characters with skeleton, clothes, hair, fur, expressions and clips | What the probe says is `absent`: a declared gap |
+| **3** | **Poly Pizza / Poly Haven models / Sketchfab CC0** (download, then `library_model.py`) | $0 | Background props when the GDD allows library models; normalized to Geometra metres | Levels, dioramas, 50k scans next to Kenney |
 | **4** | **gen3d tier from GDD `gen3d`** (Modly local / Meshy / Tripo / Hyper3D) | $0 local or credits | ≤ `gen3dMaxAssets` unique hero props | Modular pieces, anything a kit has |
-| **X** | bpy modelling by MCP calls, Sloyd, Blockbench, Dust3D, Unity primitives after greybox | — | — | Default path |
+| **X** | hand-modelled meshes, Sloyd, Blockbench, Dust3D, Unity primitives after greybox | — | — | Default path |
 
 ## Beta-ready checklist (enforced by SceneLint + LookDev, not by eye)
 
@@ -50,19 +49,19 @@ The list of models comes from the GDD `## Assets` table. Right after it is made,
 
 ```
 GDD asset row
-  ├─ exterior building             → building-gen (Blender spec → FBX), placed by village or as a blueprint prop
+  ├─ exterior building             → building-gen (native script → GLB), placed by village or as a blueprint prop
   ├─ settlement / outdoor map      → village (roads, plaza, lots, terrain, forest)
   ├─ interior / dungeon / area     → level-build (blueprint: shell + partitions + interior props + attach)
   ├─ pieces of the game's own kit   → kit-build (plan → golden pair → batches → family photo), then blueprints
   ├─ prop in kit                   → row in a blueprint `props` list
-  ├─ prop missing in kit           → hero-asset (backend of D5: Blender script or NModeller session, see nmodeller.md; procedural script first; organic: Poly Pizza → Poly Haven → Sketchfab → gen3d tier) then `props` row
-  ├─ character                     → characters (KayKit / Kenney / Quaternius UAL)
+  ├─ prop missing in kit           → hero-asset (nmodeller.md, native script; a library or gen3d model only if the GDD allows it) then `props` row
+  ├─ character                     → characters (made for the game with master-modeller, or a CC0 pack)
   ├─ trees / rocks / clutter       → blueprint `scatter`
   └─ voxel GDD                     → voxel worker
 ```
 
-Do not spawn hero-asset for a Kenney crate. Do not `execute_blender_code` a mesh. Do not `manage_gameobject` a wall.
+Do not spawn hero-asset for a Kenney crate. Do not move a mesh by hand. Do not `manage_gameobject` a wall.
 
 ## Slice evidence
 
-≥ 2 blueprints (`.gds/art/blueprints/*.json` + `.gds/lint/build-*.json` PASS) + hero rows in ledger with `.gds/screenshots/blender-$ID.png` + `.gds/lint/scene-lint.json` `issues: 0` + `.gds/screenshots/035-lookdev.png`.
+≥ 2 blueprints (`.gds/art/blueprints/*.json` + `.gds/lint/build-*.json` PASS) + hero rows in ledger with their renders and engine pictures + `.gds/lint/scene-lint.json` `issues: 0` + `.gds/screenshots/035-lookdev.png`.

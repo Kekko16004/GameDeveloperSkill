@@ -93,17 +93,21 @@ Standard Asset Store EULA = you may ship them in your game. Do not redistribute 
 
 See [lookdev.md](lookdev.md): Delt06 URP toon, CristianQiu URP Outline + Volumetric Light (Unity 6), keijiro KinoAqua, ToonWater URP.
 
-## 4. Poly Pizza (Blender MCP)
+## 4. Single models from a library
 
-https://poly.pizza — 10k+ GLB, CC0/CC-BY. Not a modular kit. Props only. See [polypizza.md](polypizza.md).
+Background objects only, when the GDD allows it. Anything the player looks at closely is made for the game.
 
-## 4b. Poly Haven **models** + HDRIs (Blender MCP, no key, CC0)
+- **[Poly Pizza](https://poly.pizza)**: 10k+ low-poly GLB, CC0 or CC-BY. Take the GLB from the model page (its API needs the owner's free key). Not a modular kit.
+- **[Poly Haven](https://polyhaven.com/models)**: CC0. `node SKILL/scripts/polyhaven.mjs search <word> --type models`, then `get <id> --out <dir>`. 10-50k triangles: reduce them.
+- **[Sketchfab](https://sketchfab.com)**: only the CC0 filter (CC-BY with its attribution row). Downloads need the owner's account.
 
-`search_polyhaven_assets(asset_type="models")` → `download_polyhaven_asset(asset_id, "models", resolution="1k")`. PBR, mid-poly (10–50 k): decimate in the sanitize block and flatten materials for a low-poly slice, or use as hero props in `realistic-stylized`. HDRIs are allowed **as sky/ambient** (`GDS.LookDev.Apply(..., hdriPath)`), never on prop materials.
+Then always, before the engine:
 
-## 4c. Sketchfab CC0 (Blender MCP, free API token)
+```
+python SKILL/scripts/library_model.py IN.glb --out .gds/art/exports/<id>.glb --height 1.2 --source polypizza --url URL --licence CC0 [--tris 5000]
+```
 
-Set the token in the Blender MCP addon panel (free Sketchfab account). `search_sketchfab_models(query, downloadable=True)` → filter `license == "CC0"` (or CC-BY with attribution row in the ledger) → `download_sketchfab_model(uid)` → sanitize → `export_scene`. Prefer `low poly` / `stylized` in the query so it matches the kit family.
+It removes lights and cameras, puts the base on the ground at the origin, sets the real size, keeps skeleton and clips, refuses what an engine would refuse, and prints the row for `ASSET-LEDGER.md`. HDRIs are for sky and ambient, never on a prop material.
 
 ## 5. Coherence filter (before import)
 

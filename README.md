@@ -55,11 +55,10 @@ game-developer/
   templates/Editor/GDS/    layer C# deterministico (World, LevelBuilder, Village, PB, SceneLint, LookDev, Shots, ...) + comandi CLI
   templates/Runtime/GDS/   runtime: Noise, VoxelWorld (chunk, greedy meshing, scava/costruisci), SkyGradient shader
   templates/world/         spec di esempio: terrain, island, dungeon, cave, voxel
-  templates/blender/       generatore procedurale di edifici
   templates/unreal/        gds_ue.py (lookdev, lint, screenshot, import Fab, heightmap)
   templates/nucleon/       harness test Lua (gds_test.lua, test_move.lua), spec di esempio
   templates/*.md|json      DECISIONI, TESTER_README, feel-baseline, progress-checkpoint, worker-report, gate, gate-plan
-  scripts/                 doctor, install GDS nel progetto, fetch kit/audio CC0, edifici Blender headless,
+  scripts/                 doctor, install GDS nel progetto, `brief.py` (un foglio per lavoro), fetch kit/audio CC0,
                            gate_link.py (contratto con game-launch-strategist), design_review.py (schermate/orfani, run a tempi),
                            ncli.py (ponte Nucleon), gds_paths.py e gds-folders.ps1 (le cartelle), slop_check.py (segni
                            di lavoro generico), showcase.py (immagini e tappe del pannello), install_agents.py,

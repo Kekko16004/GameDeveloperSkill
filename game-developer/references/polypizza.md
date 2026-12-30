@@ -1,5 +1,7 @@
 # Poly Pizza — native Blender MCP library (~10.6k low-poly GLB)
 
+> Only for an old project that already uses the Blender server ([blender-old.md](blender-old.md)). Otherwise: [cc0-sources.md](cc0-sources.md) §4.
+
 Free. CC0 or CC-BY. One self-contained `.glb` per model. Lighter than Sketchfab. **This is how Blender is used** when Kenney/KayKit miss a piece.
 
 Key lives in Blender addon prefs and `BLENDERMCP_POLYPIZZA_API_KEY` (installer). Get one at https://poly.pizza/settings/api — never commit it into markdown.

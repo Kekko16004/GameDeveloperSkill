@@ -87,22 +87,18 @@ if ($unity) {
 } elseif ($cfg -and $cfg.modules -and $cfg.modules.unityCli -eq $false) { Row "SKIP" "unity-cli" "modules.unityCli = false" }
 else { Row "FAIL" "unity-cli" "winget install Unity.CLI   OR   `$env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex" }
 
-$blender = if ($cfg -and $cfg.paths -and $cfg.paths.blender -and (Test-Path -LiteralPath $cfg.paths.blender)) { [string]$cfg.paths.blender } else { Get-Cmd "blender" }
-if (-not $blender) {
-  $bf = Get-ChildItem -LiteralPath "C:\Program Files\Blender Foundation" -Filter "blender.exe" -Recurse -ErrorAction SilentlyContinue |
-    Sort-Object { $m = [regex]::Match($_.Directory.Name, '\d+(\.\d+)+'); if ($m.Success) { [version]$m.Value } else { [version]"0.0" } } -Descending | Select-Object -First 1
-  if ($bf) { $blender = $bf.FullName }
-}
-if ($blender) { Row "PASS" "blender-exe" $blender }
-else { Row "FAIL" "blender-exe" "Install Blender 4.2+ then uvx mcp-for-blender install-addon" }
+$nm = if ($cfg -and $cfg.paths -and $cfg.paths.nmodeller -and (Test-Path -LiteralPath $cfg.paths.nmodeller)) { [string]$cfg.paths.nmodeller } elseif ($env:NMODELLER_BIN) { $env:NMODELLER_BIN } else { Get-Cmd "nmodeller" }
+if (-not $nm) { $local = Join-Path $env:USERPROFILE ".local\bin\nmodeller.exe"; if (Test-Path -LiteralPath $local) { $nm = $local } }
+if ($nm) {
+  Row "PASS" "nmodeller" $nm
+  $missing = @("audit", "render", "bake", "rig", "shade") | Where-Object { -not (Test-Path -LiteralPath (Join-Path (Split-Path $nm) "nmodeller-$_.exe")) }
+  if ($missing) { Row "WARN" "nmodeller-helpers" ("missing beside nmodeller: " + ($missing -join ", ")) }
+} else { Row "FAIL" "nmodeller" "Install NucleonModeller or set paths.nmodeller in config.json: it makes every model of the game" }
 
-$tcp = $false
-try {
-  $c = Test-NetConnection -ComputerName 127.0.0.1 -Port 9876 -WarningAction SilentlyContinue -ErrorAction SilentlyContinue
-  if ($c -and $c.TcpTestSucceeded) { $tcp = $true }
-} catch { }
-if ($tcp) { Row "PASS" "blender-socket" "127.0.0.1:9876" }
-else { Row "WARN" "blender-socket" "Open Blender -> N -> MCP for Blender -> Start MCP Server" }
+if ($cfg -and $cfg.modules -and $cfg.modules.blenderMcp) {
+  $blender = if ($cfg.paths -and $cfg.paths.blender -and (Test-Path -LiteralPath $cfg.paths.blender)) { [string]$cfg.paths.blender } else { Get-Cmd "blender" }
+  if ($blender) { Row "PASS" "blender-exe" "$blender (old projects only)" } else { Row "WARN" "blender-exe" "only needed to finish assets of an old project" }
+}
 
 if (Test-Path -LiteralPath (Join-Path $voxelDefault "mcp_server")) {
   Row "PASS" "voxelai" $voxelDefault

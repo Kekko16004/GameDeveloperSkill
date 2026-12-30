@@ -53,7 +53,10 @@ export async function detect(ctx) {
   // Nucleon editor (PATH, then a bounded search of the usual dev roots)
   d.nucleon = which("NucleonEditor") || findFile([path.join(HOME, "Desktop", "Dev Things"), path.join(HOME, "Desktop"), path.join(HOME, "Documents"), path.join(HOME, "source", "repos"), "C:\\Dev", "D:\\Dev"], isWin ? "NucleonEditor.exe" : "NucleonEditor")[0] || "";
 
-  // Blender: newest version folder wins
+  // NucleonModeller: PATH, then the usual install folders
+  d.nmodeller = which("nmodeller") || first(ctx, [path.join(HOME, ".local", "bin", isWin ? "nmodeller.exe" : "nmodeller")]) || "";
+
+  // Blender (old projects and FiveM only): newest version folder wins
   d.blender = which("blender");
   if (!d.blender && isWin) {
     const all = findFile([path.join(PF, "Blender Foundation"), path.join(PF86, "Steam", "steamapps", "common", "Blender"), path.join(LOCAL, "Programs", "Blender Foundation")], "blender.exe", { depth: 2 });
@@ -96,9 +99,9 @@ export async function detect(ctx) {
   ui.row(engines.length ? "ok" : "warn", "Engine", engines.join(` ${g.dot} `) || "—", engines.length ? "" : (it ? "l'engine si sceglie all'intervista GDD" : "the engine is picked in the GDD interview"));
   const unrealOld = d.unreal.length && !d.unreal.some((p) => /UE_(5\.(8|9)|[6-9])/.test(p));
   if (unrealOld) ui.row("warn", "Unreal", it ? "serve 5.8+ per l'MCP ufficiale (stile realistico)" : "5.8+ needed for the official MCP (realistic style)");
-  const tools = [d.blender && "Blender", d.fabcli && "FabCLI", d.voxelai && "VoxelAI"].filter(Boolean);
+  const tools = [d.nmodeller && "NucleonModeller", d.fabcli && "FabCLI", d.voxelai && "VoxelAI"].filter(Boolean);
   ui.row(tools.length ? "ok" : "off", it ? "Strumenti 3D" : "3D tools", tools.join(` ${g.dot} `) || "—",
-    [!d.blender && "Blender", !d.fabcli && "FabCLI"].filter(Boolean).length ? c.faint(`${S.notFound}: ${[!d.blender && "Blender", !d.fabcli && "FabCLI"].filter(Boolean).join(", ")}`) : "");
+    [!d.nmodeller && "NucleonModeller", !d.fabcli && "FabCLI"].filter(Boolean).length ? c.faint(`${S.notFound}: ${[!d.nmodeller && "NucleonModeller", !d.fabcli && "FabCLI"].filter(Boolean).join(", ")}`) : "");
 }
 
 // config.json values set by the user on this PC: canonical copy first, then older host copies, then the repo one
@@ -129,7 +132,7 @@ export async function config(ctx, skill, dest) {
   const d = ctx.detected;
   const detected = {
     hosts: ctx.hosts,
-    paths: { blender: d.blender, unityCli: d.unityCli, voxelai: ctx.vars.voxelai?.dir || d.voxelai, terminalmcp: ctx.vars.terminalmcp?.dir || "", unreal: d.unreal?.at(-1) || "", nucleon: d.nucleon, godot: d.godot, designerSkill: path.join(ctx.CANON, "designer") },
+    paths: { nmodeller: d.nmodeller, blender: d.blender, unityCli: d.unityCli, voxelai: ctx.vars.voxelai?.dir || d.voxelai, terminalmcp: ctx.vars.terminalmcp?.dir || "", unreal: d.unreal?.at(-1) || "", nucleon: d.nucleon, godot: d.godot, designerSkill: path.join(ctx.CANON, "designer") },
     fab: { cli: d.fabcli },
   };
   const cfg = merge(merge(structuredClone(defaults), detected), dropMissingPaths(ctx, structuredClone(user || {})));
@@ -261,7 +264,7 @@ export async function summary(ctx, rows) {
   const it = ctx.lang === "it";
   rows.push([it ? "Usa" : "Use", "/game <idea>   /gdd   /playtest   /resumegame"]);
   if (ctx.hosts.includes("claude")) ctx.footer.push(`${ctx.c.dim(it ? "Realistico (Claude Code)" : "Realistic (Claude Code)")}  /plugin install unreal-engine-skills-for-claude-code@claude-plugins-official`);
-  if (ctx.components.includes("blenderMcp")) ctx.footer.push(`${ctx.c.dim("Blender")}  ${it ? "pannello N → MCP → Start MCP Server (solo per edifici / hero prop)" : "N panel → MCP → Start MCP Server (buildings / hero props only)"}`);
+  if (ctx.components.includes("blenderMcp")) ctx.footer.push(`${ctx.c.dim("Blender")}  ${it ? "pannello N → MCP → Start MCP Server (solo per asset di progetti vecchi)" : "N panel → MCP → Start MCP Server (assets of old projects only)"}`);
 }
 
 export async function doctor(ctx) {

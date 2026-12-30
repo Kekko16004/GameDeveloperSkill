@@ -30,7 +30,7 @@ Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni
    | game-launch-strategist (opzionale) | [Kekko16004/GameLaunchAnalyzer](https://github.com/Kekko16004/GameLaunchAnalyzer) | Proposta nella lista dei moduli: già spuntata se è installata, così resta aggiornata insieme a questa. Dopo la slice le due skill si passano il lavoro ([launch-link.md](game-developer/references/launch-link.md)). Il suo installer propone game-developer allo stesso modo. |
    | Skill ufficiali Unity | [Unity-Technologies/skills](https://github.com/Unity-Technologies/skills) | Copia tutte le skill (unity-cli, ui-uitk, urp, …) in `~/.agents/skills`. |
    | TerminalMCP | [Fonlogen/TerminalMCP](https://github.com/Fonlogen/TerminalMCP) | Clona in `~/.agents/skillkit/repos`, installa la skill `terminalmcp` e registra l'MCP `terminal` (`node …/bin/terminalmcp.js --tools all`). |
-   | Blender MCP | `uvx mcp-for-blender` | Registra l'MCP `blender` e installa l'addon. |
+   | Blender MCP (spento) | `uvx mcp-for-blender` | Solo per finire asset di progetti vecchi: i modelli nuovi si fanno con NucleonModeller. |
    | VoxelAI MCP | [Kekko16004/VoxelAIArtist](https://github.com/Kekko16004/VoxelAIArtist) | Usa il checkout locale se c'è, altrimenti clona il repo. |
 
    I cloni gestiti stanno in `~/.agents/skillkit/repos/` e vengono aggiornati con `fetch` + `reset` al branch principale. Se trova modifiche locali le mette prima in uno stash, così non si perdono.
@@ -47,7 +47,7 @@ Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni
    - OpenCode: `~/.config/opencode/commands`.
    - Gemini CLI: `~/.gemini/commands/*.toml`.
    - I vecchi prompt di Codex (deprecati) vengono tolti.
-6. **`config.json`.** Parte dai default, aggiunge i percorsi rilevati (Unity CLI ed Editor, Unreal, Nucleon, Blender, FabCLI, uv, Python, VoxelAI) e tiene **sempre** i valori che avevi già impostato. Alla fine lancia `scripts/doctor.ps1`.
+6. **`config.json`.** Parte dai default, aggiunge i percorsi rilevati (Unity CLI ed Editor, Unreal, Nucleon, NucleonModeller, Blender, FabCLI, uv, Python, VoxelAI) e tiene **sempre** i valori che avevi già impostato. Alla fine lancia `scripts/doctor.ps1`.
 7. **Ricevuta.** `~/.agents/skillkit/game-developer.json` registra host, moduli, link, comandi e MCP creati. Serve a `update`, `doctor` e `uninstall`. Gli host e i moduli nuovi rilevati dopo l'ultima installazione vengono aggiunti da soli.
 
 Dall'interno della skill installata, l'agente aggiorna con `node scripts/update.mjs`: trova il repo dalla ricevuta e, se non c'è più, lo riclona.
@@ -56,7 +56,7 @@ Dall'interno della skill installata, l'agente aggiorna con `node scripts/update.
 
 - Unity CLI (se manca): `$env:UNITY_CLI_CHANNEL='beta'; irm https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.ps1 | iex`, poi `unity auth login`. L'installer ti avvisa se la sessione è scaduta.
 - FabCLI (solo stile realistico): estrai lo zip delle [release](https://github.com/zirklerite/FabCLI/releases) in `%LOCALAPPDATA%\fabcli\`. L'installer lo trova lì o sul PATH.
-- Blender (solo edifici e hero prop): pannello N → MCP → Start MCP Server.
+- Blender (solo asset di progetti vecchi): pannello N → MCP → Start MCP Server.
 - Realistico: Unreal **5.8+** dal Launcher. In Claude Code: `/plugin install unreal-engine-skills-for-claude-code@claude-plugins-official`. Nel progetto abilita Unreal MCP + All Toolsets ([unreal-loop.md](game-developer/references/unreal-loop.md)).
 
 ## Nucleon (engine: nucleon)
@@ -82,4 +82,4 @@ Verifica: `unity command gds_ping`. CoplayDev unity-mcp è opzionale (fallback):
 - HDRI sui materiali dei prop (come skybox va bene)
 - Piazzare muri / alberi uno a uno: si scrive la spec
 - TerminalMCP `--http`
-- Aprire Unity / Nucleon / Blender / Unreal / Godot prima del lock del GDD (il motore lo sceglie il proprietario; fanno eccezione i due prototipi, che non ne usano uno)
+- Aprire Unity / Nucleon / Unreal / Godot prima del lock del GDD (il motore lo sceglie il proprietario; fanno eccezione i due prototipi, che non ne usano uno)

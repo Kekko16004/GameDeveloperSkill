@@ -6,12 +6,10 @@ Run `scripts/doctor.ps1` from the skill folder (or pass `-ProjectPath`). Prints 
 |---|---|
 | node | Node ≥ 18 |
 | python | Python ≥ 3.10 |
-| uvx | uv / uvx on PATH or `%USERPROFILE%\.local\bin\uvx.exe` |
+| nmodeller | NucleonModeller on PATH, in `paths.nmodeller` or `NMODELLER_BIN`; WARN when a helper beside it is missing |
 | unity-cli | `unity --version` |
 | unity-editor | `unity editors --installed` has at least one 6000.x if engine=unity |
 | unity-auth | `unity auth status` (WARN if logged out) |
-| blender-exe | blender.exe |
-| blender-socket | TCP 9876 (WARN if Blender closed) |
 | voxelai | folder with `mcp_server` |
 | playwright | skip if kilo already has MCP playwright |
 | design-skill | `designer` skill folder |

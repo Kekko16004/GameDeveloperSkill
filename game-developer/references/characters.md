@@ -8,11 +8,10 @@ Mixamo is unmaintained since 2025 (auto-rigger often down). Use CC0 packs that a
 | Blocky / prototype chars with animations | Kenney Animated Characters (Protagonists / Survivors / Retro), Kenney Prototype Kit | CC0 | FBX/glTF, 8–27 clips |
 | Any humanoid + big clip library | Quaternius **Universal Base Characters** (6 bodies, 20 hairstyles) + **Universal Animation Library** Standard (45 clips: locomotion, combat, emotes) | CC0 | Humanoid rig, retargets in Unity; itch "name your price" → $0 |
 | Realistic-ish | Poly Haven models (no rig) — avoid for characters | CC0 | props only |
-| Missing hero character | Poly Pizza (Blender MCP) rigged search, then UAL retarget | CC0/CC-BY | check `animations` flag in result |
 
-**Custom character, backend of D5** ([nmodeller.md](nmodeller.md)): with `nmodeller` (or `auto` routing it there) the body is built in NModeller (`blobs` → `sculpt` → garments `extract` → `armature`/`rig`/`pose` → LOD and collisions, `check-glb --profile nucleon`) through the `master-modeller` skill; IK, shape keys, hair strands and cloth simulation stay Blender. CC0 packs above are unchanged and remain the default for non-hero characters.
+**Custom character or creature** ([nmodeller.md](nmodeller.md)): made in NucleonModeller through the `master-modeller` skill, by request, delivery and receipt. Body, garments, hair or fur, one skeleton, IK, expressions, clips with their speed and events all come in the delivery. CC0 packs above stay the choice for minor characters.
 
-Worker: `gd-character-artist` ([specialists.md](specialists.md)); for the engine side of a hero character built from references it follows the Nucleon team's `nc-character-artist` method (`D:\Nucleon\.claude\agents\nc-character-artist.md`: MPFB/MakeHuman CC0 base in headless Blender, likeness, skin / eye / hair / clothes, face blend shapes, Lab checks) on the game's own files.
+Worker: `gd-character-artist` ([specialists.md](specialists.md)); for the engine side of a hero character built from references it follows the Nucleon team's `nc-character-artist` method (skin, eye and hair materials, face shapes, Character Lab checks) on the game's own files.
 
 ## Nucleon setup (default engine)
 

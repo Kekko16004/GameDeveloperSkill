@@ -7,8 +7,8 @@ additions. The engine guide is [`references/web-loop.md`](../../references/web-l
 | Folder | What it holds |
 |---|---|
 | `design/block/` | the block as data (`block.json`), what follows from it (`plan.py`) and the tests that it holds together |
-| `models/make_block.py` | builds the block in Blender from its design (beveled) |
-| `models/make_block_plain.py` | the same file name with the standard library only (a plain box): for a machine without Blender |
+| `models/make_block.py` | builds the block in NucleonModeller from its design (beveled) |
+| `models/make_block_plain.py` | the same file name with the standard library only (a plain box): for a first run without the modeller |
 | `rules/` | the rules, a plain Rust crate with tests: deterministic, a fixed step, no drawing |
 | `page/` | Babylon.js, TypeScript and Vite; `page/wasm/` hands the rules to the browser, one call per frame |
 | `page/src/quality.ts` | the quality levels and the choice, pure, tested by `bun test` (`quality.test.ts`) |
@@ -20,7 +20,7 @@ additions. The engine guide is [`references/web-loop.md`](../../references/web-l
 
 Python 3.10 or later, bun, Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`),
 `wasm-bindgen-cli` in the version `page/wasm/Cargo.toml` pins (`cargo install wasm-bindgen-cli --version 0.2.130 --locked`),
-Playwright's Chromium (`bunx playwright install chromium`). Blender is optional (`make_block_plain.py` needs none);
+Playwright's Chromium (`bunx playwright install chromium`). NucleonModeller is optional (`make_block_plain.py` needs none);
 `wasm-opt` is used when it is on the path.
 
 ## Commands
@@ -31,7 +31,7 @@ From this folder (Git Bash on Windows; `python` is the Windows launcher's, `cygp
 python -m unittest discover -s design -t .
 cargo test --manifest-path rules/Cargo.toml
 python models/make_block_plain.py page/public
-#   or, with Blender:  PYTHONPATH=. blender -b --factory-startup --python-use-system-env -P models/make_block.py -- "$(cygpath -w "$PWD/page/public")"
+#   or, beveled:  python models/make_block.py page/public
 cd page && bun install && bun test && bunx tsc --noEmit && bun run build && cd ..
 cd tools && bun install && bunx playwright install chromium && bun run measure.ts ../page/dist check --runs 1 --seconds 5
 python <skill>/scripts/web_gate.py . --out .gds/lint/scene-lint-web.json      # the four checks above in one call

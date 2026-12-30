@@ -1,40 +1,42 @@
-"""Builds the block in Blender from its design and writes block.glb into the folder given.
+"""Builds the block in NucleonModeller from its design and writes block.glb into the folder given.
 
-    PYTHONPATH=. blender -b --factory-startup --python-use-system-env -P models/make_block.py -- <absolute output folder>
+    python models/make_block.py <output folder>          NMODELLER_BIN or `nmodeller` on PATH
+
+make_block_plain.py writes the same file name with the standard library only (a plain box, no bevel).
 """
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-import bpy
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from design.block import plan  # noqa: E402
 
-from design.block import plan
 
-out = Path(sys.argv[sys.argv.index("--") + 1])
-bpy.ops.wm.read_factory_settings(use_empty=True)
+def script():
+    # The design has y up and z forward, the modeller z up: the export turns it back. Colours are sRGB, 0 to 1.
+    width, height, length = plan.DESIGN["size"]
+    x, y, z = plan.centre()
+    return (f'block = box({width}, {length}, {height}) | bevel("all", {plan.DESIGN["bevel"]}, 3) | move({x}, {-z}, {y}) '
+            f'| mat("block", color=({", ".join(map(str, plan.DESIGN["colour"]))}), roughness=0.5)\n')
 
-width, height, length = plan.DESIGN["size"]
-x, y, z = plan.centre()
-# The design has y up and z forward, Blender z up: the glTF export turns it back.
-bpy.ops.mesh.primitive_cube_add(size=1, location=(x, -z, y))
-block = bpy.context.object
-block.name = "block"
-block.scale = (width, length, height)
-bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
 
-bevel = block.modifiers.new("bevel", "BEVEL")
-bevel.width = plan.DESIGN["bevel"]
-bevel.segments = 3
+def main():
+    exe = os.environ.get("NMODELLER_BIN") or shutil.which("nmodeller")
+    if not exe:
+        sys.exit("nmodeller not found: set NMODELLER_BIN, or use make_block_plain.py for a first run")
+    out = Path(sys.argv[1]).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "block.forma").write_text(script(), encoding="utf-8")
+        made = subprocess.run([exe, "eval", "--scene", "block.forma", "--out", "block.glb"], cwd=tmp, capture_output=True, text=True)
+        if made.returncode:
+            sys.exit((made.stderr or made.stdout).strip())
+        shutil.copy(Path(tmp) / "block.glb", out / "block.glb")
+    print(f"block.glb: {(out / 'block.glb').stat().st_size} bytes")
 
-material = bpy.data.materials.new("block")
-material.use_nodes = True
-# One side only: faces turned inside out then show at once, instead of being lit wrongly.
-material.use_backface_culling = True
-shader = material.node_tree.nodes["Principled BSDF"]
-shader.inputs["Base Color"].default_value = (*plan.DESIGN["colour"], 1.0)
-shader.inputs["Roughness"].default_value = 0.5
-block.data.materials.append(material)
 
-out.mkdir(parents=True, exist_ok=True)
-glb = out / "block.glb"
-bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_apply=True)
-print(f"block.glb: {glb.stat().st_size} bytes")
+if __name__ == "__main__":
+    main()

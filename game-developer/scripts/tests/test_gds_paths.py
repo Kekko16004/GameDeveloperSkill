@@ -195,16 +195,18 @@ class Check(unittest.TestCase):
 
 
 class ModelBackend(unittest.TestCase):
-    def test_question_then_answer_and_content_root_untouched(self):
+    def test_native_never_asked_and_content_root_untouched(self):
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(gp.model_backend(d), {"backend": None, "ask": True, "default": "blender"})
+            self.assertEqual(gp.model_backend(d), {"backend": "nmodeller", "ask": False})
             gp.set_content(d, "game", "nucleon")
             data = gp.set_model_backend(d, "nmodeller")
             self.assertEqual(gp.model_backend(d), {"backend": "nmodeller", "ask": False})
             self.assertEqual((data["contentMode"], data["contentRoot"]), ("game", "Content/Game"))     # Q0b answer kept
             with self.assertRaises(ValueError):
-                gp.set_model_backend(d, "maya")
+                gp.set_model_backend(d, "blender")
             self.assertEqual(json.loads(json.dumps(gp.load_project(d)))["modelBackend"], "nmodeller")
+            gp.save_project(d, dict(data, modelBackend="blender"))                                        # an old project
+            self.assertEqual(gp.model_backend(d), {"backend": "nmodeller", "ask": False, "old": "blender"})
 
 
 class Workflow(unittest.TestCase):
