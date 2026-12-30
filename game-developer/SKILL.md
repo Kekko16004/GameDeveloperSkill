@@ -64,10 +64,10 @@ Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "
 ## Il ciclo di lavoro
 
 1. **Lavori pronti:** `tasks.py ready --json`. Lancia insieme, in un solo messaggio, quelli che scrivono file diversi (`OWNS` disgiunti), fino a `parallel.maxWorkers`. Un posto libero si riempie subito.
-2. **A chi:** `brief.py --project PROJECT ID …` prepara un foglio per lavoro e dice a quale specialista darlo ([specialists.md](references/specialists.md)). Lo specialista riceve solo la riga stampata: mai la conversazione, mai guide copiate da te.
+2. **A chi:** `brief.py --project PROJECT ID …` prepara un foglio per lavoro e dice a quale specialista darlo ([specialists.md](references/specialists.md)). Lo specialista riceve solo la riga stampata, mai la conversazione o guide copiate.
 3. **Un motore, un guidatore:** l'editor si usa solo con il suo lock. Nucleon può avere un editor per livello, quanti ne dice `ncli lock max-parallel`.
 4. **Chiusura:** leggi le prove in `.gds/gates/`, **guarda le immagini**, poi `tasks.py verify` e `tasks.py done ID`. Dopo due tentativi falliti `block ID --reason "…"` e avanti con ciò che non dipende da lui. Lo stato lo cambia solo `tasks.py`.
-5. **Fai vedere:** a ogni passo visibile `showcase.py shot --image … --before … --caption "…"`; a ogni tappa `showcase.py stage`; mappa con `showcase.py map` appena si sa l'ambientazione. Una riga al proprietario su cosa è cambiato **nel gioco**.
+5. **Fai vedere:** a ogni passo visibile `showcase.py shot --image … --before … --caption "…"`; a ogni tappa `showcase.py stage`; mappa con `showcase.py map` appena si sa l'ambientazione. Una riga al proprietario: cosa cambia **nel gioco**.
 6. **Ascolta:** `panel.py --heartbeat` e `--drain`; quello che ha premuto viene prima del resto.
 7. **Ogni 10 lavori:** tutti i test, controllo della scena, `slop_check.py`, `gds_paths.py check`, salvataggio in git, `tasks.py summary`.
 
@@ -79,7 +79,7 @@ La sessione continua fino alla fine della tappa. Se si interrompe, `/resumegame`
 - La regola che lo rende unico non si vede nel primo minuto.
 - Una foto che potrebbe venire da qualunque altro gioco: oggetti di famiglie diverse, kit gratuito lasciato com'era, scena grigia e piatta, forme provvisorie rimaste.
 - Interfaccia fatta di riquadri arrotondati, vetro sfocato, sfumature viola, caratteri predefiniti, emoji: [visual-identity.md](references/visual-identity.md) §3.
-- Testi che andrebbero bene in ogni gioco ("Il tuo viaggio inizia").
+- Testi buoni per ogni gioco ("Il tuo viaggio inizia").
 - Azioni senza risposta: [game-feel.md](references/game-feel.md).
 
 **Per il lavoro**
@@ -98,7 +98,7 @@ Condizioni di ogni prova: [gates.md](references/gates.md), unico elenco valido.
 
 | Serve | Guida |
 |---|---|
-| Ordine dei lavori e dipendenze · registro | [pipeline.md](references/pipeline.md) · [task-decomposition.md](references/task-decomposition.md) |
+| Ordine dei lavori · registro | [pipeline.md](references/pipeline.md) · [task-decomposition.md](references/task-decomposition.md) |
 | Nucleon | [nucleon-loop.md](references/nucleon-loop.md) |
 | Unity | [unity-loop.md](references/unity-loop.md), [unity-cli.md](references/unity-cli.md), [gds-editor.md](references/gds-editor.md) |
 | Web | [web-loop.md](references/web-loop.md) |
