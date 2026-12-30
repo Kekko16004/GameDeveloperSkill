@@ -15,8 +15,9 @@ Engine docs `EFFECTS.md`, `LIGHTING.md` (fog), `POSTPROCESS.md`. When and how st
 - **On**: `volumetricFog = {density, height, falloff, anisotropy, distance, quality}`. Start at density 0.02-0.05, anisotropy 0.3-0.5, `distance` as short as the scene allows: the depth slices are spread over it. Per lamp: `fogScatter`, `volumetricScattering` (1 = physical), `castShadows` so that a post cuts the beam. Local fog: a fog volume.
 - `heightFog` is another, analytic effect: haze over distance, no beams.
 - **Wrong if** the hero turns grey (density too high or fog between camera and hero), the beam is a hard cone from its first centimetre, steps run along it, or it trails behind a moving blocker (temporal history).
+- **A hard white disc on the sky, cut by a wall, is not fog**: it is the glow sprite the engine puts on every lamp. `light:setSize(0)` removes it (then give the lamp a glowing bulb), `NC_GLOW_DEPTH=1` hides it behind things and fades it.
 - **Pair**: with a blocker crossing the beam. The shadow inside the beam is the proof.
-- **Path**: `fogActive` and `fogLights` above 0. **Limit**: a coarse grid (the balanced profile caps it at High), so thin blockers blur.
+- **Path**: `fogActive` and `fogLights` above 0. **Limit**: a coarse grid (the balanced profile caps it at High): a post 10 cm wide leaves no shadow in the beam, a bar of 20 cm across it does.
 
 ## 11 Motion blur
 - **Use** little: to join the poses of something fast. Never on the interface, never to hide a poor clip.

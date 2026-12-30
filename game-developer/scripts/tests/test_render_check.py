@@ -2,6 +2,7 @@
 """Tests of render_check.py and of its scene: the player is a stand-in, so every kind of false proof can be made on purpose.
   python scripts/tests/test_render_check.py [-v]"""
 import contextlib
+import importlib.util
 import io
 import json
 import math
@@ -10,6 +11,7 @@ import re
 import struct
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 
@@ -18,6 +20,7 @@ import render_check as rc  # noqa: E402
 import render_scene as scene  # noqa: E402
 
 W, H = 24, 16
+PIL = importlib.util.find_spec("PIL") is not None
 
 
 def picture(path, tone):
@@ -38,11 +41,14 @@ class Player:
         if self.lies.get("crash") == cid:
             raise rc.Bad("scena non pronta al fotogramma 8")
         want = {k: (5 if isinstance(v, str) and v.startswith(">") else v) for k, v in case["expect"].get(side, {}).items()}
+        want.update({"switch:" + k: bool(v) and self.lies.get("switch") != cid for k, v in cfg["switches"].items()})
         tone = 60 if side == "b" else 0
         if self.lies.get("equal") == cid:
             tone = 0
         if self.lies.get("noise") == cid:
             tone = {"A": 0, "B": 3, "A2": 3}.get(tag, 0)
+        if self.lies.get("faint") == cid and side == "b":
+            tone = 5
         if self.lies.get("path") == cid and side == "b":
             want = {k: False for k in want}
         for i, n in enumerate(cfg["shots"].values()):
@@ -61,11 +67,13 @@ class Flow(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.d = self.tmp.name
-        self.keep = rc.play, scene.write
+        self.keep = rc.play, scene.write, rc.board
+        if not PIL:
+            rc.board = lambda cases, out, cell=480: picture(out, 0)
         scene.write = self.small
 
     def tearDown(self):
-        rc.play, scene.write = self.keep
+        rc.play, scene.write, rc.board = self.keep
         self.tmp.cleanup()
 
     @staticmethod
@@ -114,7 +122,8 @@ class Flow(unittest.TestCase):
         rows = [l for l in self.report().splitlines() if re.match(r"\| \d\d \|", l)]
         self.assertEqual(len(rows), 12)
         self.assertTrue(all("| N/D |" in r for r in rows))                      # a software renderer has no cost
-        self.assertEqual(rc.read_png(os.path.join(self.d, rc.BOARD))[0], 3 * (2 * 320 + 18))
+        if PIL:
+            self.assertEqual(rc.read_png(os.path.join(self.d, rc.BOARD))[0], 2 * (3 * 480 + 16) + 3 * 28)
 
     def test_an_untouched_report_has_twelve_rows_and_no_claims(self):
         self.drawn()
@@ -146,10 +155,31 @@ class Flow(unittest.TestCase):
         self.drawn(noise="05")
         self.refused("05", "quanto due prove uguali")
 
+    def test_a_difference_that_only_a_meter_sees(self):
+        self.drawn(faint="04")
+        self.assertGreater(rc.load(self.d)["cases"]["04"]["diff"]["mean"], 4)
+        self.refused("04", "si misura ma non si vede")
+
+    def test_grain_is_not_a_visible_difference(self):
+        a, b = os.path.join(self.d, "a.png"), os.path.join(self.d, "b.png")
+        rc.write_png(a, W, H, bytes([100]) * (W * H * 3))
+        rc.write_png(b, W, H, bytes(100 + (20 if (i // 3 + i // 3 // W) % 2 else -20) for i in range(W * H * 3)))
+        d = rc.compare(a, b, os.path.join(self.d, "map.png"))
+        self.assertEqual((d["mean"], d["share"], d["visible"]), (20, 1, 0))
+        self.assertEqual(rc.read_png(os.path.join(self.d, "map.png"))[:2], (W, H))
+
     def test_another_path_in_the_player(self):
         code, out = self.drawn(path="06")
         self.assertIn("attention", next(x for x in out["done"] if x["id"] == "06"))
         self.refused("06", "percorso diverso dal dichiarato")
+
+    def test_a_switch_that_was_asked_and_did_not_take(self):
+        self.drawn(switch="02")
+        self.refused("02", "switch:NC_TAA_STEADY_EDGES = false, dichiarato true")
+        self.judge("03")
+        self.do("report")
+        rows = [l for l in self.report().splitlines() if re.match(r"\| \d\d \|", l)]
+        self.assertTrue(all("in A e B: NC_TAA_FIXED_SAMPLE = 0, NC_TAA_STEADY_EDGES = 1" in r for r in rows))    # the control used is in every row
 
     def test_something_else_changed_too(self):
         self.drawn(exposure="10")
@@ -232,6 +262,8 @@ class Flow(unittest.TestCase):
         bad(lambda p: p["cases"][0].update(expect={"a": {}}), "expect")
         bad(lambda p: p["cases"][0].update(camera=[0, 1, 2]), "camera")
         bad(lambda p: p.pop("base"), "base")
+        bad(lambda p: p.update(switches={"NC_TAA_FIXED_SAMPLE": "off"}), "valore 0 o 1")     # the engine reads a word as 0
+        bad(lambda p: p["cases"][1]["b"].update(switches={"TAA": 1}), "nome NC_")
 
     def test_another_game_is_copied_never_touched(self):
         with tempfile.TemporaryDirectory() as game:
@@ -254,7 +286,7 @@ class Flow(unittest.TestCase):
 
 class RealRunner(unittest.TestCase):
     """play() against a small shell script in place of the engine's own."""
-    def play(self, body):
+    def play(self, body, timeout=20):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "tools", "build"))
             os.makedirs(os.path.join(d, "p", "Content", "Scripts"))
@@ -262,7 +294,7 @@ class RealRunner(unittest.TestCase):
                 f.write("cd '%s'\n%s\n" % (d, body))
             picture(os.path.join(d, "04_A.png"), 0)                             # an old picture of a run before this one
             cfg = rc.side_config(rc.builtin_plan(), rc.builtin_plan()["cases"][3], "a", d, "A")
-            return rc.play(d, os.path.join(d, "p"), cfg, "64x64", os.path.join(d, "log.txt"), 20)
+            return rc.play(d, os.path.join(d, "p"), cfg, "64x64", os.path.join(d, "log.txt"), timeout)
 
     def fails(self, body, words):
         with self.assertRaises(rc.Bad) as e:
@@ -278,6 +310,32 @@ class RealRunner(unittest.TestCase):
         ok = self.play("""echo "[nc] software rasterizer: llvmpipe (x) draws on the processor"; echo png > 04_A.png
                           echo '{"shot":"04_A.png","stats":{"ssao":false}}' > 04_A.jsonl; """ + done)
         self.assertEqual((ok["software"], ok["renderer"], ok["shots"]["04_A.png"]), (True, "llvmpipe (x)", {"ssao": False}))
+
+    @unittest.skipIf(os.name == "nt", "sh")
+    def test_the_switches_reach_the_player_as_numbers(self):
+        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
+                          echo '{"done":true}' >> 04_A.jsonl""")
+        self.assertEqual(ok["shots"]["04_A.png"], {"env": "01"})
+
+    @unittest.skipIf(os.name == "nt", "sh")
+    def test_a_timeout_takes_the_player_with_it(self):
+        with tempfile.TemporaryDirectory() as keep:
+            pid = os.path.join(keep, "pid")
+            with self.assertRaises(rc.Bad) as e:
+                self.play("sleep 60 & echo $! > '%s'; wait" % pid, timeout=1)
+            self.assertIn("non ha finito in 1 s", str(e.exception))
+            with open(pid, encoding="utf-8") as f:
+                child = int(f.read())
+            for _ in range(50):
+                try:
+                    with open("/proc/%d/stat" % child, encoding="utf-8") as f:
+                        gone = f.read().rsplit(")", 1)[1].split()[0] == "Z"
+                except OSError:
+                    gone = True
+                if gone:
+                    break
+                time.sleep(0.1)
+            self.assertTrue(gone or not os.path.isdir("/proc"), "the child of the shell is still running")
 
     def test_no_engine(self):
         with self.assertRaises(rc.Bad) as e:
@@ -313,6 +371,7 @@ class Parts(unittest.TestCase):
         names = {e["name"] for e in scene.level()["entities"]}
         for c in plan["cases"]:
             used = set(c.get("hide", [])) | set(c.get("moves", {})) - {"camera"}
+            self.assertTrue(all(c["expect"][x]["taa"] for x in "ab"), c["id"])
             for side in [c.get("a", {}), c.get("b", {})] + list((c.get("extra") or {}).values()):
                 used |= set(side.get("materials", {})) | set(side.get("water", {})) | set(side.get("show", []))
                 self.assertLessEqual({m for m in side.get("materials", {}).values()}, set(scene.MATERIALS), c["id"])

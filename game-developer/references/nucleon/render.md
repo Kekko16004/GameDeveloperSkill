@@ -24,7 +24,7 @@ Read this page, then only the file of the technique you touch. Keys and traps co
 3. **Ask the player, not the settings.** The path really used is in `Lighting.getStats()`, `Water.getStats()` and `model:getMaterialState(slot)`; the parity dump shows what was written, not what ran.
 4. **One change per pair.** Same camera, exposure (automatic exposure off), clock, seed, frame. Then look at it with the grade on and off.
 5. A surface too bright or too dull: `require("nc.lookreport").start()` in the running game splits it into light, base colour and roughness before you touch anything.
-6. Edges in little squares have four causes, each with its own cure: a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
+6. Edges in little squares have five causes, each with its own cure: the temporal filter held on one sample ([look.md](look.md) "Clean edges"), a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
 
 ## Prove it: `scripts/render_check.py`
 
@@ -37,8 +37,9 @@ python SKILL/scripts/render_check.py --dir OUT judge 04 --state verificato --not
 python SKILL/scripts/render_check.py --dir OUT report && python SKILL/scripts/render_check.py --dir OUT check
 ```
 
-- **In your game**: `render_check.py plan > PLAN.json`, change `level`, cameras, entity names and materials, then `init --from GAME --plan PLAN.json`. It works on a copy; 04, 05, 06, 10, 11 and 12 usually need only the camera and the names to hide.
-- **Look at every picture** before `judge`: B next to A, then the sequence. `run` never gives a state. `verificato` is refused when a picture is missing or was replaced, A equals B, the difference is no larger than between two equal runs, the player used another path, or something else changed too.
+- **In your game**: `render_check.py plan > PLAN.json`, change `level`, cameras, entity names and materials, then `init --from GAME --plan PLAN.json`. It works on a copy; `switches = {NC_X = 0 or 1}` (whole plan, case or side) go to the player, are asked back from it and are written in every row; 04, 05, 06, 10, 11 and 12 usually need only the camera and the names to hide.
+- **Look at every picture** before `judge`: B next to A, the map of the difference, then the sequence. `run` never gives a state. `verificato` is refused when a picture is missing or was replaced, A equals B, the difference is no larger than between two equal runs or **changes less than 1 % of the picture to the eye**, the player used another path, or something else changed too.
+- A pair nobody can tell apart is a badly placed camera: go closer, to the spot where the technique works (a contact, a shadow edge, still water at a low angle). Each case says in `look` what to watch. Final pictures at 960x540 or more.
 - States: `verificato`, `parziale`, `non supportato`, `non verificato`. The last three need `--limit`.
 - A software renderer draws, it does not measure: the cost stays `N/D`. On a real card add `--time 600` for the median and p95 difference (written, not yet run on one).
 - An engine limit is written down (what, proof, consequence, what it would take) and goes to the engine inbox ([core.md](core.md) §12). Never hide it behind a trick in the scene.

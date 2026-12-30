@@ -22,7 +22,7 @@ Keys of the level or project `lighting` table; engine docs `LIGHTING.md`, `WATER
 - **Little squares along the shadow edge of a round thing** are the texels of the local lamp's map: soft shadows with an honest `lightSize` remove them; so does a shorter lamp `range`. Then look at the mesh: a sphere of 20 segments has a stepped shade whatever the shadow does.
 - **Wrong if** the shadow is as soft at the foot as far away (a plain blur), detaches from the foot (bias), or flickers when the caster moves.
 - **Pair**: one caster moving away from a wall, the lamp to the side so that the shadow is not hidden behind the thing.
-- **Path**: `getStats().softShadows`. **Limit**: one `lightSize` for all the local lamps.
+- **Path**: `getStats().softShadows`. **Limit**: one `lightSize` for all the local lamps; only paged shadows read each lamp's own `sourceRadius`, so fill in both with the same number.
 
 ## 07 Planar reflection
 - **Use** for one flat surface that matters: a puddle in front of the hero, a floor, a pool. Everything else takes screen reflections and captures.

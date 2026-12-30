@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import statistics
 import struct
 import subprocess
@@ -36,7 +37,8 @@ IDS = ["%02d" % i for i in range(1, 13)]
 MOVING = ("06", "07", "09", "10", "11")       # these need a sequence too: one picture cannot show them
 COLUMNS = ("N.", "Tecnica", "Scena e istante", "Controllo", "Metodo richiesto", "Metodo effettivo", "Prove", "Giudizio visivo", "Costo ms",
            "Limite", "Gap", "Stato")
-READY, SETTLE = 6, 8                           # frames before the clock of a case starts, then frames with everything still
+SQUARE, SEEN = 8, 0.01                         # a verified pair differs, to the eye, on at least this share of the picture
+READY, SETTLE = 6, 16                          # frames before the clock of a case starts, then frames with everything still
 NOT_COPIED = {".git", ".gds", ".nucleon", "Saved", "launch", "node_modules"}
 
 
@@ -100,14 +102,26 @@ def write_png(path, w, h, rgb):
                 chunk(b"IEND", b""))
 
 
-def compare(a, b):
-    """{mean, share}: the mean difference (0..255) and the share of pixels that moved by more than 6 levels in a channel."""
+def compare(a, b, out=None):
+    """{mean, share, visible}: the mean difference (0..255), the share of pixels that moved by more than 6 levels in a channel, and the share of
+    the picture where a person sees it: squares of 8 x 8 whose average colour moved by more than 8 levels (grain averages out, a change stays).
+    out: the map of the differences, four times stronger, dark where nothing changed."""
     (wa, ha, pa), (wb, hb, pb) = read_png(a), read_png(b)
     if (wa, ha) != (wb, hb):
         raise Bad("le due immagini hanno misure diverse: %dx%d e %dx%d" % (wa, ha, wb, hb))
-    d = [abs(x - y) for x, y in zip(pa, pb)]
-    moved = sum(1 for i in range(0, len(d), 3) if d[i] > 6 or d[i + 1] > 6 or d[i + 2] > 6)
-    return {"mean": round(sum(d) / len(d), 4), "share": round(moved / (wa * ha), 5)}
+    d = [y - x for x, y in zip(pa, pb)]
+    top = [max(abs(d[i]), abs(d[i + 1]), abs(d[i + 2])) for i in range(0, len(d), 3)]
+    if out:
+        ramp = [(min(255, 14 + 5 * t), min(255, 15 + 2 * t), min(255, 20 + max(0, 2 * t - 90))) for t in range(256)]
+        write_png(out, wa, ha, bytes(c for t in top for c in ramp[t]))
+    n, seen = 0, 0
+    for y in range(0, ha, SQUARE):
+        for x in range(0, wa, SQUARE):
+            w, h = min(SQUARE, wa - x), min(SQUARE, ha - y)
+            rows = [d[((y + k) * wa + x) * 3:((y + k) * wa + x + w) * 3] for k in range(h)]
+            n += 1
+            seen += any(abs(sum(sum(row[c::3]) for row in rows)) > 8 * w * h for c in range(3))
+    return {"mean": round(sum(map(abs, d)) / len(d), 4), "share": round(sum(1 for t in top if t > 6) / len(top), 5), "visible": round(seen / n, 4)}
 
 
 def spread(path):
@@ -121,44 +135,38 @@ def sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-FONT = {"0": "0110100110011001100101100000", "1": "0010011000100010001001110000", "2": "0110100100010010010011110000",
-        "3": "1110000101100001000111100000", "4": "0010011010101111001000100000", "5": "1111100011100001000111100000",
-        "6": "0110100011101001100101100000", "7": "1111000100100010010001000000", "8": "0110100101101001100101100000",
-        "9": "0110100101110001000101100000", "A": "0110100110011111100110010000", "B": "1110100111101001100111100000"}
-
-
-def board(pairs, out, cell=320):
-    """Twelve rows of two pictures, three to a line, with their number: pairs = [(id, a.png, b.png)]. A missing pair is a dark box."""
-    first = next((p for _, p, _ in pairs if p), None)
+def board(cases, out, cell=480):
+    """One picture to read it all: per technique its name and state, what to look at, then A, B and the map of the difference.
+    cases = [(id, name, state, look, share a person sees or None, [a.png, b.png, map.png] or None)]"""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        raise Bad("la tavola vuole Pillow: python -m pip install pillow")
+    first = next((p for *_, p in cases if p), None)
     if not first:
         raise Bad("nessuna coppia da montare: prima `run`")
-    w0, h0, _ = read_png(first)
-    ch, gap, top = cell * h0 // w0, 6, 26
-    W, H = 3 * (2 * cell + 3 * gap), 4 * (ch + top + gap)
-    img = bytearray(b"\x16\x17\x1a" * (W * H))
-
-    def text(x, y, s, color=(240, 240, 240), k=3):
-        for n, c in enumerate(s):
-            for i, on in enumerate(FONT.get(c, "0" * 28)):
-                if on == "1":
-                    for dy in range(k):
-                        o = ((y + (i // 4) * k + dy) * W + x + n * 5 * k + (i % 4) * k) * 3
-                        img[o:o + 3 * k] = bytes(color) * k
-    for n, (cid, a, b) in enumerate(pairs):
-        x0, y0 = (n % 3) * (2 * cell + 3 * gap) + gap, (n // 3) * (ch + top + gap)
-        text(x0, y0 + 3, cid, (255, 190, 90))
-        for side, (letter, path) in enumerate((("A", a), ("B", b))):
-            x = x0 + side * (cell + gap)
-            text(x + (48 if not side else 0), y0 + 3, letter)
-            if not path:
+    with Image.open(first[0]) as im:
+        ch = round(cell * im.height / im.width)
+    gap, top, edge = 8, 74, 28
+    wide = 3 * cell + 2 * gap
+    img = Image.new("RGB", (2 * wide + 3 * edge, 6 * (ch + top + edge) + edge), (20, 21, 24))
+    draw = ImageDraw.Draw(img)
+    big, small = ImageFont.load_default(26), ImageFont.load_default(17)
+    tone = {"verificato": (126, 200, 130), "parziale": (236, 190, 96)}
+    for n, (cid, name, state, look, seen, paths) in enumerate(cases):
+        x0, y0 = edge + (n % 2) * (wide + edge), edge + (n // 2) * (ch + top + edge)
+        draw.text((x0, y0), "%s  %s" % (cid, name), font=big, fill=(244, 240, 232))
+        draw.text((x0 + wide, y0 + 6), state, font=small, fill=tone.get(state, (226, 120, 104)), anchor="ra")
+        draw.text((x0, y0 + 38), "Guarda: %s" % look, font=small, fill=(186, 188, 194))
+        for k, label in enumerate(("A  spento", "B  acceso", "differenza x4" + (", si vede sul %.0f%%" % (100 * seen) if seen is not None else ""))):
+            x, y = x0 + k * (cell + gap), y0 + top
+            if not paths:
+                draw.rectangle((x, y, x + cell, y + ch), fill=(32, 33, 37))
                 continue
-            w, h, p = read_png(path)
-            for y in range(ch):
-                sy = min(h - 1, y * h // ch)
-                line = b"".join(p[(sy * w + sx * w // cell) * 3:(sy * w + sx * w // cell) * 3 + 3] for sx in range(cell))
-                o = ((y0 + top + y) * W + x) * 3
-                img[o:o + cell * 3] = line
-    write_png(out, W, H, bytes(img))
+            with Image.open(paths[k]) as im:
+                img.paste(im.convert("RGB").resize((cell, ch), Image.LANCZOS), (x, y))
+            draw.text((x + 10, y + ch - 28), label, font=small, fill=(255, 255, 255), stroke_width=2, stroke_fill=(20, 21, 24))
+    img.save(out)
 
 
 # ---------------------------------------------------------------- the driver inside the player
@@ -194,6 +202,8 @@ CreateThread(function()
       if not done then error("materiale " .. file .. " su " .. name .. ": " .. tostring(why)) end
       mats[name] = {o, file:match("([^/]+)%.%w+$")}
     end
+    -- the engine draws a glow sprite on every lamp before the scene, so a wall cuts it into a hard disc on the sky
+    for _, name in ipairs(C.noGlow) do ent(name).object:setSize(0) end
     for name, keys in pairs(C.water) do Water.set(ent(name).water, keys) end
   end, debug.traceback)
   if not ok then return fail(err) end
@@ -250,6 +260,11 @@ CreateThread(function()
     for k, v in pairs(Lighting.getStats()) do if type(v) ~= "table" then s[k] = v end end
     if Water and Water.getStats then for k, v in pairs(Water.getStats()) do s["water." .. k] = v end end
     for name, m in pairs(mats) do s["material:" .. name] = m[1]:getMaterialState(0) == "ready" and m[2] or m[1]:getMaterialState(0) end
+    for key in pairs(C.switches) do                       -- the value that is running, not the one that was asked
+      local e = FeatureToggles and FeatureToggles.explain and FeatureToggles.explain(key)
+      s["switch:" .. key] = e and e.effective or false
+      if not e then s["switch:" .. key] = "sconosciuto" end
+    end
     if Graphics then
       if Graphics.getQuality then s.quality = Graphics.getQuality() end
       if Graphics.getRenderProfile then s.renderProfile = Graphics.getRenderProfile() end
@@ -296,9 +311,23 @@ end)
 """
 
 
+def variant(case, side):
+    return {"a": case.get("a", {}), "b": case.get("b", {})}.get(side, (case.get("extra") or {}).get(side, {}))
+
+
+def switches_of(plan, case, side):
+    """Engine switches (NC_*) of one side: the board's, then the case's, then this side's own change."""
+    return dict(plan.get("switches", {}), **{**case.get("switches", {}), **variant(case, side).get("switches", {})})
+
+
+def expect_of(plan, case, side):
+    """What the player must confirm: the declared path and every declared switch."""
+    return dict({"switch:" + k: bool(v) for k, v in switches_of(plan, case, side).items()}, **case["expect"].get(side, {}))
+
+
 def side_config(plan, case, side, work, tag, main_only=False, timed=0):
     """What one run of the player does: the shared base, this side's one change, the frames to photograph."""
-    v = {"a": case.get("a", {}), "b": case.get("b", {})}.get(side, (case.get("extra") or {}).get(side, {}))
+    v = variant(case, side)
     main = case.get("main", 0)
     shots = {main: "%s_%s.png" % (case["id"], tag)}
     s = case.get("series")
@@ -311,7 +340,19 @@ def side_config(plan, case, side, work, tag, main_only=False, timed=0):
             "materials": {k: m if "/" in m else "%s/%s.ncmat" % (folder, m) for k, m in v.get("materials", {}).items()},
             "water": v.get("water", {}), "splash": v.get("splash"), "camera": cam[:6], "fov": cam[6], "moves": case.get("moves", {}),
             "ready": plan.get("ready", READY), "settle": plan.get("settle", SETTLE), "main": main, "shots": {str(k): n for k, n in sorted(shots.items())},
-            "out": work, "dump": "%s_%s.dump" % (case["id"], tag), "facts": "%s_%s.jsonl" % (case["id"], tag), "time": timed}
+            "out": work, "dump": "%s_%s.dump" % (case["id"], tag), "facts": "%s_%s.jsonl" % (case["id"], tag), "time": timed,
+            "noGlow": plan.get("noGlow", []), "switches": switches_of(plan, case, side)}
+
+
+def stop(job):
+    """Our own player and the shell that started it, when it is still there: a timeout must not leave it drawing in the background."""
+    if job.poll() is not None:
+        return
+    if os.name == "nt":
+        job.kill()
+    else:
+        os.killpg(job.pid, signal.SIGKILL)
+    job.wait()
 
 
 def play(engine, project, cfg, size, log, timeout):
@@ -326,11 +367,14 @@ def play(engine, project, cfg, size, log, timeout):
         if os.path.exists(os.path.join(cfg["out"], n)):
             os.remove(os.path.join(cfg["out"], n))
     with open(log, "w", encoding="utf-8") as out:
+        env = dict(os.environ, NC_BATCH_WINDOW_SIZE=size, **{k: str(int(v)) for k, v in cfg.get("switches", {}).items()})
+        job = subprocess.Popen(["sh", runner, "shot", project, first, "5000"], stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=os.name != "nt")
         try:
-            code = subprocess.run(["sh", runner, "shot", project, first, "5000"], stdout=out, stderr=subprocess.STDOUT, timeout=timeout,
-                                  env=dict(os.environ, NC_BATCH_WINDOW_SIZE=size)).returncode
+            code = job.wait(timeout)
         except subprocess.TimeoutExpired:
             raise Bad("il player non ha finito in %d s (%s)" % (timeout, log))
+        finally:
+            stop(job)
     with open(log, encoding="utf-8", errors="replace") as f:
         text = f.read()
     res = {"shots": {}, "ms": [], "renderer": "", "done": False}
@@ -438,7 +482,7 @@ def save(d, s):
 
 
 def builtin_plan():
-    return {"level": scene.LEVEL, "base": scene.BASE, "cases": scene.CASES}
+    return {"level": scene.LEVEL, "noGlow": scene.LAMPS, "base": scene.BASE, "switches": scene.SWITCHES, "cases": scene.CASES}
 
 
 def check_plan(plan):
@@ -449,7 +493,7 @@ def check_plan(plan):
     if sorted(ids) != IDS:
         raise Bad("piano: servono i dodici casi 01-12, una volta ciascuno; ci sono %s" % ids)
     for c in plan["cases"]:
-        for k in ("name", "asked", "camera", "expect"):
+        for k in ("name", "asked", "look", "camera", "expect"):
             if not c.get(k):
                 raise Bad("piano, caso %s: manca `%s`" % (c["id"], k))
         if len(c["camera"]) != 7:
@@ -458,6 +502,9 @@ def check_plan(plan):
             raise Bad("piano, caso %s: `expect.b` dice che cosa deve dichiarare il player col contributo acceso" % c["id"])
         if c.get("a", {}) == c.get("b", {}):
             raise Bad("piano, caso %s: A e B sono uguali" % c["id"])
+        bad = [k for side in ["a", "b", *(c.get("extra") or {})] for k, v in switches_of(plan, c, side).items() if not re.fullmatch(r"NC_[A-Z0-9_]+", k) or v not in (0, 1)]
+        if bad:
+            raise Bad("piano, caso %s: interruttore %s: nome NC_... e valore 0 o 1" % (c["id"], bad[0]))
         if c["id"] in MOVING and not c.get("series"):
             raise Bad("piano, caso %s: serve anche una sequenza (`series`)" % c["id"])
     return plan
@@ -526,7 +573,7 @@ def run(a):
             res = {}
             sides = [("a", "A"), ("b", "B"), ("a", "A2")] + [(n, n) for n in (case.get("extra") or {})]
             for side, tag in sides:
-                cfg = side_config(s["plan"], case, side, photos, tag, main_only=tag == "A2" or side not in "ab", timed=a.time if tag in "AB" else 0)
+                cfg = side_config(s["plan"], case, side, photos, tag, main_only=tag != "B", timed=a.time if tag in "AB" else 0)
                 res[tag] = play(engine, project, cfg, s["size"], os.path.join(logs, "%s_%s.txt" % (cid, tag)), a.timeout)
                 res[tag]["files"] = {n: sha(os.path.join(photos, n)) for n in cfg["shots"].values()}
                 res[tag]["main"] = cfg["shots"][str(cfg["main"])]
@@ -536,12 +583,12 @@ def run(a):
                 if spread(at(t)) < 4:
                     raise Bad("%s è quasi di un solo colore: la scena non si vede" % res[t]["main"])
             stats = {t: res[t]["shots"][res[t]["main"]] for t in ("A", "B")}
-            row = {"diff": compare(at("A"), at("B")), "noise": compare(at("A"), at("A2")),
-                   "path": {t.lower(): path_check(case["expect"].get(t.lower(), {}), stats[t]) for t in ("A", "B")},
+            row = {"diff": compare(at("A"), at("B"), os.path.join(photos, "%s_diff.png" % cid)), "noise": compare(at("A"), at("A2")),
+                   "path": {t.lower(): path_check(expect_of(s["plan"], case, t.lower()), stats[t]) for t in ("A", "B")},
                    "isolation": isolation(case, res["A"]["dump"], res["B"]["dump"])[:12],
-                   "stats": {t.lower(): {k: v for k, v in sorted(stats[t].items()) if k in case["expect"].get("a", {}) or k in case["expect"]["b"] or
+                   "stats": {t.lower(): {k: v for k, v in sorted(stats[t].items()) if k in case["expect"].get("a", {}) or k in case["expect"]["b"] or k.startswith("switch:") or
                                          k in ("quality", "renderProfile", "frame", "renderWidth", "renderHeight", "drawCalls", "exposure")} for t in ("A", "B")},
-                   "files": {t: res[t]["files"] for t in res}, "main": {t: res[t]["main"] for t in res},
+                   "files": dict({t: res[t]["files"] for t in res}, mappa={"%s_diff.png" % cid: sha(os.path.join(photos, "%s_diff.png" % cid))}), "main": {t: res[t]["main"] for t in res},
                    "cost": cost(res["A"]["ms"], res["B"]["ms"], res["B"]["software"])}
             old = s["cases"].get(cid, {})
             if old.get("verdict") and old.get("files") == row["files"]:
@@ -550,7 +597,7 @@ def run(a):
             s["engine"] = {"revision": revision(engine), "renderer": res["B"]["renderer"], "software": res["B"]["software"],
                            "quality": stats["B"].get("quality"), "profile": stats["B"].get("renderProfile")}
             trouble = row["path"]["a"] + row["path"]["b"] + (["non isolato: " + row["isolation"][0]] if row["isolation"] else [])
-            done.append({"id": cid, "diff": row["diff"]["mean"], "share": row["diff"]["share"], "noise": row["noise"]["mean"], **({"attention": trouble} if trouble else {})})
+            done.append({"id": cid, "diff": row["diff"]["mean"], "visible": row["diff"]["visible"], "noise": row["noise"]["mean"], **({"attention": trouble} if trouble else {})})
         except Bad as e:
             s["cases"][cid] = {"error": str(e)}
             failed.append({"id": cid, "error": str(e)})
@@ -579,6 +626,9 @@ def trouble_of(d, case, row):
     elif row["diff"]["mean"] <= 2 * row["noise"]["mean"] or row["diff"]["share"] < 0.001:
         out.append("A e B differiscono quanto due prove uguali: %.4f contro %.4f di rumore, %.2f%% dei pixel" %
                    (row["diff"]["mean"], row["noise"]["mean"], 100 * row["diff"]["share"]))
+    elif row["diff"]["visible"] < SEEN:
+        out.append("la differenza si misura ma non si vede: solo il %.1f%% dell'immagine cambia a occhio, ne serve l'%d%%; avvicina la camera o scegli il punto in cui la "
+                   "tecnica conta" % (100 * row["diff"]["visible"], 100 * SEEN))
     out += ["percorso diverso dal dichiarato (%s): %s" % (t.upper(), x) for t in ("a", "b") for x in row["path"][t]]
     out += ["non cambia solo il contributo: " + x for x in row["isolation"][:1]]
     if case["id"] in MOVING and len([n for n in row["files"]["B"] if "_f" in n]) < 3:
@@ -624,15 +674,18 @@ def report_rows(s):
         c = row.get("cost", "N/D")
         proof = "N/D"
         if row.get("main"):
-            proof = "`foto/%s` · `foto/%s` · differenza %.2f/255 su %.1f%% dei pixel, rumore %.2f" % (
-                row["main"]["A"], row["main"]["B"], row["diff"]["mean"], 100 * row["diff"]["share"], row["noise"]["mean"])
+            proof = "`foto/%s` · `foto/%s` · mappa `foto/%s_diff.png` · si vede sul %.1f%% dell'immagine, media %.2f/255, rumore %.2f" % (
+                row["main"]["A"], row["main"]["B"], case["id"], 100 * row["diff"]["visible"], row["diff"]["mean"], row["noise"]["mean"])
             seq = [n for n in row["files"]["B"] if "_f" in n]
             proof += " · sequenza di %d" % (len(seq) + 1) if seq else ""
         change = []
         for side in ("a", "b"):
             x = case.get(side, {})
-            change.append(side.upper() + ": " + (", ".join("%s = %s" % (k, json.dumps(w, ensure_ascii=False)) for part in ("lighting", "materials", "water")
+            change.append(side.upper() + ": " + (", ".join("%s = %s" % (k, json.dumps(w, ensure_ascii=False)) for part in ("lighting", "materials", "water", "switches")
                                                            for k, w in x.get(part, {}).items()) + ("schizzo forza %s" % x["splash"]["strength"] if x.get("splash") else "") or "spento"))
+        shared = {k: w for k, w in switches_of(s["plan"], case, "b").items() if k not in case.get("b", {}).get("switches", {})}
+        if shared:
+            change.append("in A e B: " + ", ".join("%s = %d" % x for x in sorted(shared.items())))
         rows.append([case["id"], case["name"], "%s, fotogramma %d" % (os.path.basename(s["plan"]["level"]), case.get("main", 0)), "; ".join(change), case["asked"],
                      effective(case, row), proof, v.get("note") or row.get("error") or "N/D",
                      "N/D" if isinstance(c, str) else "%+.2f mediana, %+.2f p95" % (c["median_ms"], c["p95_ms"]), v.get("limit") or "N/D", v.get("gap") or "-",
@@ -654,11 +707,13 @@ def report(a):
             "Tavola: `%s`." % BOARD, "", "| %s |" % " | ".join(COLUMNS), "|%s|" % "|".join("---" for _ in COLUMNS)]
     with open(os.path.join(d, REPORT), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(head + ["| %s |" % " | ".join(r) for r in rows]) + "\n")
-    pairs = []
-    for case in s["plan"]["cases"]:
-        m = (s["cases"].get(case["id"]) or {}).get("main")
-        pairs.append((case["id"], os.path.join(d, "foto", m["A"]) if m else None, os.path.join(d, "foto", m["B"]) if m else None))
-    board(pairs, os.path.join(d, BOARD))
+    cells = []
+    for case, state in zip(s["plan"]["cases"], states):
+        row = s["cases"].get(case["id"]) or {}
+        m = row.get("main")
+        cells.append((case["id"], case["name"], state, case["look"], row["diff"]["visible"] if m else None,
+                      [os.path.join(d, "foto", n) for n in (m["A"], m["B"], "%s_diff.png" % case["id"])] if m else None))
+    board(cells, os.path.join(d, BOARD))
     return {"ok": True, "report": os.path.join(d, REPORT), "board": os.path.join(d, BOARD), "states": {x: states.count(x) for x in STATES}}
 
 
@@ -703,7 +758,7 @@ def main(argv=None):
     ap.add_argument("--dir", help="where the isolated project, the pictures and the report live")
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init")
-    i.add_argument("--size", default="640x360")
+    i.add_argument("--size", default="960x540")
     i.add_argument("--quality", default="High")
     i.add_argument("--from", dest="source", metavar="PROJECT")
     i.add_argument("--plan")
@@ -730,6 +785,8 @@ def main(argv=None):
         return 0
     if not a.dir:
         ap.error("--dir")
+    if a.cmd == "run" and hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))       # leave through `finally`, so that the player goes too
     try:
         out = {"init": init, "run": run, "judge": judge, "report": report, "check": check}[a.cmd](a)
     except (Bad, OSError, ValueError, KeyError) as e:
