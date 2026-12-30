@@ -46,7 +46,7 @@ class Player:
         if self.lies.get("equal") == cid:
             tone = 0
         if self.lies.get("noise") == cid:
-            tone = {"A": 0, "B": 3, "A2": 3}.get(tag, 0)
+            tone = {"A": 0, "B": 3}.get(tag, 0)
         if self.lies.get("faint") == cid and side == "b":
             tone = 5
         if self.lies.get("path") == cid and side == "b":
@@ -54,6 +54,8 @@ class Player:
         for i, n in enumerate(cfg["shots"].values()):
             if not (self.lies.get("still") == cid and "_f" in n):
                 picture(os.path.join(cfg["out"], n), tone + i)
+        if cfg["again"]:
+            picture(os.path.join(cfg["out"], cfg["again"]), 3 if self.lies.get("noise") == cid else tone)
         shots = [n for n in cfg["shots"].values() if os.path.exists(os.path.join(cfg["out"], n))]
         with open(os.path.join(cfg["out"], cfg["dump"]), "w", encoding="utf-8") as f:
             f.write("setting\tkey=exposure\tvalue=%s\n" % (2 if self.lies.get("exposure") == cid and side == "b" else 1))
@@ -321,19 +323,20 @@ class RealRunner(unittest.TestCase):
         self.fails("exit 3", "codice 3")
         self.fails("""echo '{"error":"scena non pronta al fotogramma 8"}' > 04_A.jsonl""", "scena non pronta")
         self.fails("""echo '{"shot":"04_A.png","stats":{}}' > 04_A.jsonl; """ + done, "manca 04_A.png")      # the old picture was removed first
-        ok = self.play("""echo "[nc] software rasterizer: llvmpipe (x) draws on the processor"; echo png > 04_A.png
+        self.fails("""echo png > 04_A.png; echo '{"shot":"04_A.png","stats":{}}' > 04_A.jsonl; """ + done, "manca 04_A2.png")
+        ok = self.play("""echo "[nc] software rasterizer: llvmpipe (x) draws on the processor"; echo png | tee 04_A.png > 04_A2.png
                           echo '{"shot":"04_A.png","stats":{"ssao":false}}' > 04_A.jsonl; """ + done)
         self.assertEqual((ok["software"], ok["renderer"], ok["shots"]["04_A.png"]), (True, "llvmpipe (x)", {"ssao": False}))
 
     @unittest.skipIf(os.name == "nt", "sh")
     def test_the_switches_reach_the_player_as_numbers(self):
-        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
+        ok = self.play("""echo png | tee 04_A.png > 04_A2.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"env\\":\\"$NC_TAA_FIXED_SAMPLE$NC_TAA_STEADY_EDGES\\"}}" > 04_A.jsonl
                           echo '{"done":true}' >> 04_A.jsonl""")
         self.assertEqual(ok["shots"]["04_A.png"], {"env": "01"})
 
     @unittest.skipIf(os.name == "nt", "sh")
     def test_a_queue_goes_before_every_run(self):
-        ok = self.play("""echo png > 04_A.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"turn\\":\\"$TURN\\"}}" > 04_A.jsonl
+        ok = self.play("""echo png | tee 04_A.png > 04_A2.png; echo "{\\"shot\\":\\"04_A.png\\",\\"stats\\":{\\"turn\\":\\"$TURN\\"}}" > 04_A.jsonl
                           echo '{"done":true}' >> 04_A.jsonl""", prefix=("env", "TURN=2"))
         self.assertEqual(ok["shots"]["04_A.png"], {"turn": "2"})
 

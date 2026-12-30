@@ -285,18 +285,30 @@ CreateThread(function()
   local wanted, last = {}, 0
   for f, file in pairs(C.shots) do f = math.tointeger(tonumber(f)) wanted[f] = file last = math.max(last, f) end
   local done, bad = pcall(function()
-    for f = 0, last do
-      frame = f
-      if C.splash and C.splash.f == f then splash(C.splash) end
-      Wait(0)
-      if wanted[f] then
-        local w, h = getDimension()
-        getScreenshot(0, 0, 8, 8)
-        getScreenshot(0, 0, w, h):saveAsPng(C.out .. "/" .. wanted[f])
-        local s = facts()
-        s.frame = f
-        say({shot = wanted[f], stats = s})
-        if f == C.main and Parity and Parity.dump then Parity.dump(C.out .. "/" .. C.dump, C.dump) end
+    for pass = 1, C.again and 2 or 1 do                      -- the second time round is the noise: the same route, nothing changed
+      if pass == 2 then
+        frame = 0
+        if Lighting.cameraCut then Lighting.cameraCut() end
+        for i = 1, C.settle do Wait(0) end
+      end
+      for f = 0, pass == 1 and last or C.main do
+        frame = f
+        if C.splash and C.splash.f == f then splash(C.splash) end
+        Wait(0)
+        if pass == 2 and f == C.main then
+          local w, h = getDimension()
+          getScreenshot(0, 0, 8, 8)
+          getScreenshot(0, 0, w, h):saveAsPng(C.out .. "/" .. C.again)
+        end
+        if pass == 1 and wanted[f] then
+          local w, h = getDimension()
+          getScreenshot(0, 0, 8, 8)
+          getScreenshot(0, 0, w, h):saveAsPng(C.out .. "/" .. wanted[f])
+          local s = facts()
+          s.frame = f
+          say({shot = wanted[f], stats = s})
+          if f == C.main and Parity and Parity.dump then Parity.dump(C.out .. "/" .. C.dump, C.dump) end
+        end
       end
     end
     if C.time > 0 then
@@ -342,7 +354,7 @@ def side_config(plan, case, side, work, tag, main_only=False, timed=0):
             "water": v.get("water", {}), "splash": v.get("splash"), "camera": cam[:6], "fov": cam[6], "moves": case.get("moves", {}),
             "ready": plan.get("ready", READY), "settle": plan.get("settle", SETTLE), "main": main, "shots": {str(k): n for k, n in sorted(shots.items())},
             "out": work, "dump": "%s_%s.dump" % (case["id"], tag), "facts": "%s_%s.jsonl" % (case["id"], tag), "time": timed,
-            "noGlow": plan.get("noGlow", []), "switches": switches_of(plan, case, side)}
+            "again": "%s_A2.png" % case["id"] if tag == "A" else None, "noGlow": plan.get("noGlow", []), "switches": switches_of(plan, case, side)}
 
 
 def stop(job):
@@ -364,7 +376,8 @@ def play(engine, project, cfg, size, log, timeout, prefix=()):
     with open(os.path.join(project, "Content", "Scripts", "verifica_rendering.lua"), "w", encoding="utf-8") as f:
         f.write(DRIVER.replace("@CONFIG@", scene.lua(cfg)))
     first = os.path.join(cfg["out"], cfg["shots"][str(cfg["main"])])
-    for n in list(cfg["shots"].values()) + [cfg["dump"], cfg["facts"]]:   # an old picture must never stand in for a run that failed
+    again = [cfg["again"]] if cfg.get("again") else []
+    for n in list(cfg["shots"].values()) + again + [cfg["dump"], cfg["facts"]]:   # an old picture must never stand in for a run that failed
         if os.path.exists(os.path.join(cfg["out"], n)):
             os.remove(os.path.join(cfg["out"], n))
     with open(log, "w", encoding="utf-8") as out:
@@ -394,7 +407,7 @@ def play(engine, project, cfg, size, log, timeout, prefix=()):
             res["done"] = res["done"] or bool(d.get("done"))
     if code or not res["done"]:
         raise Bad("il player si è fermato prima della fine, codice %d (%s)" % (code, log))
-    lost = [n for n in cfg["shots"].values() if n not in res["shots"] or not os.path.isfile(os.path.join(cfg["out"], n))]
+    lost = [n for n in cfg["shots"].values() if n not in res["shots"]] + [n for n in [*cfg["shots"].values(), *again] if not os.path.isfile(os.path.join(cfg["out"], n))]
     if lost:
         raise Bad("manca %s (%s)" % (lost[0], log))
     return res
@@ -574,13 +587,15 @@ def run(a):
         cid = case["id"]
         try:
             res = {}
-            sides = [("a", "A"), ("b", "B"), ("a", "A2")] + [(n, n) for n in (case.get("extra") or {})]
+            sides = [("a", "A"), ("b", "B")] + ([] if a.no_extra else [(n, n) for n in (case.get("extra") or {})])
             for side, tag in sides:
                 cfg = side_config(s["plan"], case, side, photos, tag, main_only=tag != "B", timed=a.time if tag in "AB" else 0)
                 res[tag] = play(engine, project, cfg, s["size"], os.path.join(logs, "%s_%s.txt" % (cid, tag)), a.timeout, prefix)
                 res[tag]["files"] = {n: sha(os.path.join(photos, n)) for n in cfg["shots"].values()}
                 res[tag]["main"] = cfg["shots"][str(cfg["main"])]
                 res[tag]["dump"] = read_dump(os.path.join(photos, cfg["dump"]))
+                if cfg["again"]:
+                    res["A2"] = {"files": {cfg["again"]: sha(os.path.join(photos, cfg["again"]))}, "main": cfg["again"]}
             at = lambda t: os.path.join(photos, res[t]["main"])
             for t in ("A", "B"):
                 if spread(at(t)) < 4:
@@ -771,6 +786,7 @@ def main(argv=None):
     r = sub.add_parser("run")
     r.add_argument("--only")
     r.add_argument("--engine")
+    r.add_argument("--no-extra", action="store_true", help="only the pair and its sequence, without the case's extra pictures")
     r.add_argument("--prefix", help="command put before the player at every single run, for a machine shared by several agents (a queue, nice); also GDS_PLAYER_PREFIX")
     r.add_argument("--time", type=int, default=0, metavar="FRAMES", help="frame times to take after the pictures (300 or more, on a real card)")
     r.add_argument("--timeout", type=int, default=600)
