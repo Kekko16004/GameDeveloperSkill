@@ -24,15 +24,15 @@ Read this page, then only the file of the technique you touch. Keys and traps co
 3. **Ask the player, not the settings.** The path really used is in `Lighting.getStats()`, `Water.getStats()` and `model:getMaterialState(slot)`; the parity dump shows what was written, not what ran.
 4. **One change per pair.** Same camera, exposure (automatic exposure off), clock, seed, frame. Then look at it with the grade on and off.
 5. A surface too bright or too dull: `require("nc.lookreport").start()` in the running game splits it into light, base colour and roughness before you touch anything.
-6. Edges in little squares have five causes, each with its own cure: the temporal filter held on one sample ("Engine switches" below), a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
+6. Edges in little squares have five causes, each with its own cure: an engine older than `f4cc298`, whose temporal filter holds one sample ("Engine switches" below), a coarse mesh (more segments or a remesh, never blur), a shadow map (06), a sky picture under 2k (05), a low internal resolution (native before judging).
 
-## Engine switches (until the engine has them by default)
+## Engine switches
 
-- The temporal filter (`aa = "taa"`, native resolution, no upscaler) is held on one sample: edges stay stepped, fur, whiskers and threads break into dots. `NC_TAA_FIXED_SAMPLE=0` moves the sample, `NC_TAA_STEADY_EDGES=1` takes the blink out of still edges.
-- Leave `NC_HAIR_DITHER` off (square grain on hair cards); `NC_HAIR_MIPS` does nothing without it. `NC_EYE_V2` adds a dark ring round the iris: leave it out for a soft eye. Hair, eye and mask switches are read at start only.
-- `.ncproject` does not accept them. Package: at most 24 entries, and the game's log says `[nc] package environment`. Values are `0` or `1`: a word reads as 0.
-- Proof: Lua `FeatureToggles.explain(key).effective`, then an edge at 300 %. Write them in the look file and next to every shot; delete them when the engine's default changes.
-
+- From engine commit `f4cc298` (30 December 2026) the temporal filter (`aa = "taa"`, native resolution, no upscaler) moves its sample and keeps still edges steady: no stepped edges, no fur in dots. Still open: in fast motion the picture is nearly as before, a whisker under a pixel stays dashed, a wire a quarter of a pixel wide nearly disappears. Make such things a pixel wide at the distance of the shot, or set `NC_TAA_FIXED_SAMPLE = true` for that project.
+- `.ncproject`, top level: `featureToggles = { NC_HAIR_ENV = true, NC_SSS_SKINNED = true }`, booleans only, read once at start; editor, player and package all use it. Keys: `NC_HAIR_ENV`, `NC_HAIR_DITHER`, `NC_HAIR_MIPS`, `NC_MASK_MIP_PREMUL`, `NC_EYE_LID`, `NC_EYE_V2`, `NC_SSS_SKINNED`, `NC_SKIN_DETAIL_DEFERRED`, `NC_SKIN_CAVITY`, `NC_SKIN_WRINKLES`, `NC_TAA_FIXED_SAMPLE`, `NC_TAA_STEADY_EDGES`, `NC_TAA_THIN_KEEP`. Any other key is ignored with a line in the log: read it.
+- Leave `NC_HAIR_DITHER` off (square grain on hair cards); `NC_HAIR_MIPS` does nothing without it. `NC_EYE_V2` adds a dark ring round the iris: leave it out for a soft eye.
+- **Older engine**: the block is refused and the sample is held. Use `ncli --env NC_TAA_FIXED_SAMPLE=0 --env NC_TAA_STEADY_EDGES=1 …`; for the package the same list, `;` between, in `NC_PACKAGE_GAME_ENV` (at most 24 entries, the game's log says `[nc] package environment`). Values are `0` or `1`: a word reads as 0. A variable wins over the project's block.
+- Proof: Lua `FeatureToggles.explain(key).effective`, then an edge at 300 %. Write the values next to every shot.
 ## Prove it: `scripts/render_check.py`
 
 Twelve A/B pairs drawn by the real player in an isolated project, a numbered board and `Verifica_rendering_12.md` with exactly twelve rows.
