@@ -224,10 +224,11 @@ def tile_height(u, v):
 
 
 def domes_height(u, v):
-    """A dome in every quarter: the side towards the light must be bright, the other dark. This is how the green channel is checked."""
+    """A dome in every quarter: the side towards the light must be bright, the other dark. This is how the green channel is checked.
+    Its foot flattens out: a half ball cut at the ground jumps from the steepest slope to none in one texel, and its rim comes out in teeth."""
     x, y = (u * 2) % 1 - 0.5, (v * 2) % 1 - 0.5
-    r = math.hypot(x, y) / 0.36
-    return math.sqrt(max(0, 1 - r * r)) if r < 1 else 0
+    r = math.hypot(x, y) / 0.42
+    return (1 - r * r) ** 2 if r < 1 else 0
 
 
 def normal_map(height, depth):

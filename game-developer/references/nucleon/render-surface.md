@@ -16,6 +16,7 @@ Material files are `.ncmat` tables (engine docs `MATERIALS.md`, `MATERIAL_GRAPH.
 - **On**: `normalTexture` (green up, +Y, linear), `normalScale`, a close-up layer with `detailNormalTexture`, `detailNormalTiling`, `detailNormalStrength`.
 - **Check the green channel with a known shape**: a dome lit from the left and above is bright on the left and above. A flipped green lights it from below and nobody notices on a random texture.
 - **Wrong if** hollows look like bumps, a seam shows where two UV islands meet (tangents), or the relief is still strong where the light does not reach.
+- **Teeth along a rim** come from the height, not from the engine: a relief that goes from its steepest slope to flat in one texel. Let the foot flatten out over 4 texels or more, in the source, before baking.
 - **Pair**: no map, then map, under **one grazing light**; a frontal light hides the difference.
 - **Limit**: no self shadow and no outline. Bake from a high mesh, never from the colour photo.
 
