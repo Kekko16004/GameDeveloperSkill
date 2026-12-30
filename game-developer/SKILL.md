@@ -71,7 +71,7 @@ Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "
 6. **Ascolta:** `panel.py --heartbeat` e `--drain`; quello che ha premuto viene prima del resto.
 7. **Ogni 10 lavori:** tutti i test, controllo della scena, `slop_check.py`, `gds_paths.py check`, salvataggio in git, `tasks.py summary`.
 
-La sessione continua fino alla fine della tappa, senza chiedere chat nuove. Se si interrompe, tutto è su disco e `/resumegame` riprende.
+La sessione continua fino alla fine della tappa. Se si interrompe, `/resumegame` riprende dal disco.
 
 ## Che cosa non è accettabile
 
@@ -92,7 +92,7 @@ La sessione continua fino alla fine della tappa, senza chiedere chat nuove. Se s
 
 **Sempre dentro:** comandi rimappabili da tastiera e controller, testo ingrandibile, movimento ridotto, scosse e lampi disattivabili, dissolvenze brevi, pausa ([quality-baseline.md](references/quality-baseline.md)).
 
-Le condizioni precise di ogni prova sono in [gates.md](references/gates.md): è l'unico elenco valido.
+Condizioni di ogni prova: [gates.md](references/gates.md), unico elenco valido.
 
 ## Dove trovare il resto
 
@@ -104,14 +104,14 @@ Le condizioni precise di ogni prova sono in [gates.md](references/gates.md): è 
 | Web | [web-loop.md](references/web-loop.md) |
 | Unreal, Godot (sperimentali) | [unreal-loop.md](references/unreal-loop.md), [godot-loop.md](references/godot-loop.md) |
 | Genere · stile · misure | [genres.md](references/genres.md) · [styles.md](references/styles.md) · [geometra.md](references/geometra.md) |
-| **Scene fino al livello AAA: 12 passate con foto prima e dopo** | [scene-passes.md](references/scene-passes.md) |
+| **Scene AAA: 12 passate con foto prima e dopo** | [scene-passes.md](references/scene-passes.md) |
 | Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
 | Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
 | Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [lookdev.md](references/lookdev.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
-| Regia (cosa si legge prima, luci, camera, un contatto un istante, replay) · dodici tecniche di resa con prova A/B | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
+| Regia e replay · dodici tecniche di resa con prova A/B | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
 | Interfaccia nel motore | [ui-bridge.md](references/ui-bridge.md) |
 | Prove · prestazioni · revisione indipendente | [playtest.md](references/playtest.md) · [optimization.md](references/optimization.md) · [review.md](references/review.md) |
 | Pannello · domande al proprietario | [panel.md](references/panel.md) · [owner-communication.md](references/owner-communication.md) |
 | Ripresa e memoria · progetto esistente | [context-management.md](references/context-management.md) · [project-attach.md](references/project-attach.md) |
 | Lancio, focus group (`game-launch-strategist`) | [launch-link.md](references/launch-link.md) |
-| Installazione, strumenti mancanti, quale strumento per cosa | [doctor.md](references/doctor.md) · [tool-stack.md](references/tool-stack.md) · [terminalmcp.md](references/terminalmcp.md) |
+| Installazione e strumenti | [doctor.md](references/doctor.md) · [tool-stack.md](references/tool-stack.md) · [terminalmcp.md](references/terminalmcp.md) |
