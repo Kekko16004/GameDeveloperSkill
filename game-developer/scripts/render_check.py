@@ -25,6 +25,7 @@ import statistics
 import struct
 import subprocess
 import sys
+import unicodedata
 import zlib
 
 import render_scene as scene
@@ -136,6 +137,17 @@ def sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def lettering(ImageFont):
+    """(font of a size, text as that font can write it). Pillow's own font has no accented letter: it draws an empty box."""
+    for name in ("DejaVuSans.ttf", "LiberationSans-Regular.ttf", "arial.ttf", "Arial.ttf"):
+        try:
+            ImageFont.truetype(name, 20)
+            return lambda size: ImageFont.truetype(name, size), lambda t: t
+        except OSError:
+            continue
+    return ImageFont.load_default, lambda t: re.sub("[\u0300-\u036f]", "'", unicodedata.normalize("NFD", t))
+
+
 def board(cases, out, cell=480):
     """One picture to read it all: per technique its name and state, what to look at, then A, B and the map of the difference.
     cases = [(id, name, state, look, share a person sees or None, [a.png, b.png, map.png] or None)]"""
@@ -152,13 +164,14 @@ def board(cases, out, cell=480):
     wide = 3 * cell + 2 * gap
     img = Image.new("RGB", (2 * wide + 3 * edge, 6 * (ch + top + edge) + edge), (20, 21, 24))
     draw = ImageDraw.Draw(img)
-    big, small = ImageFont.load_default(26), ImageFont.load_default(17)
+    font, text = lettering(ImageFont)
+    big, small = font(26), font(17)
     tone = {"verificato": (126, 200, 130), "parziale": (236, 190, 96)}
     for n, (cid, name, state, look, seen, paths) in enumerate(cases):
         x0, y0 = edge + (n % 2) * (wide + edge), edge + (n // 2) * (ch + top + edge)
-        draw.text((x0, y0), "%s  %s" % (cid, name), font=big, fill=(244, 240, 232))
+        draw.text((x0, y0), text("%s  %s" % (cid, name)), font=big, fill=(244, 240, 232))
         draw.text((x0 + wide, y0 + 6), state, font=small, fill=tone.get(state, (226, 120, 104)), anchor="ra")
-        draw.text((x0, y0 + 38), "Guarda: %s" % look, font=small, fill=(186, 188, 194))
+        draw.text((x0, y0 + 38), text("Guarda: %s" % look), font=small, fill=(186, 188, 194))
         for k, label in enumerate(("A  spento", "B  acceso", "differenza x4" + (", si vede sul %.0f%%" % (100 * seen) if seen is not None else ""))):
             x, y = x0 + k * (cell + gap), y0 + top
             if not paths:
@@ -561,7 +574,7 @@ def cost(a_ms, b_ms, software):
 def repeat(d, row, case, player, plan, photos):
     """A once more, in a run of its own: the noise of a pair already drawn. (A second round inside the same run is not a repeat: the history of
     the antialiasing goes on, and it measured 2.0 where two runs differ by 0.)"""
-    if not row or row.get("error"):
+    if not (row or {}).get("main"):
         raise Bad("%s non ha ancora la coppia: `run --only %s`" % (case["id"], case["id"]))
     first = os.path.join(photos, row["main"]["A"])
     if not os.path.isfile(first) or sha(first) != row["files"]["A"][row["main"]["A"]]:
@@ -636,7 +649,7 @@ def run(a):
 
 def trouble_of(d, case, row):
     """Why this case cannot be called verified; [] when it can."""
-    if not row or row.get("error"):
+    if not row or row.get("error") or not row.get("main"):            # judged before it was drawn counts as never drawn
         return [(row or {}).get("error") or "mai eseguito: `run --only %s`" % case["id"]]
     out = []
     for tag, files in row["files"].items():
@@ -687,7 +700,7 @@ def judge(a):
 def effective(case, row):
     if row and (row.get("verdict") or {}).get("effective"):
         return row["verdict"]["effective"]
-    if not row or row.get("error"):
+    if not (row or {}).get("stats"):
         return "N/D"
     return ", ".join("%s=%s" % (k, json.dumps(row["stats"]["b"].get(k), ensure_ascii=False)) for k in sorted(case["expect"]["b"]))
 

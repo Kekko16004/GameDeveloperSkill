@@ -236,6 +236,25 @@ class Flow(unittest.TestCase):
         picture(os.path.join(self.d, "foto", "04_A.png"), 9)
         self.assertIn("non è più la foto", self.do("run", "--only", "04", "--repeat")[1]["failed"][0]["error"])
 
+    def test_a_case_judged_before_it_is_drawn(self):
+        self.do("init")
+        rc.play = Player(rc.builtin_plan())
+        self.do("run", "--only", "04")
+        self.assertEqual(self.do("judge", "05", "--state", "non verificato", "--note", "la coppia finale non è ancora stata scattata", "--limit", "manca la coppia")[0], 0)
+        self.assertIn("mai eseguito", self.judge("05")[1]["error"])
+        self.assertEqual(self.do("report")[0], 0)
+        self.assertEqual(self.do("check")[1]["states"]["non verificato"], 12)
+        self.assertIn("non ha ancora la coppia", self.do("run", "--only", "05", "--repeat")[1]["failed"][0]["error"])
+
+    def test_the_board_never_writes_a_letter_its_font_lacks(self):
+        class Poor:
+            load_default = staticmethod(lambda size: size)
+
+            @staticmethod
+            def truetype(name, size):
+                raise OSError(name)
+        self.assertEqual(rc.lettering(Poor)[1]("rugosit\u00e0, pi\u00f9 fredda"), "rugosita', piu' fredda")
+
     def test_a_repeat_needs_a_pair(self):
         self.do("init")
         rc.play = Player(rc.builtin_plan())
