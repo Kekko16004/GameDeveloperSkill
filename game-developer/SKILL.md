@@ -37,7 +37,7 @@ Un progetto già cominciato entra dalla tappa in cui si trova e tiene le sue sce
 
 1. `python SKILL/scripts/gds_paths.py resolve PROJECT` se la cartella esiste, e segui il suo `next` (nostro → `/resumegame`). Se manca, chiedi dove vivrà il gioco con la prima domanda.
 2. Pannello, senza chiederlo: `python SKILL/scripts/panel.py --project PROJECT --ensure --open`. L'indirizzo si dice una volta.
-3. Leggi **solo** la guida della tappa. Le altre quando servono: ogni guida letta prima del tempo toglie attenzione al gioco.
+3. Leggi **solo** la guida della tappa. Le altre quando servono: lette prima tolgono attenzione al gioco.
 4. Lancio dei lavori: [workers.md](references/workers.md) (foglio di lavoro, scheduler, elenco delle fasi).
 
 ## Le scelte del proprietario
@@ -104,7 +104,7 @@ Condizioni di ogni prova: [gates.md](references/gates.md), unico elenco valido.
 | Web | [web-loop.md](references/web-loop.md) |
 | Unreal, Godot (sperimentali) | [unreal-loop](references/unreal-loop.md), [godot-loop](references/godot-loop.md) |
 | Genere · stile · misure | [genres](references/genres.md) · [styles](references/styles.md) · [geometra](references/geometra.md) |
-| **Scene AAA: 12 passate con foto prima e dopo** | [scene-passes](references/scene-passes.md) |
+| **Scene AAA, 12 passate** · **mai plastica, mai vernice in 3D** | [scene-passes](references/scene-passes.md) · [surfaces](references/surfaces.md) |
 | Mondi, livelli, edifici, villaggi | [world-gen](references/world-gen.md), [level-builder](references/level-builder.md), [native-buildings](references/native-buildings.md), [village](references/village.md) |
 | Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller](references/nmodeller.md) · [asset-refs](references/asset-refs.md) · [asset-contract](references/asset-contract.md) |
 | Personaggi · filmati · luci · effetti · audio | [characters](references/characters.md) · [cutscenes](references/cutscenes.md) · [Unity](references/lookdev.md), [Nucleon](references/nucleon/look.md) · [vfx](references/vfx.md) · [audio](references/audio-pipeline.md) |

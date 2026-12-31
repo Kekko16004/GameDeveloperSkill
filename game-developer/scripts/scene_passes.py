@@ -4,6 +4,7 @@
     scene_passes.py init   --scene ID --sentence TEXT [--cameras wide,play,close] [--skip story="background only"]
     scene_passes.py shot   --scene ID --pass forms --camera play --image FILE [--stage before|after]
     scene_passes.py close  --scene ID --pass forms --verdict better|same|worse --weakest TEXT --by NAME --judge NAME [--change TEXT]
+    ... close --pass materials also takes --surfaces MODELS [--allow NAME=why] (references/surfaces.md)
     scene_passes.py reopen --scene ID --pass light --why TEXT
     scene_passes.py score  --scene ID --judge NAME --values 4,3,3,4,3,4,3,3,4,3
     scene_passes.py status | check | board --scene ID
@@ -14,6 +15,7 @@ and for the comparison of pixels; without it the bytes are compared.
 """
 import argparse
 import datetime
+import fnmatch
 import hashlib
 import json
 import shutil
@@ -103,6 +105,42 @@ class Scene:
         return out
 
 
+def surfaces(places, allow):
+    """Read the materials of the scene: .glb files, folders of them, a Unity Assets folder, or 'flat: why' when the look asked for is flat."""
+    if not places:
+        raise ValueError("--surfaces MODELS: the .glb files, their folder or Assets of Unity, for plastic_check.py; or \"flat: why\" when the look is flat by choice")
+    if places[0].startswith("flat:"):
+        if len(places[0].split()) < 3:
+            raise ValueError("--surfaces \"flat: why\", in words")
+        return places[0]
+    try:
+        import paint_or_mesh
+        import plastic_check
+    except ImportError as why:
+        raise ValueError(f"{why}: python -m pip install numpy pillow in the environment of this project, the relief of the materials is measured") from why
+    reasons = [row.partition("=") for row in allow]
+    if any(len(w.split()) < 2 for _, _, w in reasons):
+        raise ValueError("--allow NAME=why, in words")
+    rows, paint = {}, []
+    for place in map(Path, places):
+        if place.is_dir() and next(place.rglob("*.mat"), None):
+            rows.update(plastic_check.judge_unity(place))
+            paint += paint_or_mesh.judge_unity(place)
+        files = sorted(place.rglob("*.glb")) if place.is_dir() else [place]
+        if not files and not rows or not place.exists():
+            raise ValueError(f"no .glb and no .mat in {place}")
+        for f in files:
+            rows.update({f"{f.stem}/{k}": v for k, v in plastic_check.judge(f).items()})
+            paint += [(f"{f.stem}/{r[0]}", *r[1:]) for r in paint_or_mesh.judge(f)]
+    bad = [f"{k}: {v[2][0]}" for k, v in rows.items() if v[1] and not any(fnmatch.fnmatchcase(n, p.strip()) for n in (k, k.rpartition("/")[2], *v[0]) for p, _, _ in reasons)]
+    solid = [r[0] for r in paint if r[1] == "paint" and not any(fnmatch.fnmatchcase(n, p.strip()) for n in (r[0], r[0].rpartition("/")[2]) for p, _, _ in reasons)]
+    if solid:
+        raise ValueError(f"{len(solid)} parts are paint made of mesh (references/surfaces.md): {', '.join(solid[:8])}")
+    if bad:
+        raise ValueError(f"{len(bad)} of {len(rows)} materials look like plastic (references/surfaces.md): " + "; ".join(bad[:8]))
+    return f"{len(rows)} materials measured"
+
+
 def check(s):
     out = []
     for p in s.todo():
@@ -142,6 +180,8 @@ def main(argv=None):
     ap.add_argument("--change")
     ap.add_argument("--by", help="who did the work of the pass")
     ap.add_argument("--judge", help="who compared the pictures; never the one who did the work")
+    ap.add_argument("--surfaces", action="append", default=[], metavar="MODELS", help="to close `materials`: .glb files, a folder of them or Assets of Unity; or \"flat: why\"")
+    ap.add_argument("--allow", action="append", default=[], metavar="NAME=why", help="a material that is smooth on purpose")
     ap.add_argument("--why")
     ap.add_argument("--values")
     a = ap.parse_args(argv)
@@ -198,6 +238,8 @@ def main(argv=None):
             bad = s.problems(a.step)
             if bad:
                 raise ValueError("; ".join(bad))
+            if a.step == "materials" and a.verdict == "better":
+                e["surfaces"] = surfaces(a.surfaces, a.allow)
             e["tries"] = e.get("tries", 0) + 1
             s.d["history"].append({"at": now(), "event": a.verdict, "pass": a.step, "weakest": a.weakest, "by": a.by.strip(), "judge": a.judge.strip(), "change": a.change or ""})
             if a.verdict == "better":

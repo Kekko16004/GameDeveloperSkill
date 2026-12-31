@@ -98,6 +98,7 @@ import nc_gds  # noqa: E402  (offline half: specs, kit catalog, worlds)
 import nc_proc  # noqa: E402  (bounded child processes, locks, watchdog)
 import gds_paths  # noqa: E402  (the skill's working folder .gds/; old root folders are still read)
 import nc_tools  # noqa: E402  (live tool discovery, schema cache, argument validation)
+import paint_or_mesh  # noqa: E402  (stripes, cracks and stains modelled as solids)
 import nc_lock  # noqa: E402  (per-level locks, editor slots, --max-parallel)
 import nc_gate  # noqa: E402  (perf-gate, engine-issue)
 
@@ -1074,7 +1075,7 @@ def run_lint(ed, a):
             full[v["id"]] = v
     ents = [{**e, **full[e["id"]]} if e["id"] in full else e for e in listing]   # keep the listing's parent
     issues = {"belowKillZ": [], "duplicates": [], "floating": [], "underground": [], "noGround": [], "primitives": [],
-              "missingAsset": [], "logErrors": []}
+              "paintAsMesh": [], "missingAsset": [], "logErrors": []}
     warnings = {}
     has_terrain = any(e["type"] in TERRAIN for e in ents)
     solids = [e for e in ents if e["type"] in SOLID and e.get("world_bounds") and e.get("effectively_visible", True)]
@@ -1090,6 +1091,8 @@ def run_lint(ed, a):
         seen[key] = e["name"]
         if e["type"] == "shape" and a.no_primitives:
             issues["primitives"].append(e["name"])
+        if e["name"] not in a.ignore and paint_or_mesh.verdict(e["name"], [hi - lo for lo, hi in zip(b["min"], b["max"])]) == "paint":
+            issues["paintAsMesh"].append(e["name"])   # a stripe, a crack, a stain: a decal or the material under it (references/surfaces.md)
         warn = (e.get("audio_emitter") or {}).get("warning") or ""
         if "not found" in warn.lower():
             issues["missingAsset"].append(e["name"])

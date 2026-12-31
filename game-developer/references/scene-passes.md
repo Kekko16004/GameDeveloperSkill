@@ -23,7 +23,7 @@ python SKILL/scripts/scene_passes.py status|check|board --scene rooftops
 | `forms` | grey masses only | one dominant shape, three depths, the route reads in a 160 px picture. No grid: heights differ 15-30 %, walls and roofs turn 2-7 degrees |
 | `secondary` | eaves, chimneys, dormers, gutters, frames, thickness | no plane wider than 3 m without something that casts a shadow; roofs sag 1-3 %; nothing is thinner than it would be in life |
 | `contact` | where two things meet | bases, corners and joints have trim, dirt, moss, debris or snow; nothing stands on a perfect line |
-| `materials` | surfaces at three scales | tone over 1-5 m, pattern over 10-50 cm, grain under 5 mm; colour, normal and roughness change together; no repeat visible from `play`; wet and dry differ |
+| `materials` | surfaces at three scales | tone over 1-5 m, pattern over 10-50 cm, grain under 5 mm; colour, normal and roughness change together; no repeat visible from `play`; wet and dry differ. `close` takes `--surfaces MODELS` and refuses what looks like plastic ([surfaces.md](surfaces.md)) |
 | `story` | dressing in groups of 3, 5, 7 | someone lives here: three things say who. Busy, medium and quiet areas about 10/30/60; one spot worth a stop |
 | `accident` | what time and people did | missing and crooked pieces, chips where things hit, streaks under metal, one repair. Never the same on two sides |
 | `light` | sources and their jobs | every light has an object that makes it; the route is the brightest path; three groups of values in greyscale; one warm against cold; shadow still shows shape |
@@ -53,6 +53,6 @@ Pass: no score under 3 and an average of at least 3.4: `scene_passes.py score --
 
 - A preset instead of a light plan. Fog that hides an empty scene. Bloom that hides flat materials.
 - The same prop copied in a row; three rocks, three sizes, same rotation.
-- Textures that are photos of a pattern without height or roughness.
+- Textures that are photos of a pattern without height or roughness: a sticker on plastic ([surfaces.md](surfaces.md)).
 - Pictures from new angles after every pass: nobody can compare them.
 - Speckle and stair-stepped edges in the evidence: wait for the temporal filter to settle (30 still frames) and photograph at twice the size.

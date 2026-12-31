@@ -21,7 +21,7 @@ Material files are `.ncmat` tables (engine docs `MATERIALS.md`, `MATERIAL_GRAPH.
 - **Limit**: no self shadow and no outline. Bake from a high mesh, never from the colour photo.
 
 ## 03 Roughness maps
-- **Use** always: roughness is what tells stone from copper from leather. Vary it inside one material (worn edges, damp patches).
+- **Use** always, after the relief and in the range of the real thing ([surfaces.md](../surfaces.md)): roughness is what tells stone from copper from leather. Vary it inside one material (worn edges, damp patches).
 - **On**: `ormTexture`, linear: R occlusion, G roughness, B metal. `roughness` and `metallic` **multiply** the map: leave them at 1 when the map is there. A metal is 0 or 1, never 0.5; wet stone is not a metal, it is smooth (0.05-0.15) and darker.
 - **Wrong if** the highlight has the same size on every material, wet looks like chrome (metal raised), or the map was read as sRGB (everything too rough).
 - **Pair**: the mean value of the map as one number, then the map; with the camera moving round, since a highlight is only judged in motion.

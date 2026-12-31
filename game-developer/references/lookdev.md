@@ -30,6 +30,8 @@ Then, from the GDD palette: `return GDS.LookDev.ApplyPalette(new[]{"#8C5A3C","#B
 
 Fine-tune with CoplayDev `manage_graphics` (`volume_set_effect`, `skybox_set_fog`, `feature_add`) — do not hand-edit YAML.
 
+**Before the lights: no material looks like plastic.** `python SKILL/scripts/plastic_check.py --unity Assets` names the materials whose relief or smoothness no real surface has, and [surfaces.md](surfaces.md) says what to change. A new Lit material starts at smoothness 0.5: that is plastic on wood, plaster and stone.
+
 ## Optional free packages (git URL in `Packages/manifest.json` or `manage_packages add_package`)
 
 | Look | Package | Then |

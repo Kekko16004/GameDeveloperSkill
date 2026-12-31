@@ -40,8 +40,9 @@ class Climb(unittest.TestCase):
             code, r = self.run_("shot", "--pass", step, "--camera", c, "--stage", stage, "--image", self.picture(tone))
             self.assertEqual(code, 0, r)
 
-    def close(self, step, verdict="better", judge="gd-reviewer"):
-        return self.run_("close", "--pass", step, "--verdict", verdict, "--weakest", "flat roofs", "--by", "gd-level-designer", "--judge", judge)
+    def close(self, step, verdict="better", judge="gd-reviewer", more=()):
+        return self.run_("close", "--pass", step, "--verdict", verdict, "--weakest", "flat roofs", "--by", "gd-level-designer", "--judge", judge,
+                         *more or (("--surfaces", "flat: painted low-poly look") if step == "materials" else ()))
 
     def start(self, *more):
         code, r = self.run_("init", "--sentence", "A courier's roofs after the rain", *more)
@@ -90,6 +91,25 @@ class Climb(unittest.TestCase):
         self.assertIn("another idea", self.close("forms", "same")[1]["do"])
         self.assertIn("earlier pass", self.close("forms", "worse")[1]["do"])
         self.assertEqual(self.run_("status")[1]["next"], "forms")
+
+    def test_materials_are_measured(self):
+        self.start()
+        self.shoot("forms", 10, "before")
+        for i, step in enumerate(("forms", "secondary", "contact", "materials")):
+            self.shoot(step, 20 + i * 8)
+            if step != "materials":
+                self.close(step)
+        assets = self.dir / "Assets"
+        assets.mkdir()
+        self.assertIn("--surfaces", self.close("materials", more=("--change", "x"))[1]["error"])
+        self.assertIn("in words", self.close("materials", more=("--surfaces", "flat: yes"))[1]["error"])
+        self.assertIn("no .glb and no .mat", self.close("materials", more=("--surfaces", str(assets)))[1]["error"])
+        Image.effect_noise((64, 64), 60).convert("RGB").save(assets / "oak.png")
+        (assets / "oak.png.meta").write_text("guid: aa11\n")
+        (assets / "OakBeam.mat").write_text("    - _BaseMap:\n        m_Texture: {fileID: 2800000, guid: aa11, type: 3}\n    - _Smoothness: 0.4\n")
+        self.assertIn("1 of 1 materials look like plastic", self.close("materials", more=("--surfaces", str(assets)))[1]["error"])
+        self.assertIn("in words", self.close("materials", more=("--surfaces", str(assets), "--allow", "OakBeam=ok"))[1]["error"])
+        self.assertEqual(self.close("materials", more=("--surfaces", str(assets), "--allow", "OakBeam*=grain cut in the mesh"))[1]["closed"], "materials")
 
     def test_cost_may_not_change_the_picture(self):
         self.start()

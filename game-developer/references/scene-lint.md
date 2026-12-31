@@ -36,13 +36,14 @@ Single object: `GDS.SceneLint.SnapToGround("prop_barrel_3")`.
 
 ## Nucleon: `ncli lint --play` (measured with rays in Play)
 
-`python SKILL/scripts/ncli.py lint --play --write .gds/lint/scene-lint.json` → `{"issues":0,"belowKillZ":0,"duplicates":0,"floating":0,"underground":0,"noGround":0,"primitives":0,"missingAsset":0,"logErrors":0,"mode":"play",…}`. A gate without this line, or with `issues` above 0, is a FAIL; the picture comes after it, not instead.
+`python SKILL/scripts/ncli.py lint --play --write .gds/lint/scene-lint.json` → `{"issues":0,"belowKillZ":0,"duplicates":0,"floating":0,"underground":0,"noGround":0,"primitives":0,"paintAsMesh":0,"missingAsset":0,"logErrors":0,"mode":"play",…}`. A gate without this line, or with `issues` above 0, is a FAIL; the picture comes after it, not instead.
 
 | Type | Meaning | Fix (in the spec, then rebuild) |
 |---|---|---|
 | `floating` | the surface under it is more than `--tol` (5 cm) lower and nothing holds it; `"on"` names what the ray hit | lower it, or raise it to the beam it hangs from |
 | `underground` | its top is under the ground around it, or more than half is sunk | raise it; `"origin": [x, y, "ground"]` on a generated world |
 | `noGround` | nothing under it: over the void or off the terrain | move it; `--allow-void` only for levels that really float |
+| `paintAsMesh` | a stripe, a crack or a stain made of solids | a decal, or a layer of the material under it ([surfaces.md](surfaces.md)); `--ignore` when it is raised in life |
 
 - What rests on, hangs from or touches something grounded is held; a gap is never held. Room floors, lintels and ceilings are checked against their own room.
 - Ground = every terrain, plus entities named `ground|floor|terrain|landscape|road|path` (`--ground-names`) at ground level.
