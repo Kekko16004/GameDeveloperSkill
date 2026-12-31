@@ -50,12 +50,18 @@ class Project(unittest.TestCase):
     def ready(self):
         return [t["id"] for t in json.loads(run(self.root, "tasks.py", "ready", "--json")[1])]
 
+    def page(self):
+        with open(os.path.join(self.root, "GDD.md"), "w", encoding="utf-8") as f:
+            f.write("status: locked\n\n## The game in one page\n- una martora sui tetti\n")
+
     def settle_all(self, skip=()):
-        """A complete interview with simulated answers."""
-        for t in dr.missing(dr.load(self.root)):
+        """A complete interview with simulated answers, and the page they will be shown."""
+        self.page()
+        state = dr.load(self.root)
+        for t in dr.missing(state):
             if t not in skip:
-                q = self.direct("ask", "--topics", t, "--question", f"{t}?")["id"]
-                self.direct("answer", q, "--text", f"prova {t}", "--source", "test", "--simulated")
+                dr.answer(state, dr.ask(state, [t], f"{t}?")["id"], f"prova {t}", "test", simulated=True)
+        dr.save(self.root, state)
 
     def approve(self):
         self.direct("brief", "propose")
@@ -180,8 +186,8 @@ class Delegation(Project):
         self.assertEqual(self.ready(), ["TASK-001", "TASK-002"])
         self.direct("brief", "propose", code=2)
         self.direct("ask", "--topics", "look", "--question", "Che luce?", code=2)       # no routine questions
-        for t in dr.TOPICS["game"]:
-            self.direct("decide", "--topics", t, "--text", "scelta", "--why", "motivo")
+        self.direct("decide", "--topics", ",".join(dr.TOPICS["game"]), "--text", "scelta", "--why", "motivo")
+        self.page()
         self.direct("brief", "propose")
         self.assertEqual(self.direct("brief", "approve")["by"], "delegation")
         self.assertIn("TASK-005", self.ready())

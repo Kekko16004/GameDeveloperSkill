@@ -35,9 +35,16 @@ class Base(unittest.TestCase):
         q = self.d("ask", "--topics", topic, "--question", qtext)["id"]
         return self.d("answer", q, "--text", text, "--source", "prova", "--simulated")
 
-    def complete(self, approve=True):
-        for t in dr.missing(dr.load(self.p)):
-            self.answered(t, f"prova {t}")
+    def page(self, text="una martora sui tetti"):
+        self.write("GDD.md", f"status: locked\n\n## The game in one page\n- {text}\n\n## Controls\n- tasto\n")
+
+    def complete(self, approve=True, page=True):
+        state = dr.load(self.p)
+        for t in dr.missing(state):
+            dr.answer(state, dr.ask(state, [t], "?")["id"], f"prova {t}", "prova", simulated=True)
+        dr.save(self.p, state)
+        if page:
+            self.page()
         self.d("brief", "propose")
         if approve:
             self.d("brief", "approve", "--quote", "va bene", "--source", "prova", "--simulated")
@@ -103,8 +110,7 @@ class Intervista(Base):
     def test_01_a_full_delegation_in_the_middle_can_reach_the_brief(self):
         self.d("ask", "--topics", "emotion", "--question", "Che cosa vuoi sentire?")
         self.d("delegate", "--scope", "all", "--quote", "Fai tu")
-        for t in dr.TOPICS["game"]:
-            self.d("decide", "--topics", t, "--text", "scelta", "--why", "motivo")
+        self.d("decide", "--topics", ",".join(dr.TOPICS["game"]), "--text", "scelta", "--why", "motivo")
         self.d("brief", "propose")
 
     def test_02_the_rest_does_not_include_what_they_kept(self):
@@ -124,10 +130,11 @@ class Intervista(Base):
     def test_06_taking_a_part_back_opens_it(self):
         self.rows()
         self.d("delegate", "--scope", "all", "--quote", "Fai tu")
-        for t in dr.TOPICS["game"]:
-            self.d("decide", "--topics", t, "--text", "scelta", "--why", "motivo")
+        self.d("decide", "--topics", ",".join(dr.TOPICS["game"]), "--text", "scelta", "--why", "motivo")
+        self.page()
         self.d("brief", "propose")
         self.d("brief", "approve")
+        self.page("una volpe nella neve")                                   # left to the skill: the page is the skill's too
         self.assertIn("TASK-001", self.ready())
         self.d("revoke", "--scope", "controls")
         self.assertEqual(self.ready(), ["TASK-002"])
@@ -208,13 +215,49 @@ class Intervista(Base):
         self.assertIn("characters.face", self.d("status"))
 
     def test_20_the_page_they_approve_is_the_page_they_saw(self):
-        self.complete(approve=False)
+        self.complete(approve=False, page=False)
         self.assertIn("warning", dr.load(self.p)["brief"])                  # nothing to look at yet
+        self.assertIn("pagina che non c'è", self.d("brief", "approve", "--quote", "va bene", "--source", "prova", ok=False)["reason"])
+        self.page()                                                         # written after the proposal: still nobody saw it
+        self.d("brief", "approve", "--quote", "va bene", "--source", "prova", ok=False)
         self.d("brief", "change", "--quote", "scrivo la pagina")
         self.write("GDD.md", "status: draft\n\n## The game in one page\n- una martora\n")
         self.d("brief", "propose")
         self.write("GDD.md", "status: draft\n\n## The game in one page\n- un robot\n")
         self.d("brief", "approve", "--quote", "va bene", "--source", "prova", ok=False)
+
+    def test_20_a_page_rewritten_after_the_yes_waits_for_a_new_yes(self):
+        self.rows()
+        self.complete()
+        self.d("gate")
+        self.page("una guerra spaziale")
+        self.assertIn("non è più quella", self.d("gate", ok=False)["reason"])
+        self.assertEqual(self.ready(), [])
+        self.d("gate", "--before-brief")                                    # a comparison or a prototype goes on
+        self.page()
+        self.d("gate")                                                      # put back as it was
+        self.page("una guerra spaziale")
+        self.d("brief", "confirm", "--quote", "sì, anche così", "--source", "prova", "--simulated")
+        self.d("gate")
+
+    def test_20_a_page_updated_for_a_reopened_choice_stops_nothing(self):
+        self.complete()
+        self.d("reopen", "--topics", "camera", "--why", "la vuole più lontana")
+        self.answered("camera", "più lontana")
+        self.page("una martora vista da lontano")
+        self.d("gate")
+        self.d("brief", "confirm", "--quote", "sì, così", "--source", "prova", "--simulated")
+        self.d("gate")
+        self.page("altro")
+        self.d("gate", ok=False)
+
+    def test_20_a_project_approved_before_goes_on(self):
+        self.complete()
+        old = self.read(".gds/direction.json")
+        del old["brief"]["seen"]
+        self.write(".gds/direction.json", old)
+        self.page("altro")
+        self.d("gate")
 
     def test_26_the_technique_is_ours(self):
         self.d("decide", "--topics", "performance", "--text", "60 immagini al secondo", "--why", "il salto è misurato")

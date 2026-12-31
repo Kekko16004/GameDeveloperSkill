@@ -453,20 +453,29 @@ def page_of(project):
     return hashlib.sha256(part.group(1).strip().encode()).hexdigest()[:16] if part and part.group(1).strip() else None
 
 
+def rewritten(state, page) -> bool:
+    """The page the designer said yes to now says something else, and no topic was reopened to explain it. A page the skill was left to write is its own.
+    A project approved before `seen` existed has nothing to compare."""
+    b = state["brief"]
+    return b["status"] == "approved" and b.get("by") == "designer" and bool(b.get("seen")) and page != b["seen"] and not b.get("changed")
+
+
 def brief(state, action, quote=None, source=None, simulated=False, page=None, interpreted=None):
     b = state["brief"]
     if action in ("approve", "confirm") and mode(state) != "full" and _REFUSAL.search(quote or "") and not (interpreted or "").strip():
         raise Refused(f"«{quote}» non è un sì pieno: `brief change` e la domanda sul punto da cambiare. Se lo è davvero, scrivi perché con --interpreted")
     if action == "confirm":
-        if b["status"] != "approved" or not b.get("changed"):
+        if b["status"] != "approved" or not (b.get("changed") or rewritten(state, page)):
             raise Refused("non c'è nulla da confermare: serve un progetto approvato con dei temi cambiati dopo")
-        waiting = [t for t in b["changed"] if status_of(state, t) not in RESOLVED]
+        waiting = [t for t in b.get("changed", []) if status_of(state, t) not in RESOLVED]
         if waiting:
             raise Refused("ancora aperti: " + ", ".join(waiting))
         if mode(state) != "full" and (not (quote or "").strip() or not (source or "").strip()):
             raise Refused("la conferma è del designer: servono le sue parole (--quote) e da dove arrivano (--source)")
-        b.setdefault("confirmed", []).append({"topics": b.pop("changed"), "quote": quote, "source": source, "at": now()})
+        b.setdefault("confirmed", []).append({"topics": b.pop("changed", []), "quote": quote, "source": source, "at": now()})
         b["revision"] += 1
+        if page:
+            b["seen"] = page
     elif action == "propose":
         if b["status"] == "approved":
             raise Refused("il progetto è già approvato e riproporlo fermerebbe tutto. Per ciò che è cambiato: `brief confirm`; per rifarlo: `brief change`")
@@ -488,6 +497,8 @@ def brief(state, action, quote=None, source=None, simulated=False, page=None, in
         gaps = missing(state)
         if gaps:
             raise Refused("dopo la proposta si sono riaperti: " + ", ".join(gaps))
+        if state["kind"] == "game" and not (page and b.get("page")):
+            raise Refused("nessuno può dire sì a una pagina che non c'è: scrivi «The game in one page» in GDD.md, rifai `brief propose`, mostragliela, poi si approva")
         if b.get("page") and page != b["page"]:
             raise Refused("la pagina di GDD.md è cambiata dopo che gliel'hai mostrata: `brief change`, mostrala di nuovo, poi si approva")
         if mode(state) == "full":
@@ -496,6 +507,7 @@ def brief(state, action, quote=None, source=None, simulated=False, page=None, in
             raise Refused("l'approvazione è del designer: servono le sue parole (--quote) e da dove arrivano (--source)")
         else:
             b.update(status="approved", by="designer", quote=quote, source=source, at=now())
+        b["seen"] = page
         fake = simulated or any(v.get("simulated") for v in state["topics"].values())
         b.pop("changed", None)
         if fake:
@@ -528,6 +540,8 @@ def gate(project: str, topics=(), before_brief=False, state=None) -> dict:
         return {"ok": False, "reason": "decisione aperta: " + ", ".join(waiting), "topics": waiting, "mode": mode(state)}
     if not before_brief and state["kind"] != "fix" and state["brief"]["status"] != "approved":
         return {"ok": False, "reason": "brief non ancora approvato", "topics": [], "mode": mode(state)}
+    if not before_brief and rewritten(state, page_of(project)):
+        return {"ok": False, "reason": "la pagina di GDD.md non è più quella a cui il designer ha detto sì: rimettila com'era, oppure mostragliela e `brief confirm --quote`", "topics": [], "mode": mode(state)}
     return {"ok": True, "reason": "", "topics": [], "mode": mode(state)}
 
 
