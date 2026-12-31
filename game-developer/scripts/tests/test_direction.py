@@ -74,6 +74,14 @@ class Words(unittest.TestCase):
 
 
 class Interview(Project):
+    def test_what_is_not_a_choice(self):
+        for text in ("non lo so, boh", "Non saprei dire", "non so se di giorno o di notte", "Non so ancora quale", "mah, è uguale", "come vuoi", "Non ci ho mai pensato",
+                     "I don't know", "tu che mi consigli?", "non ho preferenze"):
+            self.assertTrue(dr.says_nothing(text), text)
+        for text in ("no", "ok", "3", "\U0001F44D", "Non lo so, qualcosa di triste", "Uguale a Limbo", "non so come si chiama, ma voglio quello stile di Limbo", "Non mi interessa",
+                     "di giorno, magari al tramonto", "come Limbo", "è lo stesso tetto della prima scena", "ancora più lento"):
+            self.assertFalse(dr.says_nothing(text), text)
+
     def test_a_new_project_is_guided_and_holds_production(self):
         self.assertEqual(self.direct("init")["mode"], "guided")
         self.assertEqual(self.ready(), ["TASK-001", "TASK-002"])          # research and the question itself, nothing else
@@ -88,6 +96,16 @@ class Interview(Project):
         self.direct("ask", "--topics", "controls", "--question", "Precisione o fluidità?")
         self.assertIn("controls", self.direct("status", "--json")["missing"])
         self.assertEqual(run(self.root, "tasks.py", "done", "002")[0], 2)
+
+    def test_not_knowing_is_not_an_answer(self):
+        self.direct("init")
+        q = self.direct("ask", "--topics", "controls", "--question", "Presa automatica o salto preciso?")["id"]
+        out = self.direct("answer", q, "--text", "non lo so, boh", "--source", "test", "--simulated", code=2)
+        self.assertIn("Proponi", out["reason"])                             # the way on is advice, not silence
+        self.direct("said", "--topics", "camera", "--text", "non saprei", "--source", "test", "--simulated", code=2)
+        self.assertEqual(self.direct("gate", "--topics", "controls", "--before-brief", code=2)["topics"], ["controls"])
+        self.direct("answer", q, "--text", "non lo so, forse la presa automatica", "--source", "test", "--simulated")
+        self.direct("gate", "--topics", "controls", "--before-brief")
 
     def test_first_turn_cannot_close_the_brief(self):
         self.direct("init")

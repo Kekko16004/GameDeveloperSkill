@@ -81,6 +81,23 @@ _IF = re.compile(r"\b(?:se|quando|qualora|cosa|come|quale|if|what|whether)\b", r
 _PART = re.compile(r"\bper\s+(?:il|la|lo|l'|i|gli|le)\s*(?!resto\b|tutto\b|gioco\b|rest\b)\w+|\b(?:solo|soltanto|tranne|eccetto|a\s+parte|only|except)\b", re.I)
 _REFUSAL = re.compile(r"^\W*(?:no|non|nope|not|aspetta|wait)\b|\bnon\s+(?:mi\s+)?(?:va|convince|piace|approvo|ci\s+siamo)\b|\b(?:ma|però|tranne|eccetto|correggi|cambia|da\s+cambiare|but|except|change)\b", re.I)
 
+_UNSURE = re.compile(r"\b(?:non\s+(?:lo\s+)?(?:so|saprei)|non\s+(?:ho|sono)\s+(?:ancora\s+)?(?:deciso|sicur[oa])|sono\s+indecis[oa]|(?:i\s+)?(?:don'?t|do\s+not)\s+know|(?:i'?m\s+)?not\s+sure)\b", re.I)
+_BETWEEN = re.compile(r"\s*(?:ancora\s+|bene\s+)?(?:se|quale|quali|che|cosa|come|dove|quanto|quando|chi|if|which|what|how|where|whether)\b", re.I)
+_EMPTY = re.compile(r"\b(?:b+o+h+|bho|mah|beh|uh+m*|m{2,}|eh|non\s+ne\s+ho\s+idea|(?:nessun|no)a?\s+idea|non\s+ci\s+ho\s+(?:mai\s+|ancora\s+)?pensato|non\s+ho\s+preferenz\w+|"
+                    r"(?:è|e'|per\s+me\s+è)\s+(?:uguale|lo\s+stesso|indifferente)|fa\s+lo\s+stesso|indifferente|come\s+vuoi|dimmi\s+tu|tu\s+che\s+(?:dici|ne\s+pensi)|"
+                    r"(?:tu\s+)?(?:che\s+)?(?:cosa\s+)?(?:mi\s+consigli|consigliami)|whatever|dunno|forse|magari|sinceramente|onestamente|davvero|dire|ancora|per\s+ora|adesso|proprio|maybe|yet|i)\b", re.I)
+
+
+def says_nothing(text: str) -> bool:
+    """«Non lo so», «boh», «non so se di giorno o di notte»: words, but no choice in them. One thing said beside them is an answer."""
+    for part in re.split(r"[.,;:!?…\n]|\s+(?:ma|però|but)\s+", text or ""):
+        doubt = _UNSURE.search(part)
+        if doubt and _BETWEEN.match(part[doubt.end():]):
+            part = part[:doubt.start()]
+        if re.search(r"\w", _EMPTY.sub(" ", _UNSURE.sub(" ", part))):
+            return False
+    return bool(_UNSURE.search(text or "") or _EMPTY.search(text or ""))
+
 
 def reads_as_delegation(text: str) -> str:
     """'yes' | 'negated' | 'quoted' (only as an example) | 'conditional' (a question or an "if") | 'absent'."""
@@ -276,6 +293,12 @@ def ask(state, topics, question, deeper=None):
     return q
 
 
+def needs_a_choice(text):
+    if says_nothing(text):
+        raise Refused(f"«{text}» non è una scelta: resta aperta. Proponi la strada che consigli e una diversa, con ciò che cambia giocando, e chiedi quale; "
+                      "se preferisce provarle `trial`, se lascia a te `delegate` con le sue parole")
+
+
 def answer(state, qid, text, source, topics=None, simulated=False):
     q = next((x for x in state["questions"] if x["id"] == qid.upper()), None)
     if q is None:
@@ -286,6 +309,7 @@ def answer(state, qid, text, source, topics=None, simulated=False):
         raise Refused(f"{q['id']} ha già la sua risposta («{q.get('answer', '')}»): per cambiarla `reopen --topics {','.join(q['topics'])}` e una domanda nuova")
     if reads_as_delegation(text) == "yes" and len(re.findall(r"\w+", text)) <= 6:
         raise Refused(f"«{text}» è una delega, non una risposta: `delegate --scope {','.join(q['topics'])} --quote \"{text}\"`, poi `decide`")
+    needs_a_choice(text)
     settled = known(state, topics) if topics else list(q["topics"])
     changed = [t for t in settled if t in state["topics"]]
     rest = [t for t in q["topics"] if not any(covers(s, t) for s in settled)]
@@ -305,6 +329,7 @@ def said(state, topics, text, source, simulated=False):
     """Something the designer said without being asked: a first message, a remark. It is theirs, also inside a delegation."""
     if not (text or "").strip() or not (source or "").strip():
         raise Refused("servono le parole del designer (--text) e da dove arrivano (--source)")
+    needs_a_choice(text)
     changed = [t for t in known(state, topics) if t in state["topics"]]
     for t in topics:
         put(state, t, status="confirmed", text=text, source=source, **({"simulated": True} if simulated else {}))
