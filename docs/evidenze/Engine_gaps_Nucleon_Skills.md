@@ -6,10 +6,10 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
-| NucleonModeller | 32 | 3 | 28 |
-| NucleonEngine | 27 | 0 | 9 |
-| master-modeller | 11 | 0 | 25 |
-| game-developer | 4 | 0 | 33 |
+| NucleonModeller | 30 | 2 | 30 |
+| NucleonEngine | 22 | 0 | 15 |
+| master-modeller | 8 | 0 | 28 |
+| game-developer | 1 | 0 | 36 |
 
 ## Come leggere lo stato
 
@@ -22,10 +22,10 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 ## Le cinque distanze più visibili
 
-1. **Un protagonista che regge da vicino: prima la forma, poi il pelo.** È ciò che si nota per primo: visi e animali costruiti in fretta sembrano pupazzi. *Intanto:* aprire prima le guide sui personaggi, cercare le misure vere in due fonti, giudicare in grigio e far guardare il risultato a chi non l'ha costruito. (MM-25, MM-11, NM-27, NM-34, NM-29, MM-28)
+1. **Un protagonista che regge da vicino: prima la forma, poi il pelo.** È ciò che si nota per primo: visi e animali costruiti in fretta sembrano pupazzi. *Intanto:* aprire prima le guide sui personaggi, cercare le misure vere in due fonti, giudicare in grigio e far guardare il risultato a chi non l'ha costruito. (MM-25, MM-11, NM-34, NM-29, MM-28)
 2. **Immagine pulita anche quando si muove.** Appena la camera gira brulicano le zone appena scoperte, le fughe bagnate e i riflessi stretti; un cavo sottile sparisce. *Intanto:* giudicare una sequenza e non una foto, allargare cavi e ringhiere lontani, evitare superfici molto lucide con rilievo fitto. (NE-31, NE-10, NE-16, NE-13, NE-30, NE-35)
-3. **Luce vera dentro il pelo, sulla pelle e negli occhi.** Il pelo resta chiaro fino alla radice, e la pelle di chi si muove sembra plastica. *Intanto:* scurire la radice nel colore e provare `NC_HAIR_ENV` e `NC_SSS_SKINNED` nel file del progetto. (NE-14, NE-12, NE-20, NM-46, NE-28, NE-29)
-4. **Lampade, ombre e riflessi che non tradiscono la scena.** Cornice scura su due lati, ombre vicine a blocchetti, pozze che riflettono una strada buia. *Intanto:* inquadratura più larga e ritaglio, `spotResolution=1024`, materiali luminosi vicino all'acqua. (NE-27, NE-15, NE-21, NE-22, NE-04, NE-17)
+3. **Luce vera dentro il pelo, sulla pelle e negli occhi.** Il pelo resta chiaro fino alla radice, e la pelle di chi si muove sembra plastica. *Intanto:* scurire la radice nel colore e provare `NC_HAIR_ENV` e `NC_SSS_SKINNED` nel file del progetto. (NE-14, NE-12, NM-46, NE-28, NE-29)
+4. **Lampade, ombre e riflessi che non tradiscono la scena.** Disco a gradini nella nebbia attorno alle luci, ombre vicine ancora a gradini, pozze che non riflettono la luce dei lampioni. *Intanto:* materiali luminosi vicino all'acqua, `spotResolution=1024` se le lampade importanti sono più di una. (NE-15, NE-21, NE-04, NE-17)
 5. **Movimento che reagisce, e controlli che si accorgono degli errori.** Code e orecchie restano rigide, e il comando che toglie un cappello dal pelo può dichiarare un successo che nel file non c'è. *Intanto:* disegnare l'oscillazione nella clip e controllare il file esportato con `clip_clash.py`. (NM-30, NM-60, NM-55, NE-06)
 
 ## NucleonEngine
@@ -37,18 +37,14 @@ Dalla più importante.
 | NE-14 | Il pelo non fa ombra dentro la propria massa | Scurire la radice nel colore. È un trucco: non segue la luce. | alta | letto, non ancora provato, correzione in corso |
 | NE-31 | In movimento restano puntini e rumore: zone appena scoperte, fughe bagnate, riflessi stretti | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere |
 | NE-12 | La diffusione sotto la pelle è spenta sui personaggi animati | Accendere `NC_SSS_SKINNED` nel file del progetto. Effetto e costo su un personaggio animato non misurati. | alta | letto, non ancora provato |
-| NE-20 | Un `.ncmat` senza mappe cancella quelle dentro il GLB | Scrivere anche le texture nel `.ncmat`. Lavoro doppio. | alta | letto, non ancora provato, correzione in corso |
-| NE-05 | La scena si disegna e si fotografa prima che la geometria sia arrivata | `NC_FIRST_DRAW_BUDGET_MB=0`, `NC_MESH_UPLOAD_BUDGET_MS=0`, `NC_MESH_RESIDENT_ONLY=0` e attesa su `GetStreamingState()`. Solo per le foto: in gioco darebbe scatti. | alta | visto accadere, correzione in corso |
-| NE-27 | L'occlusione ambientale disegna una cornice scura a destra e in alto | Inquadratura più larga e ritaglio. Costa pixel in più. | alta | visto accadere |
 | NE-15 | Ombre locali a blocchetti e ombre morbide spente nel profilo Balanced | `renderProfileValues={softShadows=true, spotResolution=1024}`. Il costo su scheda grafica non è stato misurato qui. | alta | visto accadere, correzione in corso |
-| NE-36 | Il gioco si ferma per un attimo la prima volta che carica un modello nuovo; segnalato, non ancora riprodotto da noi | Preparare i modelli prima, durante una schermata coperta. | alta | da verificare |
+| NE-38 | La posizione di un osso può essere quella di un pezzo con lo stesso nome | Dare ai pezzi nomi diversi dalle ossa. La consegna di `game-developer` ora avvisa quando un nome è doppio. | alta | visto accadere |
 | NE-29 | Manca un asset di fili veri con disegno dedicato | Pelo a triangoli dal modellatore. Pesa: 223 MB per 873.000 peli. | alta | letto, non ancora provato, correzione in corso |
 | NE-10 | Un cavo largo un quarto di pixel quasi sparisce | Allargare il cavo da lontano. Oppure `featureToggles={NC_TAA_FIXED_SAMPLE=true}` nel progetto: torna il cavo, ma tornano i puntini su pelo e bordi. | media | visto accadere, correzione in corso |
-| NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Peli più spessi e meno fitti nei modelli visti da lontano. Da vicino il manto è più grosso. | alta | visto accadere |
+| NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Fotografare il manto fermo dal fotogramma 64 in poi. Da lontano ciocche piatte, `hair_cards(manto, fit=true)`, al posto dei fili: indicazione non ancora provata. | alta | visto accadere |
 | NE-16 | L'ombra di una lampada a punto ha cuciture fra le facce del cubo e gradini a luce radente | `spotResolution=1024`: a 512 i gradini sono circa il doppio. La cucitura resta. | media | visto accadere |
 | NE-13 | `NC_HAIR_DITHER` acceso aggiunge grana quadrettata alle carte con texture | Interruttore spento. Il bordo delle carte resta più netto. | media | visto accadere, correzione in corso |
 | NE-21 | La riflessione planare non contiene le lampade locali | Materiali luminosi vicino all'acqua. Non illumina il muro riflesso. | alta | visto accadere |
-| NE-22 | La riflessione planare perde ciò che esce dall'inquadratura | Inquadrature che tengono nel quadro ciò che si riflette. Limita la regia. | alta | visto accadere, correzione in corso |
 | NE-04 | Attorno alle luci puntiformi la nebbia disegna un disco a bordo netto e a gradini | Densità 0,006, `local` 0,5, raggi più larghi del visibile. Si perde intensità del fascio. I valori di `fogScatter` provati allora non avevano effetto (NE-33): la forza è `volumetricScattering`. | media | visto accadere |
 | NE-17 | Con le ombre in atlante il raggio della sorgente è uno per tutte le lampade | Un `lightSize` di compromesso per tutta la scena. | media | letto, non ancora provato |
 | NE-06 | Il player Linux avviato da riga di comando parte come server dedicato: i tasti simulati non arrivano al gioco | Finestra nascosta 160x90 in resa `classic`. Costa una resa inutile e serve uno schermo virtuale. | alta | visto accadere |
@@ -60,7 +56,6 @@ Dalla più importante.
 | NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima | `NC_AUTOOPT_LODS=0` nelle prove. Si perdono i livelli di dettaglio. | media | da verificare |
 | NE-25 | Il motore non conferma se la diffusione sotto la superficie è stata eseguita | Stato del materiale più confronto d'immagine. Prova indiretta. | bassa | visto accadere |
 | NE-30 | La striscia d'ombra nel fascio segue l'oggetto in ritardo | Oggetti e luci più lenti nel fascio. | bassa | visto accadere |
-| NE-37 | `ssao = false` nel progetto viene ignorato con qualità High | Scrivere tutte e due le chiavi: `lighting = {ssao = false, allowSSAO = false}`. | media | visto accadere |
 
 ## NucleonModeller
 
@@ -69,14 +64,12 @@ Dalla più importante.
 | ID | Che cosa succede | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|
 | NM-30 | Il modellatore non genera le ossa a molla per coda, orecchie e ciocche | Codice Lua a mano per ogni catena, oppure clip con oscillazione disegnata. | alta | letto, non ancora provato |
-| NM-27 | `lids()` e `eye_opening()` non si limitano al viso: con occhi grandi le palpebre si rompono | Palpebre modellate a mano. | alta | corretto, non ancora uscito |
 | NM-34 | `packet` non produce primi piani, numeri e confronto in un foglio solo | Script della skill che montano le viste. | alta | visto accadere, correzione in corso |
 | NM-60 | `fit(pose=)` dichiara «nessun punto dentro», ma nel file esportato ce ne sono ancora | Non fidarsi della riga di `fit`: guardare la clip fotogramma per fotogramma. Costa tempo. | alta | visto accadere |
 | NM-29 | Sopracciglia a 4 punti e ciglia a 5: angoli visibili; nessun comando per i baffi | Baffi come `tube` a mano. | media | letto, non ancora provato, correzione in corso |
 | NM-46 | La mappa radice-punta delle carte non è collegata al materiale | Sfumatura dipinta nel colore. | media | letto, non ancora provato |
 | NM-39 | Mancano treccia, rotolo, taglio e lisciatura delle acconciature | Ciocche posate una per una. | media | letto, non ancora provato |
 | NM-55 | I controlli su piedi che scivolano e pavimento attraversato non si possono lanciare | Script della skill `motion_check.py`. | alta | letto, non ancora provato |
-| NM-62 | Un GLB semplice ripete la stessa immagine per ogni parte | Esportare con `--profile nucleon`, che scrive ogni immagine una volta. | alta | visto accadere |
 | NM-01 | `proc` perde i colori dei vertici: il pezzo tinto torna bianco | Deformazione messa nelle posizioni delle istanze. Vale solo per pezzi istanziati. | alta | visto accadere |
 | NM-51 | Unire tutti i pezzi in un modello solo mette ogni materiale in una sola mappa: l'edificio diventa sfocato | Tenere i pezzi separati. | alta | visto accadere |
 | NM-35 | Non esiste una maglia vera: solo un disegno ripetuto | Mappa di normali ripetuta. Da vicino si vede. | media | corretto, non ancora uscito |
@@ -107,9 +100,6 @@ Dalla più importante.
 
 | ID | Che cosa succede | File della skill | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|---|
-| GD-18 | Nessuna guida spiega come dare tasti veri al gioco su Linux senza schermo | `references/playtest.md` | Finestra nascosta 160x90 su uno schermo virtuale, resa `classic`. | media | letto, non ancora provato |
-| GD-21 | Per un gioco nel motore la guida delle luci rimanda a una pagina che parla di Unity | `SKILL.md`, `references/lookdev.md` | Aprire `nucleon/look.md`. | media | letto, non ancora provato |
-| GD-20 | Vecchi script di ritratto con luci quadrate | `hero_kit.py`, `medal_build.py` | Usare la resa nativa, che ha luci tonde. | bassa | letto, non ancora provato |
 | GD-24 | Mancano prove di attivazione della skill | `evals/` da creare | Provare a mano le richieste che devono attivarla. | bassa | letto, non ancora provato |
 
 ## master-modeller
@@ -126,9 +116,6 @@ Dalla più importante.
 | MM-15 | `contact_check.py` non finisce in tempo su modelli medi | `scripts/contact_check.py` | Controllo per gruppi di pezzi. Può perdere contatti fra gruppi. | media | visto accadere |
 | MM-30 | Nessuna misura nativa per il passaggio sotto una volta né per il giunto di un bracciolo imbottito | `references/categories/architecture.md`, `references/categories/creatures.md` | Far passare la capsula del personaggio sotto la volta dentro il motore, e dire che la prova è quella. | media | letto, non ancora provato |
 | MM-04 | `facet_check.py` scambia i rilievi veri per gradini | `scripts/facet_check.py` | Leggere il rapporto a mano. Porta a ignorarlo. | media | visto accadere |
-| MM-19 | I tetti di Forma non sono scritti nelle guide | `references/nmodeller-tools.md` | Prototipi più istanze. | bassa | letto, non ancora provato, correzione in corso |
-| MM-20 | Senza `scipy` quattro script si fermano con un errore interno invece di dire che cosa installare | `scripts/soft_parts.py`, `scripts/contact_check.py`, `scripts/coat_check.py`, `scripts/facet_check.py` | Installare `scipy` prima di cominciare. | bassa | visto accadere |
-| MM-23 | `mirror(..., copy=false)` non è insegnato | `references/nmodeller-tools.md` | Aiuto del programma. | bassa | letto, non ancora provato |
 
 ## Già risolte
 
@@ -155,6 +142,7 @@ Se le incontri, stai usando una versione vecchia.
 | NM-23 | `lasso()` non si può mettere in una variabile |
 | NM-25 | `blobs` usa 128 celle per tutti: dita e dettagli piccoli escono a cubetti |
 | NM-26 | Il raccordo fra volumi morbidi lascia un gomito nella luce |
+| NM-27 | `lids()` e `eye_opening()` non si limitano al viso: con occhi grandi le palpebre si rompono |
 | NM-28 | Tagli e intersezioni escono senza raccordo |
 | NM-36 | Il cuoio di `smart(..,"leather")` esce a quadratini |
 | NM-37 | L'usura schiarisce tutto ciò che è curvo, non solo gli spigoli |
@@ -164,15 +152,21 @@ Se le incontri, stai usando una versione vecchia.
 | NM-45 | `sub=` di `blobs` non accetta una catena |
 | NM-53 | Ogni `draw` ricalcola tutta la pittura |
 | NM-61 | Il manto esportato come `.ncactor` esce quasi bianco nel motore |
+| NM-62 | Un GLB semplice ripete la stessa immagine per ogni parte |
 | NE-02 | L'antialias temporale resta fermo su un solo campione: pelo, baffi e bordi a puntini quadrati |
 | NE-03 | `CreateCloth` con una texture fa cadere il player |
+| NE-05 | La scena si disegna e si fotografa prima che la geometria sia arrivata |
 | NE-09 | `renderProfileValues` fuori posto, o senza profilo `custom`, viene ignorato in silenzio |
 | NE-11 | Gli interruttori di pelo, pelle, occhi e TAA non si potevano impostare dal progetto |
 | NE-18 | La cornea arriva come un velo grigio sopra l'iride |
 | NE-19 | Il lettore glTF ignora in silenzio le estensioni dei materiali |
+| NE-20 | Un `.ncmat` senza mappe cancella quelle dentro il GLB |
+| NE-22 | La riflessione planare perde ciò che esce dall'inquadratura |
 | NE-23 | Ogni lampada di livello disegna un disco luminoso netto, tagliato dalla scena |
+| NE-27 | L'occlusione ambientale disegna una cornice scura a destra e in alto |
 | NE-33 | `fogScatter` accetta un numero senza avvisare e lo tratta come «vero» |
 | NE-34 | `SetEntityVisible` su una decalcomania o sull'acqua ferma lo script |
+| NE-36 | Il gioco si fermava quando creava un attore col modello mai letto |
 | MM-01 | L'autore che si critica da solo trova quasi solo difetti di superficie |
 | MM-02 | Superfici a quadratini consegnate come lisce |
 | MM-05 | La ripresa di un lavoro nativo si bloccava senza l'altro programma di modellazione |
@@ -187,8 +181,11 @@ Se le incontri, stai usando una versione vecchia.
 | MM-16 | La guida dice che l'anteprima non mostra i colori dei vertici |
 | MM-17 | Tre soglie diverse per la stessa silhouette |
 | MM-18 | Il catalogo delle misure dichiara assenti controlli che ora esistono |
+| MM-19 | I tetti di Forma non sono scritti nelle guide |
+| MM-20 | Senza `scipy` quattro script si fermano con un errore interno invece di dire che cosa installare |
 | MM-21 | Personaggi corretti ma senza attrattiva |
 | MM-22 | Il pelo nascondeva un corpo non finito |
+| MM-23 | `mirror(..., copy=false)` non è insegnato |
 | MM-24 | La procedura del rig descriveva il vecchio flusso e non quello nativo |
 | MM-26 | Nessun controllo trova due parti che si attraversano solo durante un movimento |
 | MM-27 | `route_job.py` richiede i materiali di un personaggio anche quando sono già delegati |
@@ -214,7 +211,10 @@ Se le incontri, stai usando una versione vecchia.
 | GD-14 | Fra le due skill mancava un contratto sugli asset |
 | GD-16 | La guida dice che il progetto non accetta gli interruttori di resa |
 | GD-17 | `juice.md` ferma ancora tutto il tempo di gioco |
+| GD-18 | Nessuna guida spiega come dare tasti veri al gioco su Linux senza schermo |
 | GD-19 | Le passate non chiedono che la scena sia caricata prima della foto |
+| GD-20 | Vecchi script di ritratto con luci quadrate |
+| GD-21 | Per un gioco nel motore la guida delle luci rimanda a una pagina che parla di Unity |
 | GD-25 | L'installer ignora `--help` e installa davvero, senza chiedere |
 | GD-26 | Un `project.json` rovinato viene ignorato e le scelte del proprietario si perdono |
 | GD-27 | Aggiungere i livelli lontani risulta un cambio di forma |
@@ -231,6 +231,7 @@ Se le incontri, stai usando una versione vecchia.
 | GD-38 | Una delega di prova resta scritta come parole vere del designer |
 | GD-39 | Una delega più larga cancella in silenzio ciò che il designer aveva tenuto per sé |
 | GD-40 | L'installer salta in silenzio il collegamento per un programma mai avviato |
+| NE-37 | `ssao = false` nel progetto veniva ignorato senza dirlo |
 
 ## Le dodici tecniche di resa
 
