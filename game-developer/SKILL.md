@@ -102,16 +102,16 @@ Condizioni di ogni prova: [gates.md](references/gates.md), unico elenco valido.
 | Nucleon | [nucleon-loop.md](references/nucleon-loop.md) |
 | Unity | [unity-loop.md](references/unity-loop.md), [unity-cli.md](references/unity-cli.md), [gds-editor.md](references/gds-editor.md) |
 | Web | [web-loop.md](references/web-loop.md) |
-| Unreal, Godot (sperimentali) | [unreal-loop.md](references/unreal-loop.md), [godot-loop.md](references/godot-loop.md) |
-| Genere · stile · misure | [genres.md](references/genres.md) · [styles.md](references/styles.md) · [geometra.md](references/geometra.md) |
-| **Scene AAA: 12 passate con foto prima e dopo** | [scene-passes.md](references/scene-passes.md) |
-| Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
-| Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
-| Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [Unity](references/lookdev.md), [Nucleon](references/nucleon/look.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
-| Regia e replay · dodici tecniche di resa | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
-| Interfaccia nel motore | [ui-bridge.md](references/ui-bridge.md) |
-| Prove · prestazioni · revisione indipendente | [playtest.md](references/playtest.md) · [optimization.md](references/optimization.md) · [review.md](references/review.md) |
-| Pannello · domande al proprietario | [panel.md](references/panel.md) · [owner-communication.md](references/owner-communication.md) |
+| Unreal, Godot (sperimentali) | [unreal-loop](references/unreal-loop.md), [godot-loop](references/godot-loop.md) |
+| Genere · stile · misure | [genres](references/genres.md) · [styles](references/styles.md) · [geometra](references/geometra.md) |
+| **Scene AAA: 12 passate con foto prima e dopo** | [scene-passes](references/scene-passes.md) |
+| Mondi, livelli, edifici, villaggi | [world-gen](references/world-gen.md), [level-builder](references/level-builder.md), [native-buildings](references/native-buildings.md), [village](references/village.md) |
+| Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller](references/nmodeller.md) · [asset-refs](references/asset-refs.md) · [asset-contract](references/asset-contract.md) |
+| Personaggi · filmati · luci · effetti · audio | [characters](references/characters.md) · [cutscenes](references/cutscenes.md) · [Unity](references/lookdev.md), [Nucleon](references/nucleon/look.md) · [vfx](references/vfx.md) · [audio](references/audio-pipeline.md) |
+| Regia e replay · dodici tecniche di resa | [staging](references/staging.md) · [render](references/nucleon/render.md) |
+| Interfaccia nel motore | [ui-bridge](references/ui-bridge.md) |
+| Prove · prestazioni · revisione indipendente | [playtest](references/playtest.md) · [optimization](references/optimization.md) · [review](references/review.md) |
+| Pannello · domande al proprietario | [panel](references/panel.md) · [owner-communication](references/owner-communication.md) |
 | Ripresa e memoria · progetto esistente | [context-management.md](references/context-management.md) · [project-attach.md](references/project-attach.md) |
 | Lancio, focus group (`game-launch-strategist`) | [launch-link.md](references/launch-link.md) |
 | Installazione e strumenti | [doctor.md](references/doctor.md) · [tool-stack.md](references/tool-stack.md) · [terminalmcp.md](references/terminalmcp.md) |

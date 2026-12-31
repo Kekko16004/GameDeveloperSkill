@@ -37,7 +37,11 @@ Default Lit everywhere: the lookdev worker gives every surface its model.
   A failing model goes to the engine notes (`docs/NUCLEON-ENGINE-NOTES.md`) and the material falls back to `defaultLit` with the
   same textures: never ship a surface nobody saw.
 - A material replaces the slot completely (textures too): `auto` copies the glTF's maps; a hand-made `.ncmat` must name its maps.
-- Triplanar / parallax replace or displace the mesh UVs: only on tileable sets, never on a kit atlas.
+- **Parallax occlusion mapping: always ask the question.** Walls, floors, paving, roofs, bark, rubble and carved panels seen from less than about 5 m look painted without depth. For every such surface write in the material list either the height map or the reason why not:
+  `heightTexture = "Textures/wall_h.png", heightScale = 0.03, heightReference = 1, parallaxSteps = 24, parallaxShadow = 1` (R, 1 = top; `heightScale` is the real thickness in metres: plaster 0.004, brick joints 0.012, cobbles 0.03, rubble 0.06). With a height map the engine turns it on by itself (`parallaxMode = 0`).
+  Real geometry where the outline shows (corners, steps, window reveals, roof edges, anything thicker than 0.08) and POM on the field between; `parallaxClip = 1` gives a single tile a bumpy edge. Low quality falls back to one step by itself; at grazing angles it costs the most, so check the frame time there. Glass, skin, cloth, thin or small parts: no.
+  Proof: two shots at a grazing light and a low angle, with and without; the joints must hide each other when the camera moves.
+- Triplanar / parallax replace or displace the mesh UVs: only on tileable sets or a part with one large flat UV island, never on a kit atlas or a part cut in many islands (it tears at their borders).
 
 Material graph nodes added on 2026-10-29 (engine docs `MATERIAL_GRAPH.md`): Two Sided Sign, Shadow Pass Switch, Per Instance Random (variation per instance of an `instances` entity without a texture), Scene Color, Distance To Nearest Surface. Post Process materials (domain `postProcess`) are applied by a Post Process Volume `blendables` list or by the level's Post Process panel.
 
