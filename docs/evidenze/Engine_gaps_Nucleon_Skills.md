@@ -7,7 +7,7 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
 | NucleonModeller | 41 | 4 | 30 |
-| NucleonEngine | 22 | 0 | 16 |
+| NucleonEngine | 22 | 0 | 17 |
 | master-modeller | 4 | 0 | 34 |
 | game-developer | 1 | 0 | 37 |
 
@@ -50,12 +50,12 @@ Dalla più importante.
 | NE-06 | Il player Linux avviato da riga di comando parte come server dedicato: i tasti simulati non arrivano al gioco | Finestra nascosta 160x90 in resa `classic`. Costa una resa inutile e serve uno schermo virtuale. | alta | visto accadere |
 | NE-28 | Capelli, occhio, tessuto e vernice del motore non hanno una prova documentata | Provare ogni modello di resa su una sfera prima di usarlo. La diffusione sotto la pelle è già stata provata. | media | letto, non ancora provato |
 | NE-07 | Il player software usa oltre 2 GB anche con una scena quasi vuota | Nessuna trovata: ridurre texture, cielo e ombre non è bastato. | media | da verificare |
-| NE-24 | `thickness` è descritto in due modi opposti | Seguire la guida di game-developer, che ora riporta il verso giusto (GD-10). | bassa | visto accadere |
 | NE-26 | Un valore in più in un nodo di rumore azzera la scala senza avviso | Contare i valori a mano. | bassa | visto accadere |
 | NE-01 | Lo scatto da riga di comando mostra il riquadro dei fotogrammi al secondo e il logo del motore | `hideWatermark()` e `hideFramerate()` chiamati dal gioco. Costo nullo. Limite: ogni progetto deve ricordarsene. | bassa | visto accadere |
 | NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima | `NC_AUTOOPT_LODS=0` nelle prove. Si perdono i livelli di dettaglio. | media | da verificare |
 | NE-25 | Il motore non conferma se la diffusione sotto la superficie è stata eseguita | Stato del materiale più confronto d'immagine. Prova indiretta. | bassa | visto accadere |
 | NE-30 | La striscia d'ombra nel fascio segue l'oggetto in ritardo | Oggetti e luci più lenti nel fascio. | bassa | visto accadere |
+| NE-40 | A pochi fotogrammi al secondo le texture restano piccole per oltre un minuto | Scartare i primi 40 fotogrammi di ogni ripresa e controllare che nel registro non restino righe «[stuck]». | media | visto accadere |
 
 ## NucleonModeller
 
@@ -170,6 +170,7 @@ Se le incontri, stai usando una versione vecchia.
 | NE-20 | Un `.ncmat` senza mappe cancella quelle dentro il GLB |
 | NE-22 | La riflessione planare perde ciò che esce dall'inquadratura |
 | NE-23 | Ogni lampada di livello disegna un disco luminoso netto, tagliato dalla scena |
+| NE-24 | `thickness` è descritto in due modi opposti |
 | NE-27 | L'occlusione ambientale disegna una cornice scura a destra e in alto |
 | NE-33 | `fogScatter` accetta un numero senza avvisare e lo tratta come «vero» |
 | NE-34 | `SetEntityVisible` su una decalcomania o sull'acqua ferma lo script |
