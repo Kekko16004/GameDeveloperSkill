@@ -44,6 +44,18 @@ class Fill(unittest.TestCase):
             self.assertEqual((Path(o) / "0006.png").read_bytes(), (Path(d) / "0006.png").read_bytes())
             self.assertEqual(f.fill(d, o)["made"], 0)                            # a second run does nothing again
 
+    def test_a_window_that_goes_dark_fades_where_it_is(self):
+        def window(k, light):
+            wall = cv2.GaussianBlur(np.random.default_rng(2).integers(10, 40, (160, 260, 3), dtype=np.uint8), (0, 0), 2)
+            pane = np.zeros((44, 40, 3), np.float32) + (30, 120, 235)
+            pane[20:24], pane[:, 18:22], pane[8:14, 6:14] = 15, 15, (120, 200, 255)
+            lit = wall.astype(np.float32)
+            lit[60:104, 90:130] = light * pane + (1 - light) * 12
+            return cv2.warpAffine(lit, np.float32([[1, 0, 0.5 * k], [0, 1, 0]]), (260, 160), borderMode=cv2.BORDER_REPLICATE).astype(np.uint8)   # the camera drifts
+        got = next(f.between(window(0, 1.0), window(4, 0.0), [0.5])).astype(int)
+        true = window(2, 0.5).astype(int)
+        self.assertLess(np.abs(got - true)[56:108, 86:136].mean(), 3)
+
     def test_check_and_too_few(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(f.main([d, "--check"]), 2)

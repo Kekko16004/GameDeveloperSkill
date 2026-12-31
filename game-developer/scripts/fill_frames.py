@@ -8,7 +8,8 @@ frames (dense optical flow) and writes every frame in between. Rendered frames a
 run, so it can follow a render that is still going. --check hides every rendered frame in turn, rebuilds it from its neighbours and compares:
     error        mean difference from the true frame, 0..255
     if_repeated  what the difference would be by holding the frame before
-Good up to one frame in 6 for slow gestures and one in 3 for quick hands; a cut, a flash or a lamp that turns on needs its own rendered frames.
+Good up to one frame in 6 for slow gestures and one in 3 for quick hands; a cut or a flash needs its own rendered frames. A lamp or a window that
+goes on or off in place between two frames is no motion: there the light fades and the shape stays still, instead of being bent into the dark.
 Exit 0 = done (with --check: error under half of if_repeated), 1 = check failed, 2 = nothing to fill. Needs numpy and opencv-python-headless.
 """
 import argparse
@@ -38,6 +39,33 @@ def moved(image, flow, grid):
     return cv2.remap(image, at[..., 0], at[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
 
 
+def switched(a, b, ab, ba, grid):
+    """The motion with the lamps taken out: where the light changed and nothing moved, the pixels go along with what stands around them."""
+    blur = lambda m, s: cv2.GaussianBlur(m, (0, 0), s)
+    left = np.maximum(np.abs(moved(a, ba, grid) - b).max(2), np.abs(moved(b, ab, grid) - a).max(2))
+    unexplained = blur(left, 3) > 20                                              # no motion turns one picture into the other here
+    if unexplained.mean() < 2e-5:
+        return ab, ba
+    lost = np.maximum(*(np.abs(f + moved(r, f, grid)).max(2) for f, r in ((ab, ba), (ba, ab)))) > 1   # there and back does not come home
+    known = blur((~lost & (blur(left, 3) < 10)).astype(np.float32), 1) > 0.99
+    h, w = known.shape
+    small = lambda m: cv2.resize(m, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+    reach = max(6, h / 48)
+    wide = lambda m: cv2.resize(blur(m, reach) + 0.01 * blur(m, 4 * reach), (w, h))   # from close by, and from further off where nothing close is known
+    share = wide(small(known.astype(np.float32)))[..., None] + 1e-6
+    calm = [wide(small(f * known[..., None])) / share for f in (ab, ba)]         # the motion of the surroundings, from what is known of it
+    spread = np.sqrt(np.maximum(wide(small((ab ** 2).sum(2) * known)) / share[..., 0] - (calm[0] ** 2).sum(2), 0))
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
+    count, label = cv2.connectedComponents(cv2.dilate((unexplained | lost).astype(np.uint8), disc))
+    lamp = np.zeros(unexplained.shape, np.float32)
+    for i in np.unique(label[unexplained]):
+        blob = label == i
+        if np.percentile(spread[blob], 75) < 0.75:                                # else its surroundings do not move as one: a limb, not a lamp
+            lamp[blob] = 1
+    lamp = blur(lamp, 3)[..., None]
+    return [f * (1 - lamp) + c * lamp for f, c in zip((ab, ba), calm)]
+
+
 def between(a, b, times):
     """The pictures at `times` (0..1) between two pictures."""
     lift = (255 * (np.arange(256) / 255) ** 0.6).astype(np.uint8)                 # night scenes: let the shadows count too
@@ -46,6 +74,7 @@ def between(a, b, times):
     ab, ba = (cv2.GaussianBlur(dis.calc(x, y, None), (0, 0), 1.5) for x, y in ((ga, gb), (gb, ga)))
     h, w = ga.shape
     grid = np.stack(np.meshgrid(np.arange(w), np.arange(h)), -1).astype(np.float32)
+    ab, ba = switched(a, b, ab, ba, grid)
     for t in times:
         from_a = moved(a, t * t * ba - (1 - t) * t * ab, grid)
         from_b = moved(b, (1 - t) ** 2 * ab - t * (1 - t) * ba, grid)
