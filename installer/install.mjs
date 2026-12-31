@@ -281,9 +281,10 @@ async function install({ reuse = false } = {}) {
   const managed = [...ownSkills, ...depSkills];
   await ui.task(S.links, async () => {
     if (DRY) return { note: S.nothing };
-    const made = [];
+    const made = [], absent = new Set();
     for (const h of pickedHosts) for (const dir of HOSTS[h].link || []) {
-      if (!exists(path.dirname(dir)) && !found[h]) continue;
+      // a program named with --hosts gets its link even before its first start; the others only where they exist
+      if (!flags.hosts && !exists(path.dirname(dir)) && !found[h]) { absent.add(h); continue; }
       for (const name of managed) {
         const p = path.join(dir, name);
         const target = path.join(CANON, name);
@@ -293,9 +294,10 @@ async function install({ reuse = false } = {}) {
         ctx.created.links.push(p); made.push(p);
       }
     }
-    const via = pickedHosts.filter((h) => HOSTS[h].link).map((h) => HOSTS[h].label);
+    const via = pickedHosts.filter((h) => HOSTS[h].link && !absent.has(h)).map((h) => HOSTS[h].label);
     const nat = pickedHosts.filter((h) => NATIVE.includes(h)).map((h) => HOSTS[h].label);
-    return { note: [via.length && `${via.join(", ")} ${g.arrow} ${lang === "it" ? "canonica" : "canonical"}`, nat.length && `(${nat.join(", ")}: ${S.native})`].filter(Boolean).join("  ") || S.nothing };
+    return { note: [via.length && `${via.join(", ")} ${g.arrow} ${lang === "it" ? "canonica" : "canonical"}`, nat.length && `(${nat.join(", ")}: ${S.native})`,
+      absent.size && `(${[...absent].map((h) => HOSTS[h].label).join(", ")}: ${S.notFound})`].filter(Boolean).join("  ") || S.nothing };
   });
   await ui.task(S.cleaned, async () => {
     const legacy = M.skills.flatMap((s) => s.legacy || []);

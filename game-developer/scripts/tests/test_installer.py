@@ -1,5 +1,5 @@
-"""The installer says what it would do before it does anything. Every run here has a throwaway HOME and --dry-run: never the real home,
-not even to read the help. What a run without --dry-run would answer is asked to lib/args.mjs, which writes nothing."""
+"""The installer says what it would do before it does anything. Every run here has a throwaway HOME and, except the one that looks at
+the link, --dry-run: never the real home, not even to read the help. What a run without --dry-run would answer is asked to lib/args.mjs, which writes nothing."""
 import json
 import os
 import shutil
@@ -64,6 +64,19 @@ class Installer(unittest.TestCase):
           ["update","-Quiet"],["install","--yes","--json","--hosts","claude","--reuse"],["update","--no-pull","--no-header","--yes","--json"]].map(a=>{const p=parse(a);return [p.error,needsYes(p.cmd,p.flags,false)]})""")
         self.assertEqual(cases, [[None, True]] * 6 + [[None, False]] * 6)
         self.assertEqual(self.ask("needsYes('install',{},true)"), False)
+
+    def test_a_named_program_gets_its_link_before_its_first_start(self):
+        for named in (True, False):
+            home = os.path.join(os.path.dirname(self.home), "new-%s" % named)
+            os.makedirs(home)
+            env = {k: v for k, v in os.environ.items() if k in ("PATH", "SystemRoot", "TEMP", "TMP", "COMSPEC", "PATHEXT")}
+            env.update(HOME=home, USERPROFILE=home, LANG="it_IT.UTF-8", NO_COLOR="1")
+            r = subprocess.run([NODE, os.path.join(REPO, "installer", "install.mjs"), "--yes", "--only", "none", *(["--hosts", "claude"] if named else [])],
+                               env=env, cwd=home, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
+            link = os.path.join(home, ".claude", "skills", "game-developer")
+            said = [x for x in (r.stdout + r.stderr).splitlines() if "collegamenti" in x]
+            self.assertEqual(os.path.isfile(os.path.join(link, "SKILL.md")), named, r.stdout + r.stderr)
+            self.assertEqual(any("Claude Code " in x and "canonica" in x for x in said), named, said)
 
     def test_the_flags_of_the_old_launchers_still_work(self):
         f = self.ask("""parse(["-Quiet","-Hosts","claude,codex","-SkipModules=blenderMcp","-NoSelf"])""")
