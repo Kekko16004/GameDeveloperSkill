@@ -7,7 +7,7 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
 | NucleonModeller | 30 | 2 | 30 |
-| NucleonEngine | 22 | 0 | 15 |
+| NucleonEngine | 21 | 0 | 16 |
 | master-modeller | 8 | 0 | 28 |
 | game-developer | 1 | 0 | 36 |
 
@@ -38,7 +38,6 @@ Dalla più importante.
 | NE-31 | In movimento restano puntini e rumore: zone appena scoperte, fughe bagnate, riflessi stretti | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere |
 | NE-12 | La diffusione sotto la pelle è spenta sui personaggi animati | Accendere `NC_SSS_SKINNED` nel file del progetto. Effetto e costo su un personaggio animato non misurati. | alta | letto, non ancora provato |
 | NE-15 | Ombre locali a blocchetti e ombre morbide spente nel profilo Balanced | `renderProfileValues={softShadows=true, spotResolution=1024}`. Il costo su scheda grafica non è stato misurato qui. | alta | visto accadere, correzione in corso |
-| NE-38 | La posizione di un osso può essere quella di un pezzo con lo stesso nome | Dare ai pezzi nomi diversi dalle ossa. La consegna di `game-developer` ora avvisa quando un nome è doppio. | alta | visto accadere |
 | NE-29 | Manca un asset di fili veri con disegno dedicato | Pelo a triangoli dal modellatore. Pesa: 223 MB per 873.000 peli. | alta | letto, non ancora provato, correzione in corso |
 | NE-10 | Un cavo largo un quarto di pixel quasi sparisce | Allargare il cavo da lontano. Oppure `featureToggles={NC_TAA_FIXED_SAMPLE=true}` nel progetto: torna il cavo, ma tornano i puntini su pelo e bordi. | media | visto accadere, correzione in corso |
 | NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Fotografare il manto fermo dal fotogramma 64 in poi. Da lontano ciocche piatte, `hair_cards(manto, fit=true)`, al posto dei fili: indicazione non ancora provata. | alta | visto accadere |
@@ -232,6 +231,7 @@ Se le incontri, stai usando una versione vecchia.
 | GD-39 | Una delega più larga cancella in silenzio ciò che il designer aveva tenuto per sé |
 | GD-40 | L'installer salta in silenzio il collegamento per un programma mai avviato |
 | NE-37 | `ssao = false` nel progetto veniva ignorato senza dirlo |
+| NE-38 | La posizione di un osso può essere quella di un pezzo con lo stesso nome |
 
 ## Le dodici tecniche di resa
 
