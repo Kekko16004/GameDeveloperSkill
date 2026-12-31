@@ -13,7 +13,7 @@ node installer\install.mjs doctor [--fix]   :: controlla copia canonica, link, d
 node installer\install.mjs uninstall        :: toglie solo quello che l'installer ha creato
 ```
 
-Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni comuni: `--lang it|en`, `--json`, `--verbose`, `--no-color`.
+Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni comuni: `--lang it|en`, `--json`, `--verbose`, `--no-color`, `--help`. Un'opzione o un comando sconosciuto ferma tutto prima di toccare qualcosa. Senza un terminale, per esempio quando lo lancia un agente, i comandi che scrivono vogliono `--yes`.
 
 ## Come funziona
 
@@ -50,7 +50,7 @@ Su macOS / Linux gli stessi comandi sono `./install.sh` e `./update.sh`. Opzioni
 6. **`config.json`.** Parte dai default, aggiunge i percorsi rilevati (Unity CLI ed Editor, Unreal, Nucleon, NucleonModeller, Blender, FabCLI, uv, Python, VoxelAI) e tiene **sempre** i valori che avevi già impostato. Alla fine lancia `scripts/doctor.ps1`.
 7. **Ricevuta.** `~/.agents/skillkit/game-developer.json` registra host, moduli, link, comandi e MCP creati. Serve a `update`, `doctor` e `uninstall`. Gli host e i moduli nuovi rilevati dopo l'ultima installazione vengono aggiunti da soli.
 
-Dall'interno della skill installata, l'agente aggiorna con `node scripts/update.mjs`: trova il repo dalla ricevuta e, se non c'è più, lo riclona.
+Dall'interno della skill installata, l'agente aggiorna con `node scripts/update.mjs --yes`: trova il repo dalla ricevuta e, se non c'è più, lo riclona.
 
 ## Una volta a mano
 

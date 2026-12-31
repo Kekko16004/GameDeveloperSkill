@@ -5,14 +5,17 @@ The same installer runs [GameDeveloperSkill](https://github.com/Kekko16004/GameD
 ```
 node installer/install.mjs install | update | doctor [--fix] | uninstall | version
   --yes (-Quiet, -All)  --hosts a,b  --only a,b  --skip a,b (-SkipModules)  --dev  --reuse  --dry-run
-  --json  --verbose  --lang it|en  --no-pull (-NoSelf)  --no-color
+  --json  --verbose  --lang it|en  --no-pull (-NoSelf)  --no-color  --help
 ```
+
+A word that is not in this list is an error and nothing runs. Without a terminal (or with `--json`) `install`, `update`, `uninstall` and `doctor --fix` stop unless `--yes` is there. `--dry-run` writes nothing, pulls nothing and installs nothing. `uninstall` leaves the other products this one brought along and prints how to remove each.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `install.mjs` | Commands, choices, install flow, receipt, doctor, uninstall |
+| `lib/args.mjs` | Allowed commands and options, usage text, when `--yes` is needed |
 | `lib/term.mjs` | Color depth (24 / 8 / 4 / 1), glyph set (full / cp437 / ascii), ANSI-safe width and truncate |
 | `lib/ui.mjs` | Rail UI: header, rows, multiselect, confirm, spinner task, summary card, `--json` events |
 | `lib/fsx.mjs` | Paths, junctions and symlinks, `mirror` (atomic swap), `backup`, JSONC read and atomic JSON write |
@@ -75,8 +78,10 @@ Common fields: `id`, `label`, `hint`, `needs: ["cmd:uvx", "var:paths.x"]`, `env`
 
 ## Test in a sandbox
 
+A throwaway home **and** `--dry-run`, even only to read the help. `game-developer/scripts/tests/test_installer.py` does it.
+
 ```bash
-export USERPROFILE="$TEMP\\sk" HOME="$TEMP\\sk" SKILLKIT_NO_PAUSE=1   # Git Bash on Windows
-node installer/install.mjs install --yes --hosts claude,codex
-node installer/install.mjs doctor && node installer/install.mjs uninstall
+export USERPROFILE="$(mktemp -d)"; export HOME="$USERPROFILE" SKILLKIT_NO_PAUSE=1
+node installer/install.mjs install --dry-run --hosts claude,codex
+node installer/install.mjs doctor
 ```

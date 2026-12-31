@@ -17,6 +17,13 @@ let repo = receipt?.repo && fs.existsSync(path.join(receipt.repo, "installer", "
 if (!repo) {
   repo = path.join(state, "repos", REPO_URL.replace(/\.git$/, "").split("/").slice(-2).join("--"));
   if (!fs.existsSync(path.join(repo, "installer", "install.mjs"))) {
+    // no checkout yet: the installer cannot check the options, so nothing is downloaded unless somebody asked for a real update
+    const args = process.argv.slice(2).map((x) => x.replace(/^-+/, "").toLowerCase());
+    const asked = args.some((x) => ["yes", "y", "quiet", "all"].includes(x)) || Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    if (!asked || args.some((x) => ["help", "h", "?", "dry-run"].includes(x))) {
+      console.error(`usage: node scripts/update.mjs --yes\nThe repo is not on this machine: it would be cloned from ${REPO_URL} into ${repo}. Nothing was touched.`);
+      process.exit(args.some((x) => ["help", "h", "?", "dry-run"].includes(x)) ? 0 : 2);
+    }
     fs.mkdirSync(path.dirname(repo), { recursive: true });
     const r = spawnSync("git", ["clone", "--depth", "1", REPO_URL, repo], { stdio: "inherit" });
     if (r.status !== 0) { console.error(`git clone ${REPO_URL} failed`); process.exit(1); }

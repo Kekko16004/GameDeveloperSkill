@@ -6,7 +6,8 @@
 //   node installer/install.mjs update   [--no-pull]           pull this repo, refresh every dependency to its latest, reinstall with saved choices
 //   node installer/install.mjs doctor   [--fix]               check canonical copy, links, duplicates, commands, MCP
 //   node installer/install.mjs uninstall                      remove what the receipt says this installer created
-//   common: --dry-run  --json  --verbose  --no-color (NO_COLOR)  --reuse (saved choices, no questions)
+//   anything not listed in lib/args.mjs is an error and nothing runs; without a terminal a command that writes needs --yes
+//   common: --help  --dry-run  --json  --verbose  --no-color (NO_COLOR)  --reuse (saved choices, no questions)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,31 +17,16 @@ import { setAccent, isTTY, c, g, truncate, cols } from "./lib/term.mjs";
 import { HOME, STATE, exists, isLink, linkTarget, link, unlinkOnly, mirror, backup, skillName, readJson, writeJson, mkdirp, tilde, samePath, sameReal, removeTree, isWin } from "./lib/fsx.mjs";
 import { run, runSync, which, version, cmp, syncRepo, pullSelf, head, repoDirFor } from "./lib/proc.mjs";
 import { HOSTS, CANON, ALWAYS_CLEAN, NATIVE, detectHosts } from "./lib/hosts.mjs";
+import { parse, needsYes, text } from "./lib/args.mjs";
 import { upsertJson, upsertToml, upsertClaude, removeJson, removeToml, removeClaude } from "./lib/mcp.mjs";
 
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 
 // ---------------------------------------------------------------- args
 const argv = process.argv.slice(2);
-const flags = {};
-const positional = [];
-for (let i = 0; i < argv.length; i++) {
-  const a = argv[i];
-  if (!a.startsWith("-")) { positional.push(a); continue; }
-  const [k, v] = a.replace(/^-+/, "").split("=");
-  const key = k.toLowerCase();
-  if (v !== undefined) flags[key] = v;
-  else if (["hosts", "only", "skip", "skipmodules", "skip-sources", "skipsources", "lang", "from"].includes(key) && argv[i + 1] && !argv[i + 1].startsWith("-")) flags[key] = argv[++i];
-  else flags[key] = true;
-}
-// PowerShell-style aliases kept from the old installers (install.bat -Quiet / -All / -Hosts / -SkipModules)
-if (flags.quiet || flags.all) flags.yes = true;
-if (flags.skipmodules) flags.skip = flags.skipmodules;
-if (flags.skipsources) flags["skip-sources"] = flags.skipsources;
-if (flags.noself) flags["no-pull"] = true;
-const cmd = (positional[0] || "install").toLowerCase();
+const { flags, cmd, error: badArg } = parse(argv);
 const list = (v) => (typeof v === "string" ? v.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean) : []);
 if (flags["no-color"]) process.env.NO_COLOR = "1";
 
@@ -69,7 +55,7 @@ const S = {
     restart: "Riavvia gli agenti aperti per caricare le modifiche.", backupAt: "Backup delle copie rimosse", nothing: "niente da fare",
     upToDate: "già aggiornato", updated: "aggiornato", summary: "Riepilogo", next: "Poi", dryRun: "prova a secco: nessuna modifica scritta",
     doctor: "Controllo", healthy: "tutto a posto", problems: (n) => `${n} problemi`, fixHint: "Ripara con:", uninstall: "Disinstallazione",
-    removed: "rimosso", kept: "lasciato (non è nostro)", pull: "Repo", relaunch: "nuova versione dell'installer: riparto",
+    removed: "rimosso", kept: "lasciato (non è nostro)", stays: "resta installata", pull: "Repo", relaunch: "nuova versione dell'installer: riparto",
     ownedBy: (o) => `installata da ${o}`, receipt: "ricevuta", dev: "modalità sviluppo: le skill puntano ai sorgenti del repo",
     keyMissing: (k) => `${k} non impostata`, keySet: (k) => `${k} impostata`, mcpKept: "già configurato a mano: lasciato com'è",
     dupes: "Duplicati", stale: "copia vecchia", links2: "link", noHosts: "Nessun host selezionato.",
@@ -85,13 +71,19 @@ const S = {
     restart: "Restart open agents to load the changes.", backupAt: "Backup of removed copies", nothing: "nothing to do",
     upToDate: "up to date", updated: "updated", summary: "Summary", next: "Next", dryRun: "dry run: nothing written",
     doctor: "Doctor", healthy: "all good", problems: (n) => `${n} problems`, fixHint: "Repair with:", uninstall: "Uninstall",
-    removed: "removed", kept: "kept (not ours)", pull: "Repo", relaunch: "new installer version: restarting",
+    removed: "removed", kept: "kept (not ours)", stays: "stays installed", pull: "Repo", relaunch: "new installer version: restarting",
     ownedBy: (o) => `installed by ${o}`, receipt: "receipt", dev: "dev mode: skills point at the repo sources",
     keyMissing: (k) => `${k} not set`, keySet: (k) => `${k} set`, mcpKept: "configured by hand: left as is",
     dupes: "Duplicates", stale: "stale copy", links2: "links", noHosts: "No host selected.",
   },
 }[lang];
 const DRY = Boolean(flags["dry-run"]);
+const U = text(lang);
+// these three leave before the hooks load and before anything is detected
+if (badArg) { console.error(`${U[badArg.kind](badArg.arg)}\n${U.nothing}`); process.exit(2); }
+if (cmd === "help") { console.log(U.usage); process.exit(0); }
+const mustSayYes = needsYes(cmd, flags, isTTY && !flags.json);
+if (mustSayYes && !DRY) { console.error(U.yes(cmd)); process.exit(2); }
 const VERBOSE = Boolean(flags.verbose);
 
 // ---------------------------------------------------------------- hooks
@@ -172,7 +164,7 @@ async function offerInstall(missing) {
   for (const r of missing) {
     const cmdline = r.install?.[osKey()];
     if (!cmdline) continue;
-    if (!(r.required || r.offer)) { ctx.footer.push(`${c.dim(r.label || r.id)}  ${cmdline}`); continue; }
+    if (DRY || !(r.required || r.offer)) { ctx.footer.push(`${c.dim(r.label || r.id)}  ${cmdline}`); continue; }
     const yes = await ui.confirm({ title: S.installTool(r.label || r.id), yes: Boolean(r.required), lang });
     if (!yes) continue;
     const [exe, ...args] = cmdline.split(" ");
@@ -188,6 +180,7 @@ async function offerInstall(missing) {
 async function install({ reuse = false } = {}) {
   if (!flags["no-header"]) ui.header({ mark: M.brand?.mark, name: M.name, subtitle: T(M.brand?.tagline), version: M.version, rev: rev() });
   if (DRY) ui.warn(S.dryRun);
+  if (mustSayYes) ui.warn(U.yes(cmd));
 
   // 1 ── detection
   ui.open(S.detect);
@@ -547,7 +540,7 @@ async function installMcp(cm, hosts) {
 
 // ---------------------------------------------------------------- update
 async function update() {
-  if (!flags["no-pull"]) {
+  if (!flags["no-pull"] && !DRY) {   // a dry run does not pull either
     let r;
     const head0 = { mark: M.brand?.mark, name: M.name, subtitle: T(M.brand?.tagline), version: M.version, rev: rev() };
     ui.header(head0);
@@ -607,7 +600,7 @@ async function doctor() {
   for (const r of M.requires || []) { const v = version(r.cmds || r.id, r.versionArgs); if (!v && r.required) bad(r.label || r.id, S.missing); else if (v) ui.row("ok", r.label || r.id, v); }
   if (hooks.doctor) problems += (await hooks.doctor(ctx)) || 0;
   ui.gap();
-  if (problems) { ui.row("fail", S.doctor, S.problems(problems)); ui.close(`${S.fixHint} ${isWin ? "install.bat --reuse" : "./install.sh --reuse"}  ${lang === "it" ? "oppure" : "or"}  doctor --fix`); }
+  if (problems) { ui.row("fail", S.doctor, S.problems(problems)); ui.close(`${S.fixHint} ${isWin ? "install.bat --reuse" : "./install.sh --reuse"}  ${lang === "it" ? "oppure" : "or"}  doctor --fix${isTTY ? "" : "  (--yes)"}`); }
   else { ui.row("ok", S.doctor, S.healthy); ui.close(); }
   if (problems && flags.fix) return install({ reuse: true });
   return problems ? 2 : 0;
@@ -641,6 +634,11 @@ async function uninstall() {
   }
   if (hooks.uninstall) await hooks.uninstall(ctx);
   if (!DRY) fs.rmSync(RECEIPT, { force: true });
+  // products this one brought along are somebody's own skill too: they stay, and we say so with the way to remove them
+  for (const cm of M.components || []) {
+    const r = cm.kind === "skillkit" && (prev.components || []).includes(cm.id) && others.find((x) => x.id === cm.id);
+    if (r) ui.row("warn", r.name || r.id, S.stays, `node "${path.join(r.repo || "", "installer", "install.mjs")}" uninstall`);
+  }
   ui.close(`${S.backupAt}: ${tilde(path.join(STATE, "backup"))}`);
   return 0;
 }
@@ -652,8 +650,7 @@ try {
   else if (cmd === "update") code = await update();
   else if (cmd === "doctor") code = await doctor();
   else if (cmd === "uninstall") code = await uninstall();
-  else if (cmd === "version") console.log(`${M.name} ${M.version || ""} (skillkit ${ENGINE_VERSION})`);
-  else { console.error(`unknown command: ${cmd}  (install | update | doctor | uninstall | version)`); code = 1; }
+  else console.log(`${M.name} ${M.version || ""} (skillkit ${ENGINE_VERSION})`);
 } catch (e) {
   if (e.code === "CANCELLED") { process.stdout.write("\n"); ui.warn(S.cancelled); code = 130; }
   else { ui.fail(e.stack || String(e)); code = 1; }
