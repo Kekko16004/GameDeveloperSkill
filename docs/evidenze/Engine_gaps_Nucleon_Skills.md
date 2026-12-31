@@ -6,10 +6,10 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
-| NucleonModeller | 30 | 2 | 30 |
-| NucleonEngine | 21 | 0 | 16 |
-| master-modeller | 8 | 0 | 28 |
-| game-developer | 1 | 0 | 36 |
+| NucleonModeller | 41 | 4 | 30 |
+| NucleonEngine | 22 | 0 | 16 |
+| master-modeller | 4 | 0 | 34 |
+| game-developer | 1 | 0 | 37 |
 
 ## Come leggere lo stato
 
@@ -22,7 +22,7 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 ## Le cinque distanze più visibili
 
-1. **Un protagonista che regge da vicino: prima la forma, poi il pelo.** È ciò che si nota per primo: visi e animali costruiti in fretta sembrano pupazzi. *Intanto:* aprire prima le guide sui personaggi, cercare le misure vere in due fonti, giudicare in grigio e far guardare il risultato a chi non l'ha costruito. (MM-25, MM-11, NM-34, NM-29, MM-28)
+1. **Un protagonista che regge da vicino: prima la forma, poi il pelo.** È ciò che si nota per primo: visi e animali costruiti in fretta sembrano pupazzi. *Intanto:* aprire prima le guide sui personaggi, cercare le misure vere in due fonti, giudicare in grigio e far guardare il risultato a chi non l'ha costruito. (MM-25, NM-34, NM-29, MM-28)
 2. **Immagine pulita anche quando si muove.** Appena la camera gira brulicano le zone appena scoperte, le fughe bagnate e i riflessi stretti; un cavo sottile sparisce. *Intanto:* giudicare una sequenza e non una foto, allargare cavi e ringhiere lontani, evitare superfici molto lucide con rilievo fitto. (NE-31, NE-10, NE-16, NE-13, NE-30, NE-35)
 3. **Luce vera dentro il pelo, sulla pelle e negli occhi.** Il pelo resta chiaro fino alla radice, e la pelle di chi si muove sembra plastica. *Intanto:* scurire la radice nel colore e provare `NC_HAIR_ENV` e `NC_SSS_SKINNED` nel file del progetto. (NE-14, NE-12, NM-46, NE-28, NE-29)
 4. **Lampade, ombre e riflessi che non tradiscono la scena.** Disco a gradini nella nebbia attorno alle luci, ombre vicine ancora a gradini, pozze che non riflettono la luce dei lampioni. *Intanto:* materiali luminosi vicino all'acqua, `spotResolution=1024` se le lampade importanti sono più di una. (NE-15, NE-21, NE-04, NE-17)
@@ -38,6 +38,7 @@ Dalla più importante.
 | NE-31 | In movimento restano puntini e rumore: zone appena scoperte, fughe bagnate, riflessi stretti | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere |
 | NE-12 | La diffusione sotto la pelle è spenta sui personaggi animati | Accendere `NC_SSS_SKINNED` nel file del progetto. Effetto e costo su un personaggio animato non misurati. | alta | letto, non ancora provato |
 | NE-15 | Ombre locali a blocchetti e ombre morbide spente nel profilo Balanced | `renderProfileValues={softShadows=true, spotResolution=1024}`. Il costo su scheda grafica non è stato misurato qui. | alta | visto accadere, correzione in corso |
+| NE-39 | Il piano vicino di serie, a 0,30 m, taglia gli oggetti in primo piano senza avviso | Fino alla correzione, impostare il piano vicino a un decimo della distanza dell'oggetto più vicino e guardare i bordi del primo piano nel primo, nel medio e nell'ultimo fotogramma. | alta | visto accadere, correzione in corso |
 | NE-29 | Manca un asset di fili veri con disegno dedicato | Pelo a triangoli dal modellatore. Pesa: 223 MB per 873.000 peli. | alta | letto, non ancora provato, correzione in corso |
 | NE-10 | Un cavo largo un quarto di pixel quasi sparisce | Allargare il cavo da lontano. Oppure `featureToggles={NC_TAA_FIXED_SAMPLE=true}` nel progetto: torna il cavo, ma tornano i puntini su pelo e bordi. | media | visto accadere, correzione in corso |
 | NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Fotografare il manto fermo dal fotogramma 64 in poi. Da lontano ciocche piatte, `hair_cards(manto, fit=true)`, al posto dei fili: indicazione non ancora provata. | alta | visto accadere |
@@ -63,6 +64,8 @@ Dalla più importante.
 | ID | Che cosa succede | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|
 | NM-30 | Il modellatore non genera le ossa a molla per coda, orecchie e ciocche | Codice Lua a mano per ogni catena, oppure clip con oscillazione disegnata. | alta | letto, non ancora provato |
+| NM-63 | Materiali pronti: solo undici famiglie, nessuna lucidatura, nessun nome | Nessuno | alta | corretto, non ancora uscito |
+| NM-65 | Nessuna mappa di altezza esportata per il parallax del motore | Altezza disegnata a parte e `nmodeller maps --from-height` | alta | visto accadere |
 | NM-34 | `packet` non produce primi piani, numeri e confronto in un foglio solo | Script della skill che montano le viste. | alta | visto accadere, correzione in corso |
 | NM-60 | `fit(pose=)` dichiara «nessun punto dentro», ma nel file esportato ce ne sono ancora | Non fidarsi della riga di `fit`: guardare la clip fotogramma per fotogramma. Costa tempo. | alta | visto accadere |
 | NM-29 | Sopracciglia a 4 punti e ciglia a 5: angoli visibili; nessun comando per i baffi | Baffi come `tube` a mano. | media | letto, non ancora provato, correzione in corso |
@@ -81,6 +84,12 @@ Dalla più importante.
 | NM-03 | Tetti fissi: 20.000 chiamate di macro e 8.192 giri di lista per script | 8 prototipi più istanze con scala, tinta e rotazione proprie. Si perde il danno unico di ogni pezzo. | media | visto accadere, correzione in corso |
 | NM-02 | I pezzi di servizio `_nome` nati da `join` o `realize` finiscono nel GLB | `del()` a mano dopo ogni uso. Facile da dimenticare. | media | visto accadere |
 | NM-58 | `cut` su un pezzo fatto di molti gusci sovrapposti lascia facce ad area zero e il pezzo viene rifiutato | `mode(off)` solo su quel pezzo. Si perde il controllo della superficie, quindi va guardato a mano. | media | visto accadere |
+| NM-64 | Un pezzo di legno fatto di più parti ha una sola direzione di vena | Tenere separati piano, colonna e gambe | media | visto accadere |
+| NM-66 | Limiti troppo bassi: anello quasi chiuso, 256 punti di tubo, 20.000 chiamate, `octaves` in un solo rumore | Nessuno | media | corretto, non ancora uscito |
+| NM-67 | Una maschera calcolata nella forma non arriva al materiale | Riscrivere la stessa formula nel materiale | alta | visto accadere |
+| NM-69 | `tube` e `sheet` nascono senza UV | `unwrap`, oppure `uv=(1,1)` sul foglio | media | visto accadere |
+| NM-70 | Una sola misura di mappe per tutto il file | Ridurre le mappe dopo | media | visto accadere |
+| NM-73 | `hair` non ha un tetto ai triangoli e `chain` sul pelo lascia anelli separati | Due modelli, uno pieno e uno lontano | media | visto accadere |
 | NM-57 | La topologia automatica potrebbe non dare anelli chiusi abbastanza estesi | Anelli guida a mano: vedi NM-24. | media | da verificare |
 | NM-56 | `check-glb` non esamina le animazioni | `motion_check.py` di master-modeller per piedi e cicli; un validatore esterno per la struttura. | media | letto, non ancora provato |
 | NM-43 | Lo spostamento della superficie esiste solo in cottura, non in resa | Cuocere a ogni prova. | bassa | letto, non ancora provato |
@@ -92,6 +101,9 @@ Dalla più importante.
 | NM-52 | `deform bend` porta una foglia a 1.280 triangoli | Foglia piegata a mano. | bassa | visto accadere |
 | NM-54 | `eye(iris=)` si ferma a 0,8 | Iride grande dipinta. | bassa | visto accadere |
 | NM-05 | Mancano fette e rovesciamento di liste; «+» fra due mesh dà un errore che non aiuta | Formule riscritte a mano e `add()`. | bassa | visto accadere |
+| NM-68 | `inst(tint=)` e `vcolor()` usano due convenzioni di colore diverse | Convertire a mano da sRGB a lineare | media | visto accadere |
+| NM-71 | Nessuna foto dall'interno di una stanza | Togliere un muro da una copia | media | visto accadere |
+| NM-72 | L'unione di pezzi lascia triangoli microscopici che il controllo poi rifiuta | Ripulire il file dopo l'esportazione | media | visto accadere |
 
 ## game-developer
 
@@ -108,13 +120,9 @@ Dalla più importante.
 | ID | Che cosa succede | File della skill | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|---|
 | MM-25 | Su volti e animali la versione della sera del 30 dicembre fa peggio della precedente | `SKILL.md`, `references/anatomy-forms.md`, `references/techniques/organic-forms.md` | Aggiornare la skill: le guide giuste ora vengono prima, ma l'effetto non è ancora provato. Per un volto o un animale aprire comunque prima `characters.md` e `character-detail-method.md`, e cercare le misure in due fonti. | alta | visto accadere, correzione in corso |
-| MM-11 | Le mani con maschere dipinte mostrano pixel da vicino: nessuna densità minima di texel | `references/passes.md`, `references/appeal.md` | Texture più grande sulle mani. Costa memoria su tutto il personaggio. | alta | visto accadere |
 | MM-28 | Capelli ricci, barba corta e basette: ricetta e soglie del controllo mai giudicate su un viso finito | `references/hair-and-fur.md`, `scripts/coat_check.py` | Usare `--kind hair` o `--kind beard` e guardare comunque il viso da vicino: un esito buono non è un giudizio. | media | letto, non ancora provato |
 | MM-32 | Il danno insegnato per intonaci e lamiere sembra un timbro | Guide su usura e superfici | Pelle continua spostata con `proc`, due soglie di distacco, rigonfiamento prima della rottura, materiale vero sotto. | media | visto accadere, correzione in corso |
-| MM-03 | `facet_check.py` non conosce la distanza di gioco | `scripts/facet_check.py` | `--pixels` a mano: la soglia diventa un'opinione. | media | visto accadere |
-| MM-15 | `contact_check.py` non finisce in tempo su modelli medi | `scripts/contact_check.py` | Controllo per gruppi di pezzi. Può perdere contatti fra gruppi. | media | visto accadere |
 | MM-30 | Nessuna misura nativa per il passaggio sotto una volta né per il giunto di un bracciolo imbottito | `references/categories/architecture.md`, `references/categories/creatures.md` | Far passare la capsula del personaggio sotto la volta dentro il motore, e dire che la prova è quella. | media | letto, non ancora provato |
-| MM-04 | `facet_check.py` scambia i rilievi veri per gradini | `scripts/facet_check.py` | Leggere il rapporto a mano. Porta a ignorarlo. | media | visto accadere |
 
 ## Già risolte
 
@@ -168,15 +176,19 @@ Se le incontri, stai usando una versione vecchia.
 | NE-36 | Il gioco si fermava quando creava un attore col modello mai letto |
 | MM-01 | L'autore che si critica da solo trova quasi solo difetti di superficie |
 | MM-02 | Superfici a quadratini consegnate come lisce |
+| MM-03 | `facet_check.py` non conosce la distanza di gioco |
+| MM-04 | `facet_check.py` scambia i rilievi veri per gradini |
 | MM-05 | La ripresa di un lavoro nativo si bloccava senza l'altro programma di modellazione |
 | MM-06 | Una revisione su un lavoro congelato lo faceva ripartire da capo |
 | MM-07 | Metodo e stile erano mescolati e la guida principale era lunga |
 | MM-08 | Macchie del pelo con confini netti |
 | MM-09 | Occhi spenti dentro il motore |
 | MM-10 | Sciarpe, berretti e cuscini sembravano plastica rigida |
+| MM-11 | Le mani con maschere dipinte mostrano pixel da vicino: nessuna densità minima di texel |
 | MM-12 | La tracolla saltava sul braccio |
 | MM-13 | Istruzioni di `rig_audit` e `fit` che il programma rifiutava |
 | MM-14 | Le clip uscivano senza controllo del movimento |
+| MM-15 | `contact_check.py` non finisce in tempo su modelli medi |
 | MM-16 | La guida dice che l'anteprima non mostra i colori dei vertici |
 | MM-17 | Tre soglie diverse per la stessa silhouette |
 | MM-18 | Il catalogo delle misure dichiara assenti controlli che ora esistono |
@@ -232,6 +244,9 @@ Se le incontri, stai usando una versione vecchia.
 | GD-40 | L'installer salta in silenzio il collegamento per un programma mai avviato |
 | NE-37 | `ssao = false` nel progetto veniva ignorato senza dirlo |
 | NE-38 | La posizione di un osso può essere quella di un pezzo con lo stesso nome |
+| MM-37 | La skill quasi non nominava i materiali pronti: i pezzi uscivano a tinta piatta |
+| MM-38 | Occhi spenti nel gioco anche con un modello perfetto: nessuna regola né misura |
+| GD-41 | Nessuna guida per i filmati |
 
 ## Le dodici tecniche di resa
 
