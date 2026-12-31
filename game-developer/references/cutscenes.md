@@ -42,4 +42,4 @@ Block it on a grey model with the final skeleton, judge twelve stills per shot. 
 - A light that turns on is a cut in disguise: render those frames. Frames already good are never deleted for a retouch: new takes go to a new folder.
 - Edit with sound from the first rough cut. Watch it without sound, then listen without picture. In the game it can be skipped, and it is paused with the game.
 
-Engine side in Nucleon: Sequencer assets (`.ncseq`), the offline renderer and its limits are in [the tool list](nucleon/tools.generated.md); check the switches for fur, eyes and clean edges in [look.md](nucleon/look.md).
+Engine side in Nucleon: Sequencer assets (`.ncseq`), the offline renderer, its right values and its traps are in [film.md](nucleon/film.md); check the switches for fur, eyes and clean edges in [look.md](nucleon/look.md).
