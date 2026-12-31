@@ -145,17 +145,39 @@ WIDTH = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
 COUNT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
-def tight(doc, blob, index):
-    """The bytes of one accessor without padding: equal content gives equal bytes wherever the exporter put it."""
+def tight(doc, blob, index, rows=True):
+    """The bytes of one accessor without padding: equal content gives equal bytes wherever the exporter put it.
+    A sparse one (a face shape: only the rows that move) comes back whole; rows=False leaves its rows out, as digests 1 to 3 did."""
     acc = doc["accessors"][index]
     size = WIDTH[acc["componentType"]] * COUNT[acc["type"]]
-    if "bufferView" not in acc:
-        return bytes(size * acc["count"])
-    view = doc["bufferViews"][acc["bufferView"]]
-    start, step = view.get("byteOffset", 0) + acc.get("byteOffset", 0), view.get("byteStride") or size
-    if step == size:
-        return blob[start:start + size * acc["count"]]
-    return b"".join(blob[start + i * step:start + i * step + size] for i in range(acc["count"]))
+
+    def packed(place, size, count):
+        view = doc["bufferViews"][place["bufferView"]]
+        start, step = view.get("byteOffset", 0) + place.get("byteOffset", 0), view.get("byteStride") or size
+        if step == size:
+            return blob[start:start + size * count]
+        return b"".join(blob[start + i * step:start + i * step + size] for i in range(count))
+    raw = packed(acc, size, acc["count"]) if "bufferView" in acc else bytes(size * acc["count"])
+    if "sparse" not in acc or not rows:
+        return raw
+    some, out = acc["sparse"], bytearray(raw)
+    which = array({5121: "B", 5123: "H", 5125: "I"}[some["indices"]["componentType"]], packed(some["indices"], WIDTH[some["indices"]["componentType"]], some["count"]))
+    values = packed(some["values"], size, some["count"])
+    for at, i in enumerate(which):
+        out[i * size:(i + 1) * size] = values[at * size:(at + 1) * size]
+    return bytes(out)
+
+
+def grid(doc):
+    """How the file writes its positions. A compact one (KHR_mesh_quantization) puts them all on one grid that follows its largest part."""
+    kinds = {5126: "floats", 5122: "16-bit steps", 5120: "8-bit steps"}
+    out = set()
+    for node in doc.get("nodes", []):
+        for prim in doc["meshes"][node["mesh"]].get("primitives", []) if "mesh" in node else ():
+            kind = doc["accessors"][prim["attributes"]["POSITION"]]["componentType"]
+            size = max(abs(s) for s in node.get("scale", (1, 1, 1)))
+            out.add(kinds.get(kind, str(kind)) + ("" if kind == 5126 else f" of {size / (32767 if kind == 5122 else 127) * 1000:.4g} mm"))
+    return sorted(out)
 
 
 def full_detail(doc, blob, prim):
@@ -169,8 +191,8 @@ def full_detail(doc, blob, prim):
     return list(seat), order.tobytes()
 
 
-def picked(doc, blob, index, used):
-    raw = tight(doc, blob, index)
+def picked(doc, blob, index, used, rows=True):
+    raw = tight(doc, blob, index, rows)
     size = len(raw) // max(doc["accessors"][index]["count"], 1)
     return b"".join(raw[i * size:(i + 1) * size] for i in used)
 
@@ -268,8 +290,9 @@ def warnings(doc):
     return out
 
 
-DIGESTS = 3     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up;
-                # 1 and 2 did not look at the colours (a repainted coat read as unchanged) nor at the normals
+DIGESTS = 4     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up;
+                # 1 and 2 did not look at the colours (a repainted coat read as unchanged) nor at the normals;
+                # 1 to 3 did not look at the rows of a sparse accessor (a new smile read as unchanged)
 LEVELS = "NC_primitive_lods"
 
 
@@ -288,7 +311,7 @@ def repainted(a, b):
 
 def describe(path, digests=DIGESTS):
     """Everything the contract states about an export, read from the file, with one digest per part and per aspect.
-    digests=1 or 2 computes them the old way, to read a delivery recorded then."""
+    digests=1 to 3 computes them the old way, to read a delivery recorded then."""
     doc, blob = glb_parts(path)
     nodes, meshes = doc.get("nodes", []), doc.get("meshes", [])
     parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
@@ -328,7 +351,7 @@ def describe(path, digests=DIGESTS):
                     bags["normals"].update(picked(doc, blob, attr[key], seen))
             for target in prim.get("targets", []):
                 for key in sorted(target):
-                    bags["morphs"].update(picked(doc, blob, target[key], seen))
+                    bags["morphs"].update(picked(doc, blob, target[key], seen, digests > 3))
             row = material(doc, blob, prim.get("material"))
             used.append(row["name"])
             if row["name"] is not None:
@@ -361,7 +384,7 @@ def describe(path, digests=DIGESTS):
         clips[anim.get("name") or f"anim{i}"] = {"seconds": round(end, 4), "channels": len(anim["channels"]), "digest": bag.hexdigest()[:16]}
     images = [picture(doc, blob, i) for i in range(len(doc.get("images", [])))]
     empties = [label(i) for i, n in enumerate(nodes) if "mesh" not in n and i not in joints and not n.get("children")]
-    return {"digests": digests, "parts": parts, "skins": skins, "clips": clips, "materials": materials, "attachments": empties,
+    return {"digests": digests, "grid": grid(doc), "parts": parts, "skins": skins, "clips": clips, "materials": materials, "attachments": empties,
             "extensions": {"used": sorted(doc.get("extensionsUsed", [])), "required": sorted(doc.get("extensionsRequired", []))},
             "cost": {"triangles": triangles, "materials": len(materials), "draw_primitives": sum(len(p["materials"]) for p in parts.values()),
                      "joints": max([len(s["joints"]) for s in skins] or [0]), "images": len(images),
@@ -434,7 +457,10 @@ def touches(row, name, aspects):
 def impact(old, new, evidence=()):
     """What to redo per part, and which evidence survives. Evidence names what it `shows`; without that it covers everything."""
     changed = compare(old, new)
-    blind = [] if min(old.get("digests", 1), new.get("digests", 1)) > 2 else ["paint", "normals"]         # aspects nobody wrote down then
+    then = min(old.get("digests", 1), new.get("digests", 1))
+    blind = ["paint", "normals"] if then < 3 else []                                                      # aspects nobody wrote down then
+    blind += ["morphs"] if then < 4 and any(p.get("morphs") for p in new["parts"].values()) else []
+    grids = [d.get("grid") or ["floats"] for d in (old, new)]
     redo = {}
     for name, aspects in changed.items():
         for aspect in aspects:
@@ -444,13 +470,16 @@ def impact(old, new, evidence=()):
     for row in evidence:
         because = [name for name, aspects in changed.items() if touches(row, name, aspects)]
         if blind and not because and any(touches(row, name, blind) for name in new["parts"]):
-            because = ["the colours of the previous delivery were not recorded"]
+            because = [f"the {'colours' if 'paint' in blind else 'face shapes'} of the previous delivery were not recorded"]
         if because:
             drop.append({"id": row.get("id"), "because": because})
         else:
             keep.append(row.get("id"))
     return {"changed": changed, "redo": {k: sorted(v) for k, v in sorted(redo.items())}, "evidence_kept": keep, "evidence_dropped": drop,
-            **({"not_compared": blind} if blind else {})}
+            **({"not_compared": blind} if blind else {}),
+            **({"note": f"the positions of the two files are written differently ({', '.join(grids[0])}; {', '.join(grids[1])}), so every part reads as changed in "
+                        "`shape` and `placement`: export both with --floats and run `impact` on those two to see which ones really changed"}
+               if changed and grids[0] != grids[1] else {})}
 
 
 # ------------------------------------------------------------------------------------------------ the three files

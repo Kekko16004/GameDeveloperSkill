@@ -71,6 +71,8 @@ def extents(gltf):
                 amin, amax = a.get("min"), a.get("max")
                 if not amin or not amax:
                     raise ValueError("POSITION accessor without min/max")
+                t = {5120: 127.0, 5122: 32767.0}.get(a.get("componentType"), 1.0) if a.get("normalized") else 1.0   # small integers stand for -1..1
+                amin, amax = [v / t for v in amin], [v / t for v in amax]
                 for cx in (amin[0], amax[0]):
                     for cy in (amin[1], amax[1]):
                         for cz in (amin[2], amax[2]):

@@ -73,7 +73,8 @@ def parts(path):
         box = [acc[p["attributes"]["POSITION"]] for p in prims if p["attributes"]["POSITION"] < len(acc)]
         if not box or not all("min" in b and "max" in b for b in box):
             continue
-        lo, hi = [min(b["min"][k] for b in box) for k in range(3)], [max(b["max"][k] for b in box) for k in range(3)]
+        top = [{5120: 127.0, 5122: 32767.0}.get(b.get("componentType"), 1.0) if b.get("normalized") else 1.0 for b in box]   # small integers stand for -1..1
+        lo, hi = [min(b["min"][k] / t for b, t in zip(box, top)) for k in range(3)], [max(b["max"][k] / t for b, t in zip(box, top)) for k in range(3)]
         size = [(hi[k] - lo[k]) * math.sqrt(sum(here[r][k] ** 2 for r in range(3))) for k in range(3)]
         corners = [[sum(here[r][k] * c[k] for k in range(3)) + here[r][3] for r in range(3)] for c in ([(hi if q >> k & 1 else lo)[k] for k in range(3)] for q in range(8))]
         faces = sum(acc[p["indices"]]["count"] if "indices" in p else acc[p["attributes"]["POSITION"]]["count"] for p in prims) // 3

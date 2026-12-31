@@ -178,6 +178,8 @@ def gltf_bounds(path):
                 mn, mx = a.get("min"), a.get("max")
                 if not mn or not mx:
                     continue
+                t = {5120: 127.0, 5122: 32767.0}.get(a.get("componentType"), 1.0) if a.get("normalized") else 1.0   # small integers stand for -1..1
+                mn, mx = [v / t for v in mn], [v / t for v in mx]
                 for cx in (mn[0], mx[0]):
                     for cy in (mn[1], mx[1]):
                         for cz in (mn[2], mx[2]):

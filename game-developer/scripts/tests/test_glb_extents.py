@@ -9,6 +9,7 @@ import unittest
 S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, S)
 import glb_extents as ge  # noqa: E402
+import nc_gds  # noqa: E402
 
 
 def make_glb(path, gltf):
@@ -34,6 +35,15 @@ class Extents(unittest.TestCase):
             lo, hi = ge.extents(ge.read_glb(p))
             self.assertEqual([round(hi[i] - lo[i], 6) for i in range(3)], [2.0, 2.0, 0.2])
             self.assertEqual(round(lo[1], 6), 1.0)                 # the parent node lifts the box by 1 m
+
+    def test_a_compact_file_is_measured_in_metres(self):
+        """NucleonModeller writes the places of a game file as 16-bit steps (KHR_mesh_quantization): the bounds in the file are whole numbers."""
+        with tempfile.TemporaryDirectory() as d:
+            p, g = os.path.join(d, "m.glb"), box_gltf(scale=(2.0479,) * 3)
+            g["accessors"][0].update(componentType=5122, normalized=True, min=[-8000, 0, -1600], max=[8000, 32000, 1600])
+            make_glb(p, g)
+            for lo, hi in (ge.extents(ge.read_glb(p)), nc_gds.gltf_bounds(p)):
+                self.assertEqual([round(hi[i] - lo[i], 3) for i in range(3)], [1.0, 2.0, 0.2])
 
     def test_cli_exit_code_follows_the_tolerance(self):
         with tempfile.TemporaryDirectory() as d:
