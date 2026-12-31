@@ -16,7 +16,10 @@ import struct
 import sys
 
 import numpy as np
-from scipy.spatial import cKDTree
+try:
+    from scipy.spatial import cKDTree
+except ImportError:
+    raise SystemExit("contact_check.py needs scipy: python -m pip install numpy scipy Pillow") from None
 
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -137,6 +140,11 @@ class Part:
         self.lo, self.hi = v.min(0), v.max(0)
         self.tlo, self.thi = self.tri.min(1), self.tri.max(1)
         self.area = 0.5 * np.linalg.norm(np.cross(self.tri[:, 1] - self.tri[:, 0], self.tri[:, 2] - self.tri[:, 0]), axis=1)
+        self.used, self._tree = np.unique(v[np.unique(f)], axis=0), None
+
+    def tree(self):
+        self._tree = self._tree or cKDTree(self.used)
+        return self._tree
 
     def in_box(self, lo, hi):
         return np.all(self.thi >= lo, 1) & np.all(self.tlo <= hi, 1)
@@ -153,6 +161,13 @@ class Part:
         t = tri[k]
         pts = t[:, 0] + (t[:, 1] - t[:, 0]) * r1[:, None] + (t[:, 2] - t[:, 0]) * r2[:, None]
         return np.vstack([pts, tri.reshape(-1, 3)])
+
+
+def _corners_meet(a, b, tol):
+    """The quick yes: a corner of one part within tol of a corner of the other."""
+    a, b = (a, b) if len(a.used) <= len(b.used) else (b, a)
+    near = a.used[np.all((a.used >= b.lo - tol) & (a.used <= b.hi + tol), 1)]
+    return len(near) > 0 and bool(np.isfinite(b.tree().query(near, k=1, distance_upper_bound=tol)[0]).any())
 
 
 def _box_gap(a, b):
@@ -219,26 +234,25 @@ def check(parts, tol=None, allow=()):
     tol = tol if tol is not None else max(0.001, 0.002 * diag)
     spacing = tol * 0.7
     n = len(ps)
-    adj = [set() for _ in range(n)]
+    # Only the groups matter, so a pair that is already joined through others is never measured: on a house of a hundred parts that is almost
+    # every pair. Corners that meet are looked for first, surfaces only where that does not settle it.
+    root = list(range(n))
+
+    def find(i):
+        while root[i] != i:
+            root[i] = root[root[i]]
+            i = root[i]
+        return i
+
+    pairs = [(i, k) for i in range(n) for k in range(i + 1, n) if _box_gap(ps[i], ps[k]) <= tol]
+    for touch in (lambda x, y: _corners_meet(x, y, tol), lambda x, y: pair_gap(x, y, tol, spacing) <= tol):
+        for i, k in pairs:
+            if find(i) != find(k) and touch(ps[i], ps[k]):
+                root[find(k)] = find(i)
+    groups = {}
     for i in range(n):
-        for k in range(i + 1, n):
-            if _box_gap(ps[i], ps[k]) <= tol and pair_gap(ps[i], ps[k], tol, spacing) <= tol:
-                adj[i].add(k)
-                adj[k].add(i)
-    comp, groups = [-1] * n, []
-    for s in range(n):
-        if comp[s] >= 0:
-            continue
-        stack, g = [s], []
-        comp[s] = len(groups)
-        while stack:
-            u = stack.pop()
-            g.append(u)
-            for w in adj[u]:
-                if comp[w] < 0:
-                    comp[w] = len(groups)
-                    stack.append(w)
-        groups.append(g)
+        groups.setdefault(find(i), []).append(i)
+    groups = list(groups.values())
     main = max(range(len(groups)), key=lambda g: sum(ps[i].area.sum() for i in groups[g]))
     floating = []
     for gi, g in enumerate(groups):
@@ -248,13 +262,12 @@ def check(parts, tol=None, allow=()):
         if all(nm in allow for nm in names):
             continue
         best = (np.inf, None, None)
-        for i in g:
-            for k in groups[main]:
-                bg = _box_gap(ps[i], ps[k])
-                if bg < best[0]:
-                    gp = pair_gap(ps[i], ps[k], max(bg, tol) * 4 + tol, max(spacing, bg * 0.5))
-                    if gp < best[0]:
-                        best = (gp, ps[i].name, ps[k].name)
+        for bg, i, k in sorted((_box_gap(ps[i], ps[k]), i, k) for i in g for k in groups[main]):
+            if bg >= best[0]:
+                break
+            gp = pair_gap(ps[i], ps[k], max(bg, tol) * 4 + tol, max(spacing, bg * 0.5))
+            if gp < best[0]:
+                best = (gp, ps[i].name, ps[k].name)
         floating.append({"parts": sorted(names), "nearest": best[2], "from": best[1], "gap_m": round(float(best[0]), 4)})
     floating.sort(key=lambda f: -f["gap_m"])
     return {"parts": n, "groups": len(groups), "tol_m": round(tol, 4), "main_group": len(groups[main]),
