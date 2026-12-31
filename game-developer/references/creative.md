@@ -8,7 +8,7 @@ A finished game that looks like a hundred others is a failure of this phase, not
 
 Take the owner's pitch as it is and give back three lines: what you understood, what already sounds like *theirs*, what is still generic. Then open the interview ([gdd-interview.md](gdd-interview.md) "One turn"): two or three of these at a time, the next ones chosen from the answer, each with 2-4 concrete options drawn from **their** pitch and room for their own words:
 
-Their topics in `direction.py`: 1 `first-seconds`, 2 `emotion`, 3 `difference`, 4 `identity.taste`, 5 `identity.never`, 6 `story.roots`. Numbers 1-3 are always asked (not in a full delegation), 5 before the brief; 4 and 6 only when the talk needs them, one thing at a time ("one game you love, and what in it"), never as a list to fill in.
+Their topics in `direction.py`: 1 `first-seconds`, 2 `emotion`, 3 `difference`, 4 `identity.taste`, 5 `identity.never`, 6 `story.roots`. Numbers 1-3 are always asked (not in a full delegation), 5 before the brief; 4 and 6 only when the talk needs them, one thing at a time ("one game you love, and what in it"), never as a list to fill in. **The first turn is always the same:** the moment, the feeling, and what the protagonist is (`characters.species`) when they are seen up close and it was not said; the twist comes the turn after, because it grows out of the moment.
 
 1. **The moment.** "Describe ten seconds you would send to a friend as a video. What happens?" This is the most important answer in the whole project.
 2. **The feeling.** One word for the player during play (hunted, clever, unstoppable, tender, greedy), and one for after quitting.

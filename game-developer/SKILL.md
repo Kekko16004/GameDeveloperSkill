@@ -33,7 +33,7 @@ Un progetto già cominciato entra dalla tappa in cui si trova e tiene le sue sce
 | Una domanda, «senza cambiare file» | rispondi e basta: niente pannello, niente comandi che scrivono |
 | Una correzione piccola e precisa | la fai tu e provi solo quella; al massimo una domanda |
 | Un difetto di ciò che è approvato («il muso è plastico, conserva il rig») | niente intervista: richiesta con `defects` e `keep` ([nmodeller.md](references/nmodeller.md)), `tasks.py reopen` di quella riga |
-| Un personaggio o un oggetto, senza un gioco | skill `master-modeller` |
+| Un personaggio o un oggetto, senza un gioco («giocabile» = gioco) | skill `master-modeller` |
 
 1. `python SKILL/scripts/gds_paths.py resolve PROJECT` se la cartella esiste, e segui il suo `next` (nostro → `/resumegame`). Se manca, chiedi dove vivrà il gioco con la prima domanda.
 2. Pannello, senza chiederlo: `python SKILL/scripts/panel.py --project PROJECT --ensure --open`. L'indirizzo si dice una volta.
