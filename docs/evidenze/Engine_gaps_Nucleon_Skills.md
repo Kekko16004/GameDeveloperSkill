@@ -6,7 +6,7 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
-| NucleonModeller | 43 | 4 | 30 |
+| NucleonModeller | 45 | 4 | 30 |
 | NucleonEngine | 24 | 0 | 17 |
 | master-modeller | 4 | 0 | 34 |
 | game-developer | 1 | 0 | 37 |
@@ -94,6 +94,8 @@ Dalla più importante.
 | NM-73 | `hair` non ha un tetto ai triangoli e `chain` sul pelo lascia anelli separati | Due modelli, uno pieno e uno lontano | media | visto accadere |
 | NM-74 | Il pelo non ha livelli di dettaglio: `export --lods` li scarta tutti | Tenere un filo su tre e allargarlo di tre volte; controllare la copertura | alta | visto accadere |
 | NM-75 | L'anteprima fedele non mostra usura dei bordi, sporco nelle fessure e occlusione | Esportare con --bake-materials e guardare il file esportato | alta | letto, non ancora provato |
+| NM-76 | Una faccia piatta tagliata dopo lo smusso si sfuma come un cuscino | Fare i tagli prima dello smusso, oppure weighted_normals() | alta | visto accadere |
+| NM-77 | Nella versione web una lista calcolata ferma il programma | Usare la versione per computer, oppure scrivere gli elementi uno per uno | alta | visto accadere |
 | NM-57 | La topologia automatica potrebbe non dare anelli chiusi abbastanza estesi | Anelli guida a mano: vedi NM-24. | media | da verificare |
 | NM-56 | `check-glb` non esamina le animazioni | `motion_check.py` di master-modeller per piedi e cicli; un validatore esterno per la struttura. | media | letto, non ancora provato |
 | NM-43 | Lo spostamento della superficie esiste solo in cottura, non in resa | Cuocere a ogni prova. | bassa | letto, non ancora provato |
