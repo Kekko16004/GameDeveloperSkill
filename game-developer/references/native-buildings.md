@@ -1,15 +1,16 @@
 # Buildings, made natively
 
-A building is a **shell** the generator draws from the rooms, plus the **pieces of the game's own kit** that make it belong here. One script, `Tools/buildings/<name>.forma`, rebuilds it. The shell alone is a dollhouse: it never ships without the second half.
+`building()` makes a finished house from the rooms: roof with boards, courses and gutters, casements with sills, doors, plinth, chimney, and maps with real relief in ten materials. What it cannot know is **this** game: that comes from the words below, then from the pieces of the game's own kit. One script, `Tools/buildings/<name>.forma`, rebuilds it.
 
 ```
-inn = building("hall: 0,0,6,5; kitchen: 6,0,4,5", floors=2, style="cottage", cell=0.5)
-inn = inn | mat("plaster", color=(0.86,0.80,0.68), roughness=0.9, faces=faces(tag="wall")) | mat("planks", color=(0.42,0.28,0.18), roughness=0.8, faces=faces(tag="floor")) | mat("tiles", color=(0.55,0.22,0.14), roughness=0.85, faces=faces(tag="roof"))
-Beam_01 = box(10.6,0.18,0.24) | bevel("all", 0.02) | move(5,-0.28,2.95) | mat("oak", color=(0.30,0.18,0.10), roughness=0.8)
+inn = building("hall: 0,0,6,5; kitchen: 6,0,4,5", floors=2, style="cottage", roof="gable tiles", pitch=42, windows="shutters", cell=0.5)
 ```
 
-- **Plan:** rooms as `name: x, y, width, depth` in metres, or a letter raster `"AAB/AAB"`. One door for each pair of neighbouring rooms, the entrance on the south side, windows by style (`house`, `cottage`, `modern`, `industrial`). Faces carry the tags `wall`, `floor`, `roof`. The answer says rooms, doors, windows and real size: read it.
-- **What the generator does not make:** window frames, shutters, sills, door leaves, trims, beams, chimneys, balconies, stairs, roof tiles, curved walls, towers. Model them once as kit pieces ([original-kit.md](original-kit.md)) and place them with `inst(piece, at=[..], rot=[..])`.
+- **Plan:** rooms as `name: x, y, width, depth` in metres, or a letter raster `"AAB/AAB"`. One door for each pair of neighbouring rooms, the entrance on the south side. The answer says rooms, doors, windows, real size and `tris=`: read it. Eaves reach over the walls by up to 0.6 m: leave room between houses.
+- **Words first:** `style` (`house`, `cottage`, `modern`, `industrial`), `roof` (gable, hip, flat; tiles, shingles, slate, metal), `pitch` in degrees, `windows` (`plain`, `shutters`, `grid`, `none`), `door="open"`, `height=` for the whole height to the ridge. A street of five houses changes plan, roof, height and windows, not only the colour.
+- **Distance:** `detail="low"` for the background (about 4,000 triangles), plain for the street (about 15,000), `"high"` for close-ups. Levels of detail at the export for all of them.
+- **An older nmodeller** answers with bare walls, no `tris=` in the note: update it, or model frames, sills, roof and chimney as kit pieces ([original-kit.md](original-kit.md)).
+- **What it does not make:** beams and half-timber, balconies, outside stairs, dormers, porches, curved walls, towers, signs. Model them once as kit pieces and place them with `inst(piece, at=[..], rot=[..])`.
 - **Character:** the rule from `IDENTITY.md` in numbers (lean, taper, how wide the eaves are, one odd detail), wear where water and hands arrive, a lived-in side.
 - **Interior:** real rooms when the player enters; furniture comes from blueprint `props`.
 
