@@ -460,9 +460,19 @@ def rewritten(state, page) -> bool:
     return b["status"] == "approved" and b.get("by") == "designer" and bool(b.get("seen")) and page != b["seen"] and not b.get("changed")
 
 
+def is_their_choice(state, quote) -> bool:
+    """«Lo misuro io, ma con un tocco solo» is the answer that settled a changed topic: its «ma» describes the choice, it does not refuse it."""
+    def plain(t):
+        return " ".join(re.findall(r"\w+", (t or "").lower()))
+    settled = [state["topics"].get(t, {}) for t in state["brief"].get("changed", [])]
+    said_so = plain(re.sub(r"^\W*(?:sì|si|ok|va\s+bene|perfetto|yes)\b", "", quote or "", flags=re.I))
+    return bool(said_so) and any(row.get("status") == "confirmed" and plain(row.get("text")) == said_so for row in settled)
+
+
 def brief(state, action, quote=None, source=None, simulated=False, page=None, interpreted=None):
     b = state["brief"]
-    if action in ("approve", "confirm") and mode(state) != "full" and _REFUSAL.search(quote or "") and not (interpreted or "").strip():
+    if action in ("approve", "confirm") and mode(state) != "full" and _REFUSAL.search(quote or "") and not (interpreted or "").strip() \
+            and not (action == "confirm" and is_their_choice(state, quote)):
         raise Refused(f"«{quote}» non è un sì pieno: `brief change` e la domanda sul punto da cambiare. Se lo è davvero, scrivi perché con --interpreted")
     if action == "confirm":
         if b["status"] != "approved" or not (b.get("changed") or rewritten(state, page)):

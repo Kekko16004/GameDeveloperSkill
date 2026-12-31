@@ -155,6 +155,14 @@ class Intervista(Base):
         self.d("brief", "confirm", "--quote", "sì, così", "--source", "prova", "--simulated")
         self.assertEqual((self.ready(), "changed" in dr.load(self.p)["brief"]), (["TASK-001", "TASK-002"], False))
 
+    def test_05_an_answer_with_a_but_in_it_is_a_yes_to_that_answer(self):
+        self.complete()
+        self.d("reopen", "--topics", "controls", "--why", "il salto")
+        self.answered("controls", "Lo misuro io, ma con un tocco solo")
+        for words in ("Mi piace, ma con due tocchi", "No, lo misuro io, ma con un tocco solo", "Ok, però cambia la luce"):
+            self.d("brief", "confirm", "--quote", words, "--source", "prova", ok=False)
+        self.d("brief", "confirm", "--quote", "Sì: lo misuro io, ma con un tocco solo.", "--source", "prova", "--simulated")
+
     def test_07_a_job_without_a_row_waits_too(self):
         r = self.run_("brief.py", "--phase", "hero-asset", "--id", "muso")
         self.assertNotEqual(r.returncode, 0)
