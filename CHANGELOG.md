@@ -17,6 +17,7 @@
 | **Un rinvio non è una scelta**: «ci penso», «vediamo», «dipende», «decidiamo dopo» da soli lasciano aperta la domanda; «dipende dalla luce» resta una risposta | `scripts/direction.py` |
 | **Installer: il collegamento mancava** a chi installa con `--hosts claude` prima di aver mai aperto Claude Code, e il messaggio diceva «fatto». Trovato provando da una copia remota pulita | `installer/install.mjs`, `tests/test_installer.py` |
 | **Scene filmate**: una finestra o una lampada che si spegne fra due fotogrammi resi sfuma dov'è, senza piegarsi; le macchioline sul pelo si contano prima della ripresa | `scripts/fill_frames.py`, `references/cutscenes.md` |
+| **La skill parte quando serve**: 32 richieste, anche ingannevoli, giudicate da tre modelli appena aperti: 96 risposte giuste su 96, compresa la scelta fra questa skill e master-modeller. La descrizione nella radice, che nominava ancora Blender, ora è uguale a quella vera e un test le confronta | `scripts/activation_check.py`, `scripts/data/activation.json` |
 | **File rovinati** spiegati invece di un crollo; copie installate confrontate per contenuto; il pannello non scrive più nella cartella della skill | `contact_check.py`, `verify_installed_skills.py`, `panel.py` |
 
 **Compatibilità:** un progetto già approvato continua. Le consegne registrate con le impronte vecchie si rileggono dal loro file; se il file non c'è più, un `keep` sul colore chiede `--was` o `keep_unproven`. `status` può mostrare temi da approfondire che prima non nominava: è un avviso, non un blocco. **Tornare indietro:** `dec4252`.

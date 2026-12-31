@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
@@ -33,6 +34,27 @@ class Structure(unittest.TestCase):
             for ph, n in rows.items():
                 self.assertLess(n, top, (engine, ph))
             self.assertLess(sum(rows.values()) / len(rows), mean, engine)
+
+    def test_the_copy_in_the_root_starts_like_the_skill(self):
+        """Hosts that look in the root read that header alone: a change in one must reach the other."""
+        top = [Path(S, *up, "SKILL.md").read_text(encoding="utf-8").split("---")[1] for up in (("..",), ("..", ".."))]
+        self.assertEqual(*top)
+
+    def test_the_activation_cases_ask_and_score(self):
+        import json
+        import tempfile
+        asked = run("activation_check.py").stdout
+        rows = json.loads(Path(S, "data", "activation.json").read_text(encoding="utf-8"))["cases"]
+        self.assertGreaterEqual(min(sum(r["want"] == w for r in rows) for w in ("game-developer", "none")), 12)
+        want = {r["ask"]: r["want"] for r in rows}
+        answers = {n: want[a] for n, a in (line.split(". ", 1) for line in asked.splitlines() if line.split(". ", 1)[0].isdigit())}
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, "a.json")
+            f.write_text(json.dumps(answers))
+            self.assertEqual(run("activation_check.py", "--score", str(f)).returncode, 0)
+            f.write_text(json.dumps(dict(answers, **{"1": "somebody-else"})))
+            p = run("activation_check.py", "--score", str(f))
+            self.assertEqual((p.returncode, len(json.loads(p.stdout)["wrong"])), (1, 1))
 
 
 if __name__ == "__main__":
