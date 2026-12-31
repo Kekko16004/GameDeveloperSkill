@@ -240,6 +240,16 @@ def flaws(doc, blob):
     return out
 
 
+
+def warnings(doc):
+    """What is not wrong in the file and still misleads an engine: a bone and another node with one name."""
+    bones = {j for s in doc.get("skins", []) for j in s["joints"]}
+    named = [(n.get("name"), i in bones) for i, n in enumerate(doc.get("nodes", [])) if n.get("name")]
+    both = sorted({n for n, bone in named if bone} & {n for n, bone in named if not bone})
+    return [f"{', '.join(both)}: a bone and a part have this name, and a game that looks for the bone may find the part (a camera on the head frames the "
+            "feet). Rename the part"] if both else []
+
+
 DIGESTS = 3     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up;
                 # 1 and 2 did not look at the colours (a repainted coat read as unchanged) nor at the normals
 LEVELS = "NC_primitive_lods"
@@ -502,7 +512,8 @@ def deliver(project, asset, source, glb, extra, was=None):
     asked, old = load(project, asset, "request"), load(project, asset, "delivery")
     if asked:
         need(not asked.get("waiting"), f"the request still waits for the designer on: {', '.join(asked['waiting'])}")
-    wrong = flaws(*glb_parts(inside(project, glb, "delivery.export")))
+    gltf, blob = glb_parts(inside(project, glb, "delivery.export"))
+    wrong, warn = flaws(gltf, blob), warnings(gltf)
     need(not wrong, "delivery.export: " + "; ".join(wrong))
     facts = read(extra) if extra else {}
     unknown = sorted(set(facts) - {"events", "root_motion", "groom", "lods", "collision", "evidence", "scope_cuts", "questions", "fixed", "notes",
@@ -523,6 +534,8 @@ def deliver(project, asset, source, glb, extra, was=None):
     over = {k: [doc["cost"][k], limit] for k, limit in ceiling.items() if k in doc["cost"] and doc["cost"][k] > limit}
     if over:
         doc["over_budget"] = over
+    if warn:
+        doc["warnings"] = warn
     known = {d["id"] for d in (asked or {}).get("defects") or []}
     need(set(doc.get("fixed") or []) <= known, f"delivery.fixed names defects nobody asked about: {sorted(set(doc.get('fixed') or []) - known)}")
     if old:
@@ -676,7 +689,7 @@ def main():
             result = {"ok": True, "revision": doc["revision"], "cost": doc["cost"], "summary": f"delivery {a.asset} r{doc['revision']}: "
                       f"{len(doc['parts'])} parts, {doc['cost']['triangles']} triangles, {len(doc['clips'])} clips"
                       + ("" if doc.get("impact", {}).get("comparable", True) else "; not comparable with the previous one")}
-            result.update({k: doc[k] for k in ("over_budget", "impact") if k in doc})
+            result.update({k: doc[k] for k in ("over_budget", "warnings", "impact") if k in doc})
         elif a.command == "receipt":
             doc = receipt(a.project, a.asset, a.source)
             result = {"ok": True, "accepted": doc["accepted"], "cameras_not_judged": doc["cameras_not_judged"],

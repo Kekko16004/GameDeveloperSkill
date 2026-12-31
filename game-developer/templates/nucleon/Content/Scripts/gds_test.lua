@@ -88,7 +88,10 @@ end
 local HELD_KEYS = {"W", "A", "S", "D", "Space", "Left Shift", "Left Ctrl", "E", "R", "Q", "F", "Tab", "Escape", "1", "2", "3", "4", "5"}
 CreateThread(function()
   for _, k in ipairs(HELD_KEYS) do SimulateKey(k, false) end
-  t.waitFor("the pawn", 15, function() return GetLocalPlayer() and t.pawn() and DoesEntityExist(t.pawn()) end)
+  -- a game without a pawn (a puzzle, a menu) is tested too: say it and go on, never stop without a word
+  if not pcall(t.waitFor, "the pawn", 15, function() return GetLocalPlayer() and t.pawn() and DoesEntityExist(t.pawn()) end) then
+    print("GDS-TEST NOTE no player pawn after 15 s: the tests run without one")
+  end
   t.wait(0.5)
   local pass, fail = 0, 0
   for _, test in ipairs(tests) do

@@ -53,6 +53,16 @@ Play Mode input: MCP inject, altrimenti TerminalMCP `window: Unity` + `shot: tru
 
 Nucleon: un `Content/Scripts/test_<verbo>.lua` per verbo con l'harness `gds_test.lua` ([nucleon/tests.md](nucleon/tests.md)): input vero con `t.hold("W", 1)` / `t.tap("E")` (`SimulateKey` passa da `Settings/Input.lua` e dallo script del pawn), numeri nel messaggio di FAIL. Si lancia con `NC_GDS_TEST=1` nell'ambiente dell'editor e `ncli play-test --seconds 120 --expect "GDS-TEST DONE pass=<n> fail=0" --shot .gds/screenshots/play.png` (si ferma da solo al `DONE`). Build pacchettizzata: `NC_GDS_TEST=1 NC_GDS_TEST_EXIT=1` → exit code 0/3.
 
+Nucleon su Linux senza schermo (cloud, CI): `linux-player.sh run` avvia un server, dove `SimulateKey` risponde ma il tasto non arriva mai al gioco e `ShowUI` dà errore. Per premere tasti veri serve il gioco in una finestra nascosta, senza schermo virtuale. Dalla cartella del gioco, con `PLAYER` = il programma `Nucleon` costruito da `linux-player.sh build`:
+
+```bash
+SDL_VIDEO_DRIVER=offscreen EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIVM_PERF=nopt ALSOFT_DRIVERS=null \
+NC_UNATTENDED=1 NC_CRASH_DIALOG=0 NC_BATCH_WINDOW=hidden NC_TEST_BACKGROUND=1 NC_TEST_FIXED_TIME=1 NC_BATCH_WINDOW_SIZE=160x90 \
+NC_GDS_TEST=1 NC_GDS_TEST_EXIT=1 "$PLAYER" -nosetup
+```
+
+Finestra piccola e illuminazione `classic` nel progetto di prova: le regole si provano in fretta, le foto si fanno a parte con `linux-player.sh shot`. I millisecondi letti così non dicono niente sul gioco vero.
+
 ## Feel in scena reale (suite di regressione)
 
 Lezione Buffet Panic! (gate 46 → 49): la "body clearance" del gate 46 spingeva il vassoio nei muri e la pila esplodeva sulle porte. La sim del vassoio è rimasta verde (8/8) perché girava in una scena vuota, senza muri.

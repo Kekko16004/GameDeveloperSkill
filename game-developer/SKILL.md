@@ -57,13 +57,13 @@ Una domanda non ferma il resto: `panel.py --ask "…" --options "a|b" --images "
 1. I contenuti del gioco vanno **nelle cartelle del progetto**. Mai una cartella `Game` o `_Game` creata da noi (i progetti vecchi che ce l'hanno la tengono).
 2. Se il proprietario nomina una cartella, vince su tutto: `python SKILL/scripts/gds_paths.py content PROJECT --set project --engine E --folder scripts=… --folder levels=…`.
 3. **Prima di creare**, mostra l'albero che nascerà e fattelo confermare insieme alle altre scelte (tema `resources.folders`).
-4. Nessuna guida e nessun worker scrive un percorso a memoria: si chiede a `gds_paths.py content PROJECT` e si passa nel contesto (`FOLDERS=`). I percorsi negli esempi delle guide sono solo esempi.
+4. Nessuna guida e nessun worker scrive un percorso a memoria: si chiede a `gds_paths.py content PROJECT` e si passa nel contesto (`FOLDERS=`). Quelli scritti nelle guide sono esempi.
 5. `gds_paths.py snapshot PROJECT` prima di ogni ondata, `gds_paths.py check PROJECT` dopo: un file fuori posto si sposta (con i riferimenti) prima di chiudere il lavoro.
 6. I nostri file di lavoro (registro, contesto, ledger, prove, foto) stanno solo in `.gds/`; nella radice del progetto restano `GDD.md`, `DECISIONI.md` e, se c'è, `launch/`.
 
 ## Il ciclo di lavoro
 
-1. **Lavori pronti:** `tasks.py ready --json`. Lancia insieme, in un solo messaggio, quelli che scrivono file diversi (`OWNS` disgiunti), fino a `parallel.maxWorkers`. Un posto libero si riempie subito.
+1. **Lavori pronti:** `tasks.py ready --json`. Lancia insieme, in un solo messaggio, quelli che scrivono file diversi (`OWNS` disgiunti), fino a `parallel.maxWorkers`. Un posto libero si riempie.
 2. **A chi:** `brief.py --project PROJECT ID …` prepara un foglio per lavoro e dice a quale specialista darlo ([specialists.md](references/specialists.md)). Lo specialista riceve solo la riga stampata, mai la conversazione o guide copiate.
 3. **Un motore, un guidatore:** l'editor si usa solo con il suo lock. Nucleon può avere un editor per livello, quanti ne dice `ncli lock max-parallel`.
 4. **Chiusura:** leggi le prove in `.gds/gates/`, **guarda le immagini**, poi `tasks.py verify` e `tasks.py done ID`. Dopo due tentativi falliti `block ID --reason "…"` e avanti con ciò che non dipende da lui. Lo stato lo cambia solo `tasks.py`.
@@ -107,8 +107,8 @@ Condizioni di ogni prova: [gates.md](references/gates.md), unico elenco valido.
 | **Scene AAA: 12 passate con foto prima e dopo** | [scene-passes.md](references/scene-passes.md) |
 | Mondi, livelli, edifici, villaggi | [world-gen.md](references/world-gen.md), [level-builder.md](references/level-builder.md), [native-buildings.md](references/native-buildings.md), [village.md](references/village.md) |
 | Modelli e contratto con master-modeller · riferimenti · accettazione | [nmodeller.md](references/nmodeller.md) · [asset-refs.md](references/asset-refs.md) · [asset-contract.md](references/asset-contract.md) |
-| Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [lookdev.md](references/lookdev.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
-| Regia e replay · dodici tecniche di resa con prova A/B | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
+| Personaggi · luci · effetti · audio | [characters.md](references/characters.md) · [Unity](references/lookdev.md), [Nucleon](references/nucleon/look.md) · [vfx.md](references/vfx.md) · [audio-pipeline.md](references/audio-pipeline.md) |
+| Regia e replay · dodici tecniche di resa | [staging.md](references/staging.md) · [render.md](references/nucleon/render.md) |
 | Interfaccia nel motore | [ui-bridge.md](references/ui-bridge.md) |
 | Prove · prestazioni · revisione indipendente | [playtest.md](references/playtest.md) · [optimization.md](references/optimization.md) · [review.md](references/review.md) |
 | Pannello · domande al proprietario | [panel.md](references/panel.md) · [owner-communication.md](references/owner-communication.md) |

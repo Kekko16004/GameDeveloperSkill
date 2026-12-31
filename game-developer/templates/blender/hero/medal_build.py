@@ -276,7 +276,7 @@ if PREVIEW:
     bg = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Color"].default_value = (0.05, 0.035, 0.03, 1); bg.inputs["Strength"].default_value = 0.6
     def light(name, loc, energy, size, color=(1, 1, 1)):
-        ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.size = size; ld.color = color
+        ld = bpy.data.lights.new(name, "AREA"); ld.shape = "DISK"; ld.energy = energy; ld.size = size; ld.color = color
         lo = bpy.data.objects.new(name, ld); col.objects.link(lo); lo.location = loc
         d = Vector((0, 0, HEIGHT_M/2)) - Vector(loc)
         lo.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()

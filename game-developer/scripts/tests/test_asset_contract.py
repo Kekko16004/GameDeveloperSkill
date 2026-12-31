@@ -239,6 +239,11 @@ class Contract(unittest.TestCase):
         glb(self.path("cat.glb"))
         self.deliver()
 
+    def test_a_part_named_like_a_bone_is_said_and_does_not_stop_the_delivery(self):
+        self.assertNotIn("warnings", self.deliver())
+        glb(self.path("cat.glb"), parts=("bone1", "Scarf"))
+        self.assertRegex(self.deliver()["warnings"][0], "^bone1: a bone and a part")
+
     def test_a_kept_part_that_disappears_is_refused_with_the_example_of_the_guide(self):
         self.ask()
         self.deliver()

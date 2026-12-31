@@ -458,7 +458,7 @@ def preview(prefix, target, dist, views=(("front", 0, 0), ("three_quarter", 35, 
     bg.inputs["Color"].default_value = (*background, 1); bg.inputs["Strength"].default_value = 0.8
     target = Vector(target)
     def light(name, d, energy, size, color):
-        ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.size = size; ld.color = color
+        ld = bpy.data.lights.new(name, "AREA"); ld.shape = "DISK"; ld.energy = energy; ld.size = size; ld.color = color
         lo = bpy.data.objects.new(name, ld); coll().objects.link(lo)
         lo.location = target + Vector(d)
         lo.rotation_euler = (target - lo.location).to_track_quat("-Z", "Y").to_euler()
