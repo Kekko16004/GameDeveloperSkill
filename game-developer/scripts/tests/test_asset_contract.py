@@ -15,8 +15,8 @@ import asset_contract as ac  # noqa: E402
 import direction as dr  # noqa: E402
 
 
-def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2, clips=1, skins=1):
-    """A small real export: one triangle a part, one material a part, a skeleton and one clip `run`."""
+def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2, clips=1, skins=1, paint=None):
+    """A small real export: one triangle a part, one material a part, a skeleton and one clip `run`. `paint` puts a colour on the vertices."""
     blob, views, accessors = b"", [], []
 
     def put(data, component, kind, count, **more):
@@ -29,8 +29,9 @@ def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2, 
     for i, name in enumerate(parts):
         pos = put(struct.pack("<9f", 0, lift, i, 1, 0, i, 0, 1, i), 5126, "VEC3", 3)
         idx = put(struct.pack("<3H", 0, 1, 2), 5123, "SCALAR", 3)
+        tint = {} if paint is None else {"COLOR_0": put(struct.pack("<4f", *paint, 1) * 3, 5126, "VEC4", 3)}
         materials.append({"name": "M_" + name, "pbrMetallicRoughness": {"baseColorFactor": [color, 0.2, 0.1, 1]}})
-        meshes.append({"primitives": [{"attributes": {"POSITION": pos}, "indices": idx, "material": i}]})
+        meshes.append({"primitives": [{"attributes": {"POSITION": pos, **tint}, "indices": idx, "material": i}]})
         nodes.append({"name": name, "mesh": i})
     base = len(nodes)
     nodes += [{"name": "bone%d" % i, **({"children": [base + i + 1]} if i + 1 < joints else {})} for i in range(joints)]
@@ -211,6 +212,15 @@ class Contract(unittest.TestCase):
         glb(self.path("cat.glb"), clip=2.0)
         moved = ac.impact(first, ac.describe(self.path("cat.glb")), evidence)
         self.assertEqual((moved["changed"], moved["evidence_kept"]), ({"(clip) run": ["clip"]}, ["SHAPE", "SCARF"]))
+
+    def test_a_coat_painted_again_is_not_unchanged(self):
+        glb(self.path("cat.glb"), paint=(0.6, 0.4, 0.2))
+        self.ask()
+        self.deliver()
+        self.ask(keep=[{"parts": ["Body"], "aspects": ["material"], "why": "the colour of the coat is approved"}])
+        glb(self.path("cat.glb"), paint=(0.1, 0.1, 0.4))
+        with self.assertRaisesRegex(ac.Refused, "Body: paint"):
+            self.deliver()
 
     def test_twice_the_same_clip_or_skeleton_never_leaves(self):
         for change, word in (({"clips": 2}, "clip 'run' is in the file 2 times"), ({"skins": 2}, "2 skeletons with the same bones")):

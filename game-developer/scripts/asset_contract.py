@@ -41,11 +41,13 @@ DEPENDS = {
     "skeleton": ("weights", "clips", "attachments", "engine animation graph", "motion evidence", "views in motion"),
     "clip": ("events", "motion evidence", "engine animation graph"),
     "material": ("engine material", "views"),
+    "paint": ("vertex colours in the engine material", "views"),
+    "normals": ("bakes", "views"),
     "placement": ("contacts", "attachments", "views"),
     "lods": ("LODs", "far views"),
 }
 PER_VERTEX = ("topology", "shape", "uv", "weights", "morphs")
-STATIC = ("material", "uv")  # changes that never touch the shape or the motion
+STATIC = ("material", "uv", "paint", "normals")  # changes that never touch the shape or the motion
 
 
 class Refused(ValueError):
@@ -238,13 +240,27 @@ def flaws(doc, blob):
     return out
 
 
-DIGESTS = 2     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up
+DIGESTS = 3     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up;
+                # 1 and 2 did not look at the colours (a repainted coat read as unchanged) nor at the normals
 LEVELS = "NC_primitive_lods"
+
+
+def mean_colour(doc, raw, index):
+    acc = doc["accessors"][index]
+    kind, top = {5126: ("f", 1), 5121: ("B", 255), 5123: ("H", 65535)}[acc["componentType"]]
+    values, wide = array(kind, raw), {"VEC3": 3, "VEC4": 4}[acc["type"]]
+    return [sum(values[k::wide]) * wide / max(len(values), 1) / top for k in range(3)]
+
+
+def repainted(a, b):
+    """Two parts whose vertices do not match one to one: their colour changed when the average did."""
+    a, b = a.get("colour"), b.get("colour")
+    return a != b and (a is None or b is None or max(abs(x - y) for x, y in zip(a, b)) > 0.02)
 
 
 def describe(path, digests=DIGESTS):
     """Everything the contract states about an export, read from the file, with one digest per part and per aspect.
-    digests=1 computes them the old way, to read a delivery recorded then."""
+    digests=1 or 2 computes them the old way, to read a delivery recorded then."""
     doc, blob = glb_parts(path)
     nodes, meshes = doc.get("nodes", []), doc.get("meshes", [])
     parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
@@ -257,8 +273,8 @@ def describe(path, digests=DIGESTS):
         if "mesh" not in node:
             continue
         mesh, digest, tris, verts, used = meshes[node["mesh"]], {}, 0, 0, []
-        bags = {k: hashlib.sha256() for k in (*PER_VERTEX, "lods")}
-        sets = set()
+        bags = {k: hashlib.sha256() for k in (*PER_VERTEX, "lods", *(("paint", "normals") if digests > 2 else ()))}
+        sets, tones = set(), []
         for prim in mesh.get("primitives", []):
             attr = prim["attributes"]
             seen, order = full_detail(doc, blob, prim) if digests > 1 else (
@@ -276,6 +292,12 @@ def describe(path, digests=DIGESTS):
                     sets.add(key)
                 elif key.startswith(("JOINTS", "WEIGHTS")):
                     bags["weights"].update(picked(doc, blob, attr[key], seen))
+                elif key.startswith("COLOR") and digests > 2:
+                    raw = picked(doc, blob, attr[key], seen)
+                    bags["paint"].update(key.encode() + raw)
+                    tones.append((count, mean_colour(doc, raw, attr[key])))
+                elif key == "NORMAL" and digests > 2:  # tangents follow from these and the UVs
+                    bags["normals"].update(picked(doc, blob, attr[key], seen))
             for target in prim.get("targets", []):
                 for key in sorted(target):
                     bags["morphs"].update(picked(doc, blob, target[key], seen))
@@ -292,6 +314,8 @@ def describe(path, digests=DIGESTS):
         parts[label(i)] = {"triangles": tris, "vertices": verts, "materials": used, "uv_sets": sorted(sets), "skinned": "skin" in node,
                            "tangents": all("TANGENT" in p["attributes"] for p in mesh.get("primitives", [])),
                            "pivot": node.get("translation", [0, 0, 0]), "morphs": names, "digest": digest}
+        if tones:
+            parts[label(i)]["colour"] = [round(sum(n * c[k] for n, c in tones) / sum(n for n, _ in tones), 3) for k in range(3)]
     skins = []
     for skin in doc.get("skins", []):
         bones = [{"name": label(j), "parent": label(parent[j]) if j in parent and parent[j] in joints else None} for j in skin["joints"]]
@@ -327,9 +351,11 @@ def compare(old, new):
         if a is None or b is None:
             changed[name] = ["added" if a is None else "removed"]
             continue
-        aspects = [k for k in (*PER_VERTEX, "material", "placement", "lods") if a["digest"].get(k) != b["digest"].get(k)]
+        aspects = [k for k in (*PER_VERTEX, "material", "paint", "normals", "placement", "lods") if a["digest"].get(k) != b["digest"].get(k)]
         if "topology" in aspects:  # new vertices renumber everything stored per vertex: those are consequences, not separate edits
-            aspects = [k for k in aspects if k in ("topology", "material", "placement")]
+            aspects = [k for k in aspects if k in ("topology", "material", "placement") or (k == "paint" and repainted(a, b))]
+        elif "shape" in aspects:  # a new shape turns its normals
+            aspects = [k for k in aspects if k != "normals"]
         if aspects:
             changed[name] = aspects
     if [s["digest"] for s in old["skins"]] != [s["digest"] for s in new["skins"]]:
@@ -343,7 +369,8 @@ def compare(old, new):
 def before(project, old, glb, was=None):
     """(the previous delivery, the new export) described the same way, or None when they cannot be compared.
     A delivery recorded with older digests is described again from its own file, if that exact file is still there. If it is not, the old
-    digests of the new file still tell, unless distant levels are in play: then an old digest cannot say which vertices changed."""
+    digests of the new file still tell, unless distant levels are in play: then an old digest cannot say which vertices changed. Colours and
+    normals stay unknown then: see `blind`."""
     then = old.get("digests", 1)
     need(then <= DIGESTS, f"the previous delivery was recorded by a newer version of this script (digests {then}, here {DIGESTS}): update the skill")
     if was:
@@ -357,6 +384,11 @@ def before(project, old, glb, was=None):
     now = describe(glb, then)
     doubt = LEVELS in old["extensions"]["used"] + now["extensions"]["used"] and any(set(v) & set(PER_VERTEX) for v in compare(old, now).values())
     return None if doubt else (old, now)
+
+
+def covers(row, aspect):
+    """Does this `keep` hold that aspect? A part that is gone always; `material` holds the colours painted on the vertices too; `*` all but the distant levels."""
+    return aspect == "removed" or aspect in row["aspects"] or aspect == "paint" and "material" in row["aspects"] or "*" in row["aspects"] and aspect != "lods"
 
 
 def touches(row, name, aspects):
@@ -374,6 +406,7 @@ def touches(row, name, aspects):
 def impact(old, new, evidence=()):
     """What to redo per part, and which evidence survives. Evidence names what it `shows`; without that it covers everything."""
     changed = compare(old, new)
+    blind = [] if min(old.get("digests", 1), new.get("digests", 1)) > 2 else ["paint", "normals"]         # aspects nobody wrote down then
     redo = {}
     for name, aspects in changed.items():
         for aspect in aspects:
@@ -382,11 +415,14 @@ def impact(old, new, evidence=()):
     keep, drop = [], []
     for row in evidence:
         because = [name for name, aspects in changed.items() if touches(row, name, aspects)]
+        if blind and not because and any(touches(row, name, blind) for name in new["parts"]):
+            because = ["the colours of the previous delivery were not recorded"]
         if because:
             drop.append({"id": row.get("id"), "because": because})
         else:
             keep.append(row.get("id"))
-    return {"changed": changed, "redo": {k: sorted(v) for k, v in sorted(redo.items())}, "evidence_kept": keep, "evidence_dropped": drop}
+    return {"changed": changed, "redo": {k: sorted(v) for k, v in sorted(redo.items())}, "evidence_kept": keep, "evidence_dropped": drop,
+            **({"not_compared": blind} if blind else {})}
 
 
 # ------------------------------------------------------------------------------------------------ the three files
@@ -498,8 +534,11 @@ def deliver(project, asset, source, glb, extra, was=None):
                              f"{old['export']['path']} any more: what changed is not known, look at every part and every piece of evidence again"}
             need(not kept or facts.get("keep_unproven"), f"the designer asked to keep something and it cannot be proven: {doc['impact']['why']}. If the old "
                  "file is elsewhere pass it with --was FILE; if it is lost, say in `keep_unproven` who compared the two by eye, and how")
+        blind = [a for a in doc["impact"].get("not_compared", []) for row in kept if covers(row, a)]
+        need(not blind or facts.get("keep_unproven"), f"the designer asked to keep the look, and delivery {old['revision']} did not record colours and normals: "
+             "pass its export with --was FILE, or say in `keep_unproven` who compared the two by eye, and how")
         broken = sorted({f"{name}: {aspect}" for row in kept for name, aspects in doc["impact"]["changed"].items() for aspect in aspects
-                         if ("*" in row["parts"] or name in row["parts"]) and (aspect in row["aspects"] or aspect == "removed" or "*" in row["aspects"] and aspect != "lods")})
+                         if ("*" in row["parts"] or name in row["parts"]) and covers(row, aspect)})
         need(not broken, f"the designer asked to keep these as they were, and they changed: {', '.join(broken)}")
         doc["history"] = [*old.get("history", []), {"revision": old["revision"], "export_sha256": old["export"]["sha256"]}]
     write(where(project, asset, "delivery"), doc)
