@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-31: venti casi provati, i difetti trovati e corretti
+
+| Cosa | Dove |
+|---|---|
+| **Guida dell'intervista più corta**: da 3.431 a 2.274 token, stesse regole. Un test fallisce sopra 2.300 | `references/gdd-interview.md`, `tests/test_guides_say.py` |
+| **Corretto: una riserva spariva.** «Il salto lo decido io», poi una delega dei comandi, e il salto passava alla skill. Ora vince la parola più stretta, in ogni ordine | `scripts/direction.py` |
+| **Corretto: tre parole chiudevano un tema.** «Giocabile sui tetti» resta da approfondire, come la protagonista: `places`, `look`, `controls` | `scripts/direction.py` |
+| **Corretto: un sì vale per la pagina vista.** Se la pagina di `GDD.md` cambia dopo l'approvazione, la produzione aspetta la conferma. «Non lo so» non è una risposta; una scelta che contiene «ma» non è un rifiuto | `scripts/direction.py` |
+| **Le prove si dichiarano**: `--simulated` anche su `delegate`, `reserve`, `revoke`, `exclude`, `trial` | `scripts/direction.py` |
+| **Contratto degli asset**: colori dei vertici, livelli lontani, parti sparite, doppioni. Ciò che non si può confrontare non è più detto «invariato» | `scripts/asset_contract.py` |
+| **Interfaccia**: margine dentro le bande nere, titolo e protagonista, tre risoluzioni, opacità nelle `.rml`, Esc con una pausa propria. Le ultime due le trova il controllo | `ui-bridge.md`, `visual-identity.md`, `scripts/slop_check.py` |
+| **Movimento e suono**: cambio di direzione in corsa, come si misura un suono in ritardo | `characters.md`, `audio-pipeline.md` |
+| **Installer e cartelle**: `--help` non installa più, una parola sconosciuta ferma tutto; un `project.json` rovinato ferma, non passa per assente | `installer/`, `scripts/gds_paths.py` |
+| **File rovinati** spiegati invece di un crollo; copie installate confrontate per contenuto; il pannello non scrive più nella cartella della skill | `contact_check.py`, `verify_installed_skills.py`, `panel.py` |
+
+**Compatibilità:** un progetto già approvato continua. Le consegne registrate con le impronte vecchie si rileggono dal loro file; se il file non c'è più, un `keep` sul colore chiede `--was` o `keep_unproven`. `status` può mostrare temi da approfondire che prima non nominava: è un avviso, non un blocco. **Tornare indietro:** `dec4252`.
+
 ## 2026-12-30: grafica e regia che si dimostrano
 
 | Cosa | Dove |
