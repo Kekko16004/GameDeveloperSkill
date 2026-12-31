@@ -10,6 +10,7 @@
 | **Corretto: un sì vale per la pagina vista.** Se la pagina di `GDD.md` cambia dopo l'approvazione, la produzione aspetta la conferma. «Non lo so» non è una risposta; una scelta che contiene «ma» non è un rifiuto | `scripts/direction.py` |
 | **Le prove si dichiarano**: `--simulated` anche su `delegate`, `reserve`, `revoke`, `exclude`, `trial` | `scripts/direction.py` |
 | **Contratto degli asset**: colori dei vertici, livelli lontani, parti sparite, doppioni. Ciò che non si può confrontare non è più detto «invariato» | `scripts/asset_contract.py` |
+| **Basta colori piatti**: la consegna di un modello nomina i pezzi con un solo colore, e la ricevuta li rimanda. In master-modeller lo stesso controllo ferma la consegna | `scripts/asset_contract.py`, `references/nmodeller.md` |
 | **Interfaccia**: margine dentro le bande nere, titolo e protagonista, tre risoluzioni, opacità nelle `.rml`, Esc con una pausa propria. Le ultime due le trova il controllo | `ui-bridge.md`, `visual-identity.md`, `scripts/slop_check.py` |
 | **Movimento e suono**: cambio di direzione in corsa, come si misura un suono in ritardo | `characters.md`, `audio-pipeline.md` |
 | **Installer e cartelle**: `--help` non installa più, una parola sconosciuta ferma tutto; un `project.json` rovinato ferma, non passa per assente | `installer/`, `scripts/gds_paths.py` |

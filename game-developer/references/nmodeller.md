@@ -24,6 +24,8 @@ Tutto ciò che il gioco fa costruire a noi (oggetti, kit, edifici, creature, per
 2. **Consegna**, sua: `.mm/contract/ID.delivery.json`: sorgente, GLB, parti, scheletro, clip ed eventi, pelo, LOD, collisioni, prove, domande.
 3. **Ricevuta**, tua: importa, guarda dalle camere del gioco, `asset_contract.py receipt ID --from ricevuta.json`: cosa è arrivato, foto legate all'hash del GLB, difetti con la correzione chiesta.
 
+**Materiali.** `warnings` nella consegna nomina i pezzi con un solo colore piatto: con un aspetto realistico è una bozza, la ricevuta li rimanda come difetto («superficie vera, una riga `smart(..)` per pezzo»). Vale anche per i cubi e i piani messi da te nel livello: un materiale con texture, o un motivo scritto nel gate.
+
 `asset_contract.py next` dice di chi è il turno. Solo tu parli col proprietario: le domande di master-modeller tornano nella consegna e le fai tu ([gdd-interview.md](gdd-interview.md)). Lo stesso difetto rimandato tre volte ferma il giro: si cambia metodo.
 
 ## Il lavoro

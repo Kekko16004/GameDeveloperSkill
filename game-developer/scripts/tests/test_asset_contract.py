@@ -240,7 +240,9 @@ class Contract(unittest.TestCase):
         self.deliver()
 
     def test_a_part_named_like_a_bone_is_said_and_does_not_stop_the_delivery(self):
-        self.assertNotIn("warnings", self.deliver())
+        said = self.deliver()["warnings"]   # the parts of this file have one flat colour, and that is said alone
+        self.assertEqual(len(said), 1)
+        self.assertIn("2 parts have one flat colour: Body, Scarf.", said[0])
         glb(self.path("cat.glb"), parts=("bone1", "Scarf"))
         self.assertRegex(self.deliver()["warnings"][0], "^bone1: a bone and a part")
 

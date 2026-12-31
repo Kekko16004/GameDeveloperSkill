@@ -241,13 +241,31 @@ def flaws(doc, blob):
 
 
 
+def bare(doc):
+    """The parts with one flat colour: no picture, no colour per vertex, no glass, no light and not an unlit look."""
+    def flat(prim):
+        if "COLOR_0" in prim.get("attributes", {}):
+            return False
+        look = doc["materials"][prim["material"]] if "material" in prim else {}
+        pbr, extra = look.get("pbrMetallicRoughness", {}), look.get("extensions", {})
+        return not ({"baseColorTexture", "metallicRoughnessTexture"} & set(pbr) or "normalTexture" in look or any(look.get("emissiveFactor", ()))
+                    or look.get("alphaMode") == "BLEND" or {"KHR_materials_transmission", "KHR_materials_unlit"} & set(extra))
+    return sorted({n.get("name", str(i)) for i, n in enumerate(doc.get("nodes", []))
+                   if "mesh" in n and any(flat(p) for p in doc["meshes"][n["mesh"]]["primitives"])})
+
+
 def warnings(doc):
-    """What is not wrong in the file and still misleads an engine: a bone and another node with one name."""
+    """What is not wrong in the file and still misleads an engine or looks unfinished: a bone and another node with one name, a flat colour."""
     bones = {j for s in doc.get("skins", []) for j in s["joints"]}
     named = [(n.get("name"), i in bones) for i, n in enumerate(doc.get("nodes", [])) if n.get("name")]
     both = sorted({n for n, bone in named if bone} & {n for n, bone in named if not bone})
-    return [f"{', '.join(both)}: a bone and a part have this name, and a game that looks for the bone may find the part (a camera on the head frames the "
-            "feet). Rename the part"] if both else []
+    out = [f"{', '.join(both)}: a bone and a part have this name, and a game that looks for the bone may find the part (a camera on the head frames the "
+           "feet). Rename the part"] if both else []
+    plain = bare(doc)
+    if plain:
+        out.append(f"{len(plain)} parts have one flat colour: {', '.join(plain[:8])}{', ..' if len(plain) > 8 else ''}. A draft unless the look is flat: ask "
+                   "the modeller for real surfaces (material_gate.py), or give each a textured material of the engine")
+    return out
 
 
 DIGESTS = 3     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up;
