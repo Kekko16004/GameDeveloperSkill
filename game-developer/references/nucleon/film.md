@@ -31,7 +31,7 @@ First one frame per shot with **the same values** (`-start-frame N -end-frame N`
 
 - **Scripts are off** in this mode: the level and the sequence play, `Content/Scripts` does not. What the take needs goes in the sequence (event keys may carry `lua`), or add `-scripts` and keep the player out of the shot.
 - **Focus on the eye:** `Lighting.set{dof = {aperture = 2.8, focalLength = 85, maxBlur = 18}, dofFocusMethod = "tracking", dofTrackPoint = {x, y, z}, dofFocusSmooth = true, dofFocusSmoothSpeed = 8}`. The point is in world metres and somebody has to write it at every frame, from the head bone: a script, so run with `-scripts`. For a still subject one event key at 0 s is enough (up to 31 December 2026 its `lua` reaches the engine as `require("_G").Lighting`). The camera track has no focus of its own yet.
-- **Near plane** a tenth of the closest object, set again at each cut.
+- **Near plane:** from main `14eab86` the engine lowers it by itself. Before that, a tenth of the closest object, set again at each cut.
 - **Fur against the light:** look at one test frame at three times its size before the take. Dots on the edge of the coat: lower or drop the light that skims it.
 - **Light on one subject only:** `lightingChannels` on the light and on the model in the level, a mask of three bits (`SetLightLightingChannels`, `SetEntityLightingChannels` in a script). A light left on channel 0 still reaches everything on it: list the lights of the level and check each.
 - **Rain under a roof:** the roof must have been in view, or put a shelter volume there; otherwise the floor of a hall shines as if it were outside.

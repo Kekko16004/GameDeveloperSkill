@@ -55,13 +55,14 @@ Zebra crossings, road lines, numbers, graffiti, posters, stains, cracks, puddles
 
 | In life | Make it | Say |
 |---|---|---|
-| no thickness: paint, dirt, damp, soot, cracks under 2 mm, print | **decal**, or a layer of the material when it always lies in the same place | colour with torn edges, its own roughness (road paint 0.5 to 0.6 on asphalt 0.85 to 0.9), a faint normal; the ground shows through where it is worn |
+| no thickness: paint, dirt, damp, soot, cracks under 2 mm, print | **decal**, or a layer of the material when it always lies in the same place | colour with torn edges, its own roughness (road paint 0.5 to 0.6 on asphalt 0.85 to 0.9), no normal of its own (normal weight 0: the stones show through the paint); the ground shows through where it is worn |
 | under about 5 mm: scratches, seams, weave, pores, shallow cracks | **normal map** | from the same height as the colour |
 | 5 mm to 8 cm on a wide flat surface: brick joints, cobbles, planks, gravel, deep cracks | **parallax** (POM) with height and normal | thickness in metres; not at outlines, corners or on small parts |
 | it changes the outline, throws a shadow of its own, is touched, opened or broken | **geometry** | kerbs, steps, frames, raised metal letters |
 
 - In doubt measure: `paint_or_mesh.py --depth 0.003 --distance 2` says how many pixels the step is worth from the nearest camera of the player. Under half a pixel it is colour, under three a normal map.
 - **A close-up in a cutscene** lifts the choice by one row for that place alone: paint gets the relief of its edge, joints become real displacement.
+- **A road, with its numbers:** two triangles; grain of the asphalt in parallax, 3 mm deep over one metre at 1024 texels; crossing and words as decals worn at the edges, 2048 texels for 3 m; the crack is a decal over the paint, nearly black where it is open, with a normal of its own; a kerb, a hole or a raised manhole is geometry, because a foot or a wheel meets it.
 - **The check:** `paint_or_mesh.py scene.glb` or `--unity Assets` (squashed cubes in scenes and prefabs); on a Nucleon level it is `paintAsMesh` of `ncli lint`. `PAINT` stops; `LOOK` asks whether a thin sheet is an object. The `materials` pass of a scene runs both checks. Raised after all: `--allow "Line_L=thermoplastic 4 mm, seen from the ground"`.
 
 | Engine | Decal | Trap |
