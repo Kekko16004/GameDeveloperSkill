@@ -32,8 +32,9 @@ Block it on a grey model with the final skeleton, judge twelve stills per shot. 
 
 ## 6. Shoot
 
-- Fixed time step, one process per shot, 12 warm-up frames (40 when fur or foliage fills the picture: the first ones weigh most and leave dark specks), files named by the real frame number. Measure the cost of one frame, multiply, then plan the shots.
+- Fixed time step, one process per shot (a restart begins with darker fur: it shows as a flicker), 12 warm-up frames (40 when fur or foliage fills the picture: the first ones weigh most and leave dark specks), files named by the real frame number. Measure the cost of one frame, multiply, then plan the shots.
 - Before the final run: one full-size frame per shot, seen by a critic who did not light it. Dark subject, dead eyes, a prop inside a body, the wrong file still loaded: each of these reached the first tests.
+- **Texture against the lens:** for every shot, texels of the map per pixel of the picture on each surface that is sharp or fills more than a tenth of the frame (`texel_check.py` of master-modeller, at the distance and lens of that shot). Under 0.7 it looks like a blur, on the subject ask for 1.5. Our armchair was fine in the wide shot and melted when the camera reached it: make the map before the take, not after.
 - A slow machine renders one frame in two for the acting close-up, one in three for hands, one in six for a still pose, the last frame always included; `fill_frames.py take full_take` makes the rest from the motion and `--check` proves it on hidden frames (on our film a third of the error of holding the frame).
 - A light that turns on is a cut in disguise: render those frames. Frames already good are never deleted for a retouch: new takes go to a new folder.
 - Edit with sound from the first rough cut. Watch it without sound, then listen without picture. In the game it can be skipped, and it is paused with the game.
