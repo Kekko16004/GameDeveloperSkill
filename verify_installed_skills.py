@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """
 Automated Verification Script for Gemini Installed Skills.
+
+    python verify_installed_skills.py --from SOURCES --to SKILLS
+
+SOURCES holds the three repositories side by side (default: the folder this repository is in); SKILLS is the skills
+folder of the program (default: .gemini/config/skills in the home). Exit 0 = all match, 1 = something differs, 2 = wrong call.
 Validates:
 1. Destination directories exist and are populated from the source paths.
 2. Target files match source files (excluding .agents in GameDeveloperSkill).
 3. Target SKILL.md files exist and contain compliant YAML frontmatter (safe_load).
 """
 
+import argparse
 import sys
 import os
 import re
@@ -19,31 +25,25 @@ except ImportError:
     print("FATAL: PyYAML is required but not installed.", file=sys.stderr)
     sys.exit(2)
 
-DEST_BASE = r"C:\Users\FRANCY\.gemini\config\skills"
-SRC_BASE = r"C:\Users\FRANCY\Desktop"
+DEST_BASE = os.path.join(os.path.expanduser("~"), ".gemini", "config", "skills")
+SRC_BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SKILLS_CONFIG = [
     {
         "id": "GameLaunchAnalyzer",
         "expected_name": "game-launch-strategist",
-        "src_dir": os.path.join(SRC_BASE, "GameLaunchAnalyzer"),
-        "dest_dir": os.path.join(DEST_BASE, "GameLaunchAnalyzer"),
         "skill_md_rel_paths": ["SKILL.md"],
         "exclude_dirs": [],
     },
     {
         "id": "DesignerSkill",
         "expected_name": "designer",
-        "src_dir": os.path.join(SRC_BASE, "DesignerSkill"),
-        "dest_dir": os.path.join(DEST_BASE, "DesignerSkill"),
         "skill_md_rel_paths": ["SKILL.md", os.path.join("designer", "SKILL.md")],
         "exclude_dirs": [],
     },
     {
         "id": "GameDeveloperSkill",
         "expected_name": "game-developer",
-        "src_dir": os.path.join(SRC_BASE, "GameDeveloperSkill"),
-        "dest_dir": os.path.join(DEST_BASE, "GameDeveloperSkill"),
         "skill_md_rel_paths": ["SKILL.md", os.path.join("game-developer", "SKILL.md")],
         "exclude_dirs": [".agents"],
     },
@@ -101,11 +101,11 @@ def validate_skill_frontmatter(path: str, expected_name: str) -> Tuple[bool, Lis
     return len(errors) == 0, errors
 
 
-def verify_skill_installation(cfg: Dict[str, Any]) -> Tuple[bool, List[str]]:
+def verify_skill_installation(cfg: Dict[str, Any], src_base: str, dest_base: str) -> Tuple[bool, List[str]]:
     errors = []
     skill_id = cfg["id"]
-    src_dir = cfg["src_dir"]
-    dest_dir = cfg["dest_dir"]
+    src_dir = os.path.join(src_base, skill_id)
+    dest_dir = os.path.join(dest_base, skill_id)
     expected_name = cfg["expected_name"]
     exclude_dirs = set(cfg["exclude_dirs"])
 
@@ -154,6 +154,9 @@ def verify_skill_installation(cfg: Dict[str, Any]) -> Tuple[bool, List[str]]:
             if src_sz != dest_sz:
                 errors.append(f"Size mismatch for {rel_file}: src {src_sz} != dest {dest_sz}")
                 continue
+            if compute_sha256(src_file) != compute_sha256(dest_file):
+                errors.append(f"Content differs for {rel_file}, same size")
+                continue
 
             matched_files += 1
 
@@ -171,14 +174,21 @@ def verify_skill_installation(cfg: Dict[str, Any]) -> Tuple[bool, List[str]]:
     return len(errors) == 0, errors
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--from", dest="sources", default=SRC_BASE, help="folder that holds the repositories")
+    parser.add_argument("--to", dest="skills", default=DEST_BASE, help="skills folder to check")
+    parser.add_argument("--only", action="append", choices=[c["id"] for c in SKILLS_CONFIG], help="check only this one (repeatable)")
+    a = parser.parse_args(argv)
     print("=" * 70)
     print("AUTOMATED VERIFICATION: SKILL INSTALLATION & FRONTMATTER")
     print("=" * 70)
 
     all_passed = True
     for cfg in SKILLS_CONFIG:
-        passed, errors = verify_skill_installation(cfg)
+        if a.only and cfg["id"] not in a.only:
+            continue
+        passed, errors = verify_skill_installation(cfg, a.sources, a.skills)
         if not passed:
             all_passed = False
             print(f"  FAILED with {len(errors)} error(s):")
