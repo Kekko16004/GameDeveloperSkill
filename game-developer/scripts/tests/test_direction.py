@@ -172,10 +172,12 @@ class Interview(Project):
 
     def test_what_is_not_a_choice(self):
         for text in ("non lo so, boh", "Non saprei dire", "non so se di giorno o di notte", "Non so ancora quale", "mah, è uguale", "come vuoi", "Non ci ho mai pensato",
-                     "I don't know", "tu che mi consigli?", "non ho preferenze"):
+                     "I don't know", "tu che mi consigli?", "non ho preferenze", "che ne so", "decidi più tardi", "decidiamo dopo", "ci devo pensare", "ci penso",
+                     "vediamo", "dipende", "boh, vediamo", "it depends"):
             self.assertTrue(dr.says_nothing(text), text)
         for text in ("no", "ok", "3", "\U0001F44D", "Non lo so, qualcosa di triste", "Uguale a Limbo", "non so come si chiama, ma voglio quello stile di Limbo", "Non mi interessa",
-                     "di giorno, magari al tramonto", "come Limbo", "è lo stesso tetto della prima scena", "ancora più lento"):
+                     "di giorno, magari al tramonto", "come Limbo", "decidiamo dopo il salto", "dipende dalla luce", "ci penso io", "il salto lo decido io", "di giorno, poi vediamo",
+                      "è lo stesso tetto della prima scena", "ancora più lento"):
             self.assertFalse(dr.says_nothing(text), text)
 
     def test_a_new_project_is_guided_and_holds_production(self):

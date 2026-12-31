@@ -86,6 +86,11 @@ _PART = re.compile(r"\bper\s+(?:il|la|lo|l'|i|gli|le)\s*(?!resto\b|tutto\b|gioco
 _REFUSAL = re.compile(r"^\W*(?:no|non|nope|not|aspetta|wait)\b|\bnon\s+(?:mi\s+)?(?:va|convince|piace|approvo|ci\s+siamo)\b|\b(?:ma|però|tranne|eccetto|correggi|cambia|da\s+cambiare|but|except|change)\b", re.I)
 
 _UNSURE = re.compile(r"\b(?:non\s+(?:lo\s+)?(?:so|saprei)|non\s+(?:ho|sono)\s+(?:ancora\s+)?(?:deciso|sicur[oa])|sono\s+indecis[oa]|(?:i\s+)?(?:don'?t|do\s+not)\s+know|(?:i'?m\s+)?not\s+sure)\b", re.I)
+# putting it off is not choosing: «ci penso», «vediamo», «dipende» alone; «decidiamo dopo il salto» or «dipende dalla luce» say something
+_LATER = re.compile(r"^\W*(?:(?:e|ma|boh|mah|beh|per\s+ora|adesso|forse|magari)\s+)*(?:(?:ci|ti|vi)\s+(?:devo\s+|voglio\s+)?(?:penso|pensare|pensiamo|ripenso|ragiono)(?:\s+su)?|"
+                    r"(?:devo|dobbiamo|fammi|fammici|lasciami|lasciamici)\s+pensar\w*(?:\s+su)?|(?:vediamo|vedremo|dipende|vedo)|(?:lo\s+)?(?:decid\w+|vediamo|vedremo|scegli\w+)|"
+                    r"che\s+ne\s+so|it\s+depends|(?:let\s+me|i'?ll|we'?ll)\s+(?:think(?:\s+about\s+it)?|see|decide))"
+                    r"(?:\s+(?:un\s+(?:attimo|po'?)|dopo|poi|più\s+(?:tardi|avanti)|domani|insieme|later|tomorrow))*\W*$", re.I)
 _BETWEEN = re.compile(r"\s*(?:ancora\s+|bene\s+)?(?:se|quale|quali|che|cosa|come|dove|quanto|quando|chi|if|which|what|how|where|whether)\b", re.I)
 _EMPTY = re.compile(r"\b(?:b+o+h+|bho|mah|beh|uh+m*|m{2,}|eh|non\s+ne\s+ho\s+idea|(?:nessun|no)a?\s+idea|non\s+ci\s+ho\s+(?:mai\s+|ancora\s+)?pensato|non\s+ho\s+preferenz\w+|"
                     r"(?:è|e'|per\s+me\s+è)\s+(?:uguale|lo\s+stesso|indifferente)|fa\s+lo\s+stesso|indifferente|come\s+vuoi|dimmi\s+tu|tu\s+che\s+(?:dici|ne\s+pensi)|"
@@ -93,14 +98,18 @@ _EMPTY = re.compile(r"\b(?:b+o+h+|bho|mah|beh|uh+m*|m{2,}|eh|non\s+ne\s+ho\s+ide
 
 
 def says_nothing(text: str) -> bool:
-    """«Non lo so», «boh», «non so se di giorno o di notte»: words, but no choice in them. One thing said beside them is an answer."""
+    """«Non lo so», «boh», «ci penso», «non so se di giorno o di notte»: words, but no choice in them. One thing said beside them is an answer."""
+    later = False
     for part in re.split(r"[.,;:!?…\n]|\s+(?:ma|però|but)\s+", text or ""):
+        if _LATER.match(part):
+            later = True
+            continue
         doubt = _UNSURE.search(part)
         if doubt and _BETWEEN.match(part[doubt.end():]):
             part = part[:doubt.start()]
         if re.search(r"\w", _EMPTY.sub(" ", _UNSURE.sub(" ", part))):
             return False
-    return bool(_UNSURE.search(text or "") or _EMPTY.search(text or ""))
+    return bool(later or _UNSURE.search(text or "") or _EMPTY.search(text or ""))
 
 
 def reads_as_delegation(text: str) -> str:

@@ -13,6 +13,7 @@
 | **Interfaccia**: margine dentro le bande nere, titolo e protagonista, tre risoluzioni, opacità nelle `.rml`, Esc con una pausa propria. Le ultime due le trova il controllo | `ui-bridge.md`, `visual-identity.md`, `scripts/slop_check.py` |
 | **Movimento e suono**: cambio di direzione in corsa, come si misura un suono in ritardo | `characters.md`, `audio-pipeline.md` |
 | **Installer e cartelle**: `--help` non installa più, una parola sconosciuta ferma tutto; un `project.json` rovinato ferma, non passa per assente | `installer/`, `scripts/gds_paths.py` |
+| **Un rinvio non è una scelta**: «ci penso», «vediamo», «dipende», «decidiamo dopo» da soli lasciano aperta la domanda; «dipende dalla luce» resta una risposta | `scripts/direction.py` |
 | **Installer: il collegamento mancava** a chi installa con `--hosts claude` prima di aver mai aperto Claude Code, e il messaggio diceva «fatto». Trovato provando da una copia remota pulita | `installer/install.mjs`, `tests/test_installer.py` |
 | **File rovinati** spiegati invece di un crollo; copie installate confrontate per contenuto; il pannello non scrive più nella cartella della skill | `contact_check.py`, `verify_installed_skills.py`, `panel.py` |
 
