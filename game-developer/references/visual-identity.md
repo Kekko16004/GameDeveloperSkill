@@ -41,6 +41,6 @@ Build and engine conversion: [ui-bridge.md](ui-bridge.md).
 
 ## 4. Must hold in any direction
 
-Text at least 24 px at 1080p (18 for secondary), contrast 4.5:1 over the brightest and the darkest place of the level, state never by colour alone, everything reachable by keyboard and gamepad with visible focus, text at 150% and long languages without overlap, 5% safe margin, the centre of the screen free during play.
+Text at least 24 px at 1080p (18 for secondary), contrast 4.5:1 over the brightest and the darkest place of the level, state never by colour alone, everything reachable by keyboard and gamepad with visible focus, text at 150% and long languages without overlap, 5% safe margin inside the visible picture (with black bars, inside the bars), the centre of the screen free during play.
 
 Gate: the chosen picture next to the real screen in the engine, at the same size, with every difference written in one line.

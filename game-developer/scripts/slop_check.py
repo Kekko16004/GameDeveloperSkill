@@ -35,6 +35,8 @@ RULES = [
     ("worn-out-text", "FIX", "page text", "|".join(WORN), "say something only this game can say, or remove it"),
     ("glass-panel", "LOOK", "style page", r"backdrop-filter\s*:[^;]*blur", "is there a reason in the game's world for blurred glass?"),
     ("neon-glow", "LOOK", "style page", r"(?:box|text)-shadow\s*:\s*0(?:px)?\s+0(?:px)?\s+(?:[2-9]\d|1\d{2})px", "does the glow mean something in the game?"),
+    ("inherited-opacity", "LOOK", "rmlui", r"(?<![-\w])opacity\s*:\s*0(?:\.0+)?(?![.\d])(?!.*(?:visibility\s*:\s*hidden|display\s*:\s*none))",
+     "in RmlUi a child with its own opacity stays visible inside this: add visibility: hidden"),
     ("pill-everywhere", "LOOK", "style page", r"border-radius\s*:\s*(?:9{3,}px|50px|100px)", "do these shapes follow the shape rule of the game?"),
 ]
 
@@ -73,7 +75,7 @@ def check_text(rel, what, text, skip=()):
         if "slop-ok:" in line:
             continue
         for rule, level, kinds, pattern, fix in RULES:
-            if rule in skip or what not in kinds.split():
+            if rule in skip or not ({what, "rmlui" if rel.lower().endswith((".rml", ".rcss")) else what} & set(kinds.split())):
                 continue
             m = re.search(pattern, line, re.I)
             if m:
@@ -105,8 +107,26 @@ def check_title(root, skip=()):
     return []
 
 
+def check_escape(root, skip=()):
+    """Nucleon: a game with its own pause screen must take Escape from the engine too, or in the player's hands Escape closes the window."""
+    if "escape-closes-game" in skip:
+        return []
+    own, taken = None, False
+    for path in files(root, None):
+        if path.endswith((".ncproject", ".lua")) and os.path.getsize(path) <= MAX_BYTES:
+            with open(path, encoding="utf-8-sig", errors="replace") as f:
+                text = re.sub(r"--.*", "", f.read())
+            taken = taken or bool(re.search(r"\bSetEscapeQuits\s*\(\s*false\s*\)", text))
+            off = re.search(r"\bpauseMenu\s*=\s*false\b", text) if path.endswith(".ncproject") else None
+            if off:
+                own = {"rule": "escape-closes-game", "level": "FIX", "file": os.path.relpath(path, root).replace(os.sep, "/"), "line": text.count("\n", 0, off.start()) + 1,
+                       "found": off.group(0), "do": "call SetEscapeQuits(false) once in onGameStart: without it Escape closes the game"}
+    return [own] if own and not taken else []
+
+
 def check(root, paths=None):
-    skip, found, seen = allowed(root), check_title(root, allowed(root)), 0
+    skip, seen = allowed(root), 0
+    found = check_title(root, skip) + check_escape(root, skip)
     for path in files(root, paths):
         what = kind(path)
         if not what:

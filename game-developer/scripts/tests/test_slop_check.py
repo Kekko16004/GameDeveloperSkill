@@ -50,6 +50,25 @@ class SlopCheck(unittest.TestCase):
         self.put("Content/strings.csv", "key,it,es\nlit,La boa risponde,Todo vuelve\n")
         self.assertEqual(self.rules(), [])
 
+    def test_a_faded_panel_of_the_engine_keeps_its_children_visible(self):
+        css = ".panel{ opacity: 0; }\n.ok{ opacity: 0; visibility: hidden; }\n.half{ opacity: 0.5; }\n.fill-opacity-0{ color:#fff; }\n"
+        self.put("Content/UI/hud.rcss", css)
+        self.put("Content/UI/hud.rml", "<div style=\"opacity:0\"><p>Salta</p></div>\n")
+        self.put("page/hud.css", css)                                       # in a browser the parent hides them
+        found = [(f["file"], f["line"]) for f in slop.check(self.root)["findings"]]
+        self.assertEqual(found, [("Content/UI/hud.rcss", 1), ("Content/UI/hud.rml", 1)])
+        self.assertEqual(self.run_main(self.root)[0], 0)                    # to be looked at, not a failure
+
+    def test_escape_does_not_close_a_game_with_its_own_pause(self):
+        self.put("project.ncproject", "return {\n  name = \"Tetti\",\n  pauseMenu = false,\n}\n")
+        self.put("Content/Scripts/main.lua", "-- SetEscapeQuits(false) goes here\nprint(1)\n")
+        self.assertEqual([(f["rule"], f["line"]) for f in slop.check(self.root)["findings"]], [("escape-closes-game", 3)])
+        self.put("Content/Scripts/main.lua", "AddEventHandler(\"onGameStart\", function() SetEscapeQuits(false) end)\n")
+        self.assertEqual(self.rules(), [])
+        self.put("project.ncproject", "return { name = \"Tetti\" }\n")      # the engine's own menu needs nothing
+        self.put("Content/Scripts/main.lua", "print(1)\n")
+        self.assertEqual(self.rules(), [])
+
     def test_other_peoples_and_work_folders_are_skipped(self):
         for folder in ("node_modules/x", "Library/x", ".gds/ui", "Packages/x"):
             self.put(folder + "/a.css", "body{font-family:Inter}")

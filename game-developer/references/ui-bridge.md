@@ -6,7 +6,7 @@ The look comes from [visual-identity.md](visual-identity.md) §2-4; the order of
 
 The ones the loop needs. Nearly always: title, play, pause, end, settings. The title comes first when the game starts; a game that starts inside the level without it is a FAIL.
 
-- **Title**: a place of the game with the camera in it. Start is one press away.
+- **Title**: a place of the game with the camera in it. Start is one press away. A title over the play or an opening never covers the protagonist and is gone before their close-up.
 - **Play**: only what the player uses to decide. The aim is understood without reading a paragraph; a prompt appears next to the thing it is about and shows the key that is bound now.
 - **Pause**: the game really stops (sound included); resume is the first focus.
 - **End**: what happened, in this world's own words; try again with one key.
@@ -21,6 +21,8 @@ The game's interface is a real Chromium page, so the chosen HTML already is the 
 3. Pause and settings: `nc.pause` and `nc.graphics_options.bindWeb()` already drive `#nc-menu`: rewrite its CSS and markup in the game's identity, keep the wiring. The engine's default look left as it was is a FAIL.
 4. Check: Play with `ncli play-test --shot` (the page is in the picture), `ncli call web_ui '{"action":"status"}'`, `nui_eval` for the script; look at the picture.
 5. A project that still has `.rml` files keeps them: `python SKILL/scripts/html2rml.py mock.html <ui>/<screen>.rml --model <screen>`. A new game never uses it.
+   In `.rml` **opacity is inherited**: a panel at 0 leaves visible the children that set their own, so hide it with `visibility: hidden` or `display: none`. In a web page the parent hides them.
+6. A pause menu of your own needs `pauseMenu = false` in `project.ncproject` **and** `SetEscapeQuits(false)` once in `onGameStart`; without the second Escape closes the game, and only outside the editor's Play.
 
 ## Unity: UI Toolkit
 
@@ -44,7 +46,7 @@ A portrait, the item in the hand, a map, a vehicle in the menu are **pictures of
 
 - Hover and focus on every element that can be pressed, for mouse, keyboard and controller, about 0.1 s; focus never disappears and never lands on something hidden.
 - Fades of at most 0.5 s, skippable.
-- Text at 150% and in the longest language without overlaps: one picture of each.
+- Every screen photographed at 640x360, 1280x720 and 1920x1080: nothing cut, nothing on top of something else. Text at 150% and in the longest language: one picture of each.
 - No text in the screen or in the code: only keys of the string table.
 - Every number shown twice comes from one place ([quality-baseline.md](quality-baseline.md) §2).
 - One notice at a time, short.

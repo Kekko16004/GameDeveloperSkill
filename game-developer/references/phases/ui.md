@@ -25,7 +25,7 @@ Dalla schermata scelta: `.gds/ui/tokens.css` con caratteri, misure, colori, ango
 2. Il **titolo è un luogo del gioco**, non uno sfondo con un elenco; è la prima cosa che si vede all'avvio. Partire dentro il livello senza titolo = FAIL.
 3. Schermata di gioco: solo ciò che il giocatore usa. L'obiettivo si capisce senza leggere un paragrafo. Pausa: ferma davvero il gioco. Fine: si riprova con un tasto.
 4. Tastiera, mouse e controller, focus sempre visibile; testo al 150% e lingua più lunga senza sovrapposizioni; ogni testo è una chiave della tabella.
-5. Foto in gioco **accanto alla variante scelta**, stessa grandezza, con ogni differenza scritta in una riga.
+5. Foto in gioco **accanto alla variante scelta**, stessa grandezza, con ogni differenza scritta in una riga; poi a 640x360 e 1280x720.
 
 DO NOT: regole di gioco nella schermata, file di altre schermate, cambiare la scelta del proprietario.
 Gate `.gds/gates/11-ui-<schermata>.md`: variante scelta e fonte, foto vera e foto scelta, prova di focus e comandi, testi, `slop:`, orfani (`design_review.py screens`).

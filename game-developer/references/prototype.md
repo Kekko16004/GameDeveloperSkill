@@ -7,6 +7,7 @@ Two playable minutes for each of the two chosen ideas, before the technical inte
 - **Time box:** one worker per prototype, in parallel, one core rule each, 60-120 seconds of play. If the rule cannot be shown in that, the idea is too big: cut it.
 - **Rough on purpose:** plain shapes, one light, three colours at most (player, danger, goal). No kit, no menu, no story text. Both at the same level of finish, or the prettier one wins for the wrong reason.
 - **Feel is not optional:** input answers within a frame, the camera is right, the main action has one feedback tier from [game-feel.md](game-feel.md) and one sound. A rule judged with dead controls is judged wrong.
+- **Words on screen:** before the first one, the rules of [visual-identity.md](visual-identity.md) §4 and [ui-bridge.md](ui-bridge.md) "Always"; in an engine also its section there.
 - **An ending:** one win, one lose, instant restart (`R` / Start).
 - **Throw-away code:** it lives in `.gds/prototypes/<a|b>/` and is never copied into the game. What survives is written: numbers that felt right (speed, jump, timings) go in `.gds/prototypes/<a|b>/NOTES.md`.
 
