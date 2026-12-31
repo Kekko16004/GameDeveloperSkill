@@ -12,7 +12,8 @@ Tu fai SOLO personaggi e animazioni (+ navigazione se il GDD ha nemici). Un pers
 2. Sostituisci la capsula con `char_player` (stesso `PlayerController` + Input); `animator.SetFloat("Speed", ...)`.
 3. Nemici: NavMeshSurface, `NavMeshAgent`, `EnemyChase.cs` + test `Enemy_ChasesPlayer`.
 <!-- /engine -->
-4. Altezza del GDD (umano 1,6-2,0 m). Lint 0. Foto in cammino `.gds/screenshots/050-characters.png`.
-5. **Guarda i fotogrammi** (primo, centrale, estremo, ultimo) e scrivi cosa vedi: i numeri giusti non bastano. In prima persona: armi e braccia dalla camera di gioco, ogni clip al punto più vicino, mira, una o due mani ([genres.md](../genres.md) regole FPS).
+4. **Cambio di direzione** in corsa: frenata, un piede fermo che fa da perno, spinta (`characters.md`, "Change of direction"); il piede d'appoggio si sposta meno di 2 cm.
+5. Altezza del GDD (umano 1,6-2,0 m). Lint 0. Foto in cammino `.gds/screenshots/050-characters.png`.
+6. **Guarda i fotogrammi** (primo, centrale, estremo, ultimo) e scrivi cosa vedi: i numeri giusti non bastano. In prima persona: armi e braccia dalla camera di gioco, ogni clip al punto più vicino, mira, una o due mani ([genres.md](../genres.md) regole FPS).
 
 Gate `.gds/gates/09-characters.md`: importazione, test, PNG, `lint:`, consegna e ricevuta, gap.

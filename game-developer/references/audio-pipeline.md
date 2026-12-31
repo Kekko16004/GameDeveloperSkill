@@ -80,7 +80,15 @@ playButton.clicked += () => {
 
 ---
 
-## 5. Requisiti di Gate e Verifica per il Worker Audio
+## 5. Un suono che arriva tardi
+
+Si cerca in quest'ordine, ogni volta con una misura:
+
+1. **Il file.** Silenzio in testa: `ffmpeg -hide_banner -i passo.ogg -af silencedetect=n=-40dB:d=0.005 -f null -`. Se il primo `silence_start` cade nei primi 5 ms, il suono comincia al suo `silence_end`: oltre 10 ms si taglia.
+2. **L'evento.** Nel registro, la riga del suono e il fotogramma del contatto coincidono. Se no si sposta l'evento della clip, non il suono.
+3. **Ciò che resta** è la latenza del dispositivo: registra schermo e audio a 60 fotogrammi e conta quelli fra il contatto e il primo picco. Si abbassa il buffer (in Unity: DSP Buffer Size, «Best latency»), mai anticipando l'evento.
+
+## 6. Requisiti di Gate e Verifica per il Worker Audio
 
 Il task audio è considerato `PASS` solo se rispetta queste evidenze su disco:
 1. File `<scripts>/Audio/AudioManager.cs` presente e compilato con 0 errori in Unity Console (`read_console`).

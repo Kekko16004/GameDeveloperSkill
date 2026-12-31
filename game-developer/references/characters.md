@@ -23,6 +23,16 @@ Worker: `gd-character-artist` ([specialists.md](specialists.md)); for the engine
 6. Faces and hair close-ups: a lab level of the game (turntable camera, neutral sun, the same head with two skin models side by side), after the engine team's Character Lab (`D:\NucleonTests\staging\characters\c0`, a generated test level, written 30 Nov 2026, not run yet) when it has numbers to compare with.
 7. Enemies: navigation volume + `build {kind: navmesh}` job (or `command tools.build_navigation`), `nc.ai` controller (`AddAIController`, perception, State Tree or behavior tree in `Content/AI/*.lua` through `gameplay_assets`, `validate` first), one GDS test per behaviour; `gameplay_state {what: ai}` in Play shows what each one perceives.
 
+## Change of direction
+
+A character that slides round like a figurine is the first thing a player feels. Above walking speed a turn over 90 degrees has its own moment:
+
+1. **Brake**, 2-4 frames: the body leans back against the run, the feet get ahead of the hips.
+2. **Plant** one foot: it stays still in the world, the hips turn on that pivot foot, the head already looks the new way.
+3. **Push out**: the first step is the longest. The speed of the game and the speed of the clip change on the same frame.
+
+The controls answer at once: the brake is what is seen, never a delay on the key. Check: record the turn from the game camera and from the side, step the frames; the planted foot moves less than 2 cm in the world.
+
 ## Unity setup (worker `characters`)
 
 1. Copy chosen FBX/GLB to `<meshes>/Characters/<pack>/`. Copy UAL clips to `<meshes>/Characters/UAL/` if using a rig without clips.
