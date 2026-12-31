@@ -20,6 +20,7 @@ it in .mm/direction.json (init --home .mm). The same file is shipped in both ski
   python direction.py --project DIR delegate --scope all|T[,T] --quote "the designer's words" [--interpreted WHY]
   python direction.py --project DIR revoke [--scope T,T]                with a scope, what the skill had chosen there opens again
   python direction.py --project DIR reserve --topics T --quote TEXT     "this one is mine": wins over any wider delegation
+  (every command that writes the designer's words takes --simulated: test data, and the project says so)
   python direction.py --project DIR brief propose|approve|change|confirm [--quote TEXT] [--source TEXT] [--simulated] [--interpreted WHY]
                                                                         confirm: a yes to what changed after the approval, nothing stops
   python direction.py --project DIR gate [--topics T,T] [--before-brief]   exit 0 = go, 2 = wait (with the reason)
@@ -68,7 +69,10 @@ TOPICS = {
 }
 
 OURS = ("performance",)         # technique: the skill proposes it in the brief, the designer only says if something must change
-PARTS = {"characters": ("species", "personality", "face", "fur", "costume")}    # what a protagonist seen up close still needs: a hint, not a gate
+# The parts of a wide topic. «On the rooftops» settles that there are rooftops, not which ones nor at what hour: what nobody asked is a hint in
+# `status`, not a gate. When every part is settled the topic is.
+PARTS = {"characters": ("species", "personality", "face", "fur", "costume"), "places": ("where", "time", "paths"),
+         "look": ("style", "light", "materials"), "controls": ("actions", "feel", "help")}
 
 # The words of a delegation. The parent understands the sentence; this only refuses the two mistakes that cost the designer control:
 # a negated sentence and a quoted example.
@@ -243,7 +247,19 @@ def status_of(state: dict, topic: str) -> str:
         if probe in state["topics"]:
             return state["topics"][probe]["status"]
         probe = probe.rpartition(".")[0]
-    return "missing"
+    parts = [state["topics"].get(f"{topic}.{p}", {}).get("status") for p in PARTS.get(topic, ())]
+    return "confirmed" if parts and all(p in RESOLVED for p in parts) else "missing"
+
+
+def to_deepen(state: dict) -> list[str]:
+    """Parts of a wide topic the designer only mentioned. An answer to a question about places, look or controls has gone deep already;
+    the protagonist needs every part. What is delegated or not in the game is never on this list."""
+    out = []
+    for t, parts in PARTS.items():
+        row = state["topics"].get(t) if state["kind"] == "game" else None
+        if row and row["status"] == "confirmed" and (t == "characters" or not row.get("question")):
+            out += [f"{t}.{p}" for p in parts if f"{t}.{p}" not in state["topics"] and not is_delegated(state, f"{t}.{p}")]
+    return out
 
 
 def missing(state: dict) -> list[str]:
@@ -469,7 +485,12 @@ def is_their_choice(state, quote) -> bool:
     return bool(said_so) and any(row.get("status") == "confirmed" and plain(row.get("text")) == said_so for row in settled)
 
 
-def brief(state, action, quote=None, source=None, simulated=False, page=None, interpreted=None):
+def simulated(state) -> bool:
+    """Is any word in here test data? Then the whole project is a trial, and nobody may read it as what a person wants."""
+    return bool(state.get("simulated") or any(x.get("simulated") for x in [*state["topics"].values(), *state["delegations"], *state["questions"]]))
+
+
+def brief(state, action, quote=None, source=None, fake=False, page=None, interpreted=None):
     b = state["brief"]
     if action in ("approve", "confirm") and mode(state) != "full" and _REFUSAL.search(quote or "") and not (interpreted or "").strip() \
             and not (action == "confirm" and is_their_choice(state, quote)):
@@ -518,9 +539,8 @@ def brief(state, action, quote=None, source=None, simulated=False, page=None, in
         else:
             b.update(status="approved", by="designer", quote=quote, source=source, at=now())
         b["seen"] = page
-        fake = simulated or any(v.get("simulated") for v in state["topics"].values())
         b.pop("changed", None)
-        if fake:
+        if fake or simulated(state):
             b["simulated"] = True
     return b
 
@@ -560,8 +580,7 @@ def overview(state: dict) -> dict:
     return {"mode": mode(state), "kind": state["kind"], "delegated": scopes(state), "reserved": reserved(state),
             "open": [dict({k: q[k] for k in ("id", "topics", "question")}, **({"partial": q["partial"]} if q.get("partial") else {}))
                      for q in state["questions"] if q["status"] == "open"],
-            "deepen": [f"{t}.{p}" for t, parts in PARTS.items() if state["kind"] == "game" and status_of(state, t) in RESOLVED
-                       for p in parts if f"{t}.{p}" not in state["topics"]],
+            "deepen": to_deepen(state), "simulated": simulated(state),
             "missing": missing(state), "trials": [t for t, v in state["topics"].items() if v["status"] == "trial"],
             "settled": sum(status_of(state, t) in RESOLVED for t in names), "of": len(names), "brief": state["brief"]}
 
@@ -569,7 +588,7 @@ def overview(state: dict) -> dict:
 def text_of(state: dict) -> str:
     o, names = overview(state), TOPICS.get(state["kind"], {})
     word = {"guided": "guidata: decide il designer", "partial": "delega parziale: " + ", ".join("tutto" if d == "all" else d for d in o["delegated"]), "full": "delega completa"}
-    lines = [f"direzione {word[o['mode']]} · temi {o['settled']}/{o['of']} · brief {o['brief']['status']}"]
+    lines = [f"direzione {word[o['mode']]} · temi {o['settled']}/{o['of']} · brief {o['brief']['status']}" + (" · dati simulati, non parole di una persona" if o["simulated"] else "")]
     if o["reserved"]:
         lines.append("  tenuti dal designer: " + ", ".join(o["reserved"]))
     for q in o["open"]:
@@ -578,7 +597,7 @@ def text_of(state: dict) -> str:
     if o["missing"]:
         lines.append("  ancora da definire: " + ", ".join(names.get(t, t) for t in o["missing"]))
     if o["deepen"]:
-        lines.append("  non ancora chiesto sul protagonista: " + ", ".join(o["deepen"]))
+        lines.append("  detto solo in generale, da approfondire: " + ", ".join(o["deepen"]))
     if o["brief"].get("changed"):
         lines.append("  cambiati dopo l'approvazione, da rivedere (brief confirm): " + ", ".join(o["brief"]["changed"]))
     return "\n".join(lines)
@@ -610,30 +629,32 @@ def main(argv=None) -> int:
     flags = {"ask": ("topics", "question"), "answer": ("text", "source"), "decide": ("topics", "text", "why"),
              "exclude": ("topics", "source"), "trial": ("topics", "experiment", "criterion"), "reopen": ("topics", "why"),
              "delegate": ("scope", "quote"), "said": ("topics", "text", "source"), "reserve": ("topics", "quote")}
+    fake = "test data, not real words of the designer"
     for name, needed in flags.items():
         s = sub.add_parser(name)
         if name == "answer":
             s.add_argument("id")
             s.add_argument("--topics")
-            s.add_argument("--simulated", action="store_true", help="test data, not a real answer of the designer")
         for f in needed:
             s.add_argument("--" + f, required=True)
-        if name == "said":
-            s.add_argument("--simulated", action="store_true", help="test data, not real words of the designer")
+        if name not in ("ask", "decide", "reopen"):        # these three are ours: no words of the designer in them
+            s.add_argument("--simulated", action="store_true", help=fake)
         if name == "ask":
             s.add_argument("--deeper", help="why a settled topic is asked again")
         if name == "decide":
             s.add_argument("--touches", default="")
         if name == "delegate":
             s.add_argument("--interpreted")
-    sub.add_parser("revoke").add_argument("--scope")
+    s = sub.add_parser("revoke")
+    s.add_argument("--scope")
+    s.add_argument("--simulated", action="store_true", help=fake)
     sub.add_parser("show").add_argument("--topics")
     b = sub.add_parser("brief")
     b.add_argument("action", choices=("propose", "approve", "change", "confirm"))
     b.add_argument("--interpreted")
     b.add_argument("--quote")
     b.add_argument("--source")
-    b.add_argument("--simulated", action="store_true")
+    b.add_argument("--simulated", action="store_true", help=fake)
     g = sub.add_parser("gate")
     g.add_argument("--topics", default="")
     g.add_argument("--before-brief", action="store_true")
@@ -662,6 +683,7 @@ def main(argv=None) -> int:
             print(show_of(state, split(a.topics)))
             return 0
         out = {}
+        mark = {"simulated": True} if getattr(a, "simulated", False) else {}
         if a.cmd == "ask":
             out = ask(state, split(a.topics), a.question, a.deeper)
         elif a.cmd == "said":
@@ -673,19 +695,24 @@ def main(argv=None) -> int:
         elif a.cmd == "decide":
             decide(state, split(a.topics), a.text, a.why, split(a.touches))
         elif a.cmd == "exclude":
-            settle(state, split(a.topics), "excluded", source=a.source)
+            settle(state, split(a.topics), "excluded", source=a.source, **mark)
         elif a.cmd == "trial":
-            settle(state, split(a.topics), "trial", experiment=a.experiment, criterion=a.criterion)
+            settle(state, split(a.topics), "trial", experiment=a.experiment, criterion=a.criterion, **mark)
         elif a.cmd == "reopen":
             reopen(state, split(a.topics), a.why)
         elif a.cmd == "delegate":
             out = delegate(state, split(a.scope), a.quote, a.interpreted)
+            out.update(mark)
         elif a.cmd == "revoke":
             revoke(state, split(a.scope))
         else:
             out = brief(state, a.action, a.quote, a.source, a.simulated, page_of(a.project), a.interpreted)
+        if mark:                                           # what is kept or taken back is a list of topics: the project itself remembers
+            state["simulated"] = True
         save(a.project, state)
         o = overview(state)
+        if o["deepen"] and (a.cmd == "said" or a.cmd == "brief" and a.action == "propose"):
+            out = dict(out, deepen=o["deepen"])
         print(json.dumps(dict(out, ok=True, mode=o["mode"], missing=len(o["missing"]), waiting=[q["id"] for q in o["open"]]),
                          ensure_ascii=False))
         return 0

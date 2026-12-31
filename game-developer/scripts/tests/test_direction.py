@@ -80,6 +80,49 @@ class Words(unittest.TestCase):
 
 
 class Interview(Project):
+    def test_what_was_said_in_general_stays_to_be_deepened(self):
+        """The first message of a real interview: the places were closed by three words, and nobody would have asked which rooftops."""
+        self.direct("init")
+        got = self.direct("said", "--topics", "places", "--text", "giocabile sui tetti", "--source", "primo messaggio", "--simulated")
+        self.assertEqual(got["deepen"], ["places.where", "places.time", "places.paths"])
+        self.assertIn("da approfondire: places.where", self.direct("status"))
+        for topic, text in (("look", "deve essere bello"), ("controls", "agile")):
+            self.direct("said", "--topics", topic, "--text", text, "--source", "primo messaggio", "--simulated")
+        self.assertEqual({t.split(".")[0] for t in self.direct("status", "--json")["deepen"]}, {"places", "look", "controls"})
+        q = self.direct("ask", "--topics", "places.where,places.time", "--question", "Quali tetti, e a che ora?")["id"]             # a part needs no --deeper
+        self.assertIn("places", self.direct("status", "--json")["missing"])
+        self.direct("answer", q, "--text", "Genova vecchia, dopo la pioggia, all'imbrunire", "--source", "test", "--simulated")
+        self.assertEqual([t for t in self.direct("status", "--json")["deepen"] if t.startswith("places")], ["places.paths"])
+        q = self.direct("ask", "--topics", "look", "--question", "Come deve apparire?", "--deeper", "«bello» non dice come")["id"]
+        self.direct("answer", q, "--text", "maiolica, luce bassa, pietra bagnata", "--source", "test", "--simulated")
+        self.assertFalse([t for t in self.direct("status", "--json")["deepen"] if t.startswith("look")])                             # asked and answered
+        self.direct("delegate", "--scope", "controls", "--quote", "per i comandi fai tu")
+        self.assertFalse([t for t in self.direct("status", "--json")["deepen"] if t.startswith("controls")])                         # ours to decide now
+
+    def test_a_topic_said_by_parts_stays_open_until_the_last_one(self):
+        self.direct("init")
+        for part, text in (("where", "sui tetti di Genova"), ("time", "di sera"), ("paths", "cornicioni e panni stesi")):
+            self.assertIn("places", self.direct("status", "--json")["missing"])
+            self.direct("said", "--topics", f"places.{part}", "--text", text, "--source", "test", "--simulated")
+        self.assertNotIn("places", self.direct("status", "--json")["missing"])
+
+    def test_a_trial_never_leaves_false_words_of_the_designer(self):
+        """Every command that writes what the designer wants takes --simulated, and whoever reads the project sees it."""
+        self.direct("init")
+        self.assertNotIn("simulati", self.direct("status"))
+        self.direct("delegate", "--scope", "characters.fur", "--quote", "fai tu per il pelo", "--simulated")
+        self.assertTrue(dr.load(self.root)["delegations"][0]["simulated"])
+        self.assertIn("dati simulati", self.direct("status"))
+        self.direct("exclude", "--topics", "story", "--source", "test", "--simulated")
+        self.assertTrue(dr.load(self.root)["topics"]["story"]["simulated"])
+        for args in (("reserve", "--topics", "controls", "--quote", "sul salto decido io"), ("revoke", "--scope", "characters.fur"),
+                     ("trial", "--topics", "camera", "--experiment", "due distanze", "--criterion", "si vede dove si atterra")):
+            other = tempfile.mkdtemp()
+            for command in (("init",), ("delegate", "--scope", "characters.fur", "--quote", "fai tu per il pelo"), (*args, "--simulated")):
+                self.assertEqual(run(other, "direction.py", *command)[0], 0, command)
+            self.assertIn("dati simulati", run(other, "direction.py", "status")[1], args)
+        self.assertTrue(dr.simulated(dr.load(self.root)))
+
     def test_what_is_not_a_choice(self):
         for text in ("non lo so, boh", "Non saprei dire", "non so se di giorno o di notte", "Non so ancora quale", "mah, è uguale", "come vuoi", "Non ci ho mai pensato",
                      "I don't know", "tu che mi consigli?", "non ho preferenze"):

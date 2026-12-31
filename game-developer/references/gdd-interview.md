@@ -9,7 +9,7 @@ Help them discover their game; do not fill in a form for them. Go on, turn after
 - **Full**, "fai tu per tutto il gioco": `--scope all`. No routine questions; still study the genre, weigh alternatives, write the brief with the reasons.
 - "Fai tu per il pelo. Sul salto voglio decidere io." is two commands: `delegate`, and `DIR reserve --topics controls --quote …`, which survives a later "fai tu per il resto".
 - A quote, a negation, a question, silence or a preselected option delegate nothing. They can take a part back at any time: `DIR revoke --scope controls`; your choice there becomes a proposal.
-- **What they say unasked**, the first message above all, is theirs also inside a delegation: `DIR said --topics places,look --text "their words" --source "first message"`, one call per thing. Never invent a question to record it.
+- **What they say unasked**, the first message above all, is theirs also inside a delegation: `DIR said --topics places.rooftops --text "playable on the rooftops" --source "first message"`, one call per thing. Record on the part what is said only in part ("expressive up close" is `characters.face`): the topic stays open. Never invent a question to record it.
 - A technical fix inside an approved design needs no interview and no `init`; if it changes the design, ask. A job outside a game: `init --kind character|asset|animation|look`.
 
 ## One turn
@@ -22,7 +22,7 @@ Help them discover their game; do not fill in a form for them. Go on, turn after
 
 **Listening.** Keep apart what is untouchable, preferred, an example, a doubt. "It must feel heavy": heavy where? Offer what one can perceive: a long braking distance, the thud of the steps. Name a contradiction kindly and reopen only its consequences (`DIR reopen --topics … --why …`).
 
-**A protagonist seen up close** needs more than a name: species or nature, who they are, face, coat, clothes, in this order (`DIR status` says what was not asked). **An opening close-up**: what must be understood before they move, and when does the player take control?
+**A protagonist seen up close** needs more than a name: species or nature (already in the first turn: [creative.md](creative.md) §1), who they are, face, coat, clothes, in this order. `DIR status` lists as "da approfondire" what was said only in general, also of places, look and controls: ask it, or propose it in the page. **An opening close-up**: what must be understood before they move, and when does the player take control?
 
 **The market.** Once genre, audience and platform are clear, look up 3-5 close games, one recent and one of comparable size (stores, gameplay, reviews), with source and date: what people love, where they get stuck, what nobody does. Fact, opinion and guess stay apart; no sales estimates, no rule from one review. Cannot search? Say so and call your suggestions guesses to be tried.
 
@@ -65,6 +65,6 @@ Complete = you can tell one session to the end, what is made first and how it is
 3. Their yes: `DIR brief approve --quote "their words" --source "chat …"`, `GDD.md` `status: locked`. Full delegation: the same without a quote; show the page with "tell me what to change" and go on. Later a changed topic (`DIR reopen`) holds only its own rows; the new yes is `DIR brief confirm --quote …`, never a new proposal of the whole.
 4. Then the visual direction ([visual-identity.md](visual-identity.md) §1). With `game-launch-strategist`, offer its review once ([launch-link.md](launch-link.md) §10).
 
-**Never invent an answer, an approval or a play session**; test data carries `--simulated`. Meanwhile research and comparisons may run (rows `pre:brief`); rows shaped by an answer carry `needs:TOPIC`. **In production** ask again, in the areas they kept, on the protagonist's silhouette and movement, at the first playable stretch, and before any change of design.
+**Never invent an answer, an approval or a play session**; test data carries `--simulated` in every command. Meanwhile research and comparisons may run (rows `pre:brief`); rows shaped by an answer carry `needs:TOPIC`. **In production** ask again, in the areas they kept, on the protagonist's silhouette and movement, at the first playable stretch, and before any change of design.
 
 **Resume:** `DIR status`, `DIR show`, then the open question; nothing answered is asked again. `mode:` is `director` when guided or partial, `autonomous` with a full delegation; a field missing in an older `GDD.md` means the recommended value.

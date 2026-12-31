@@ -19,14 +19,14 @@ def page(name):
 
 class Interview(unittest.TestCase):
     def test_it_stays_short(self):
-        """Read at the start of every new game: 3,431 tokens once, 2,180 now (characters / 4)."""
+        """Read at the start of every new game: 3,431 tokens once, 2,274 now (characters / 4)."""
         self.assertLess(len(page("gdd-interview.md")) // 4, 2300)
 
     def test_short_does_not_mean_without_its_rules(self):
         text = page("gdd-interview.md")
         for rule in ("2-3 linked questions", "their own words", "a question sent is not an answer", "What they say unasked", "DIR said", "DIR reserve", "DIR revoke", "DIR trial", "DIR exclude",
                      "--deeper", "advise one way", "Say in one line what changed", "3-5 close games", "guesses to be tried", "Small game, short interview", "proposed by me",
-                     "Never invent an answer", "--simulated", "brief approve", "brief confirm", "Full delegation", "nothing answered is asked again", "NucleonModeller", "gdd-template.md"):
+                     "Never invent an answer", "--simulated", "brief approve", "brief confirm", "Full delegation", "nothing answered is asked again", "places.rooftops", "characters.face", "da approfondire", "NucleonModeller", "gdd-template.md"):
             self.assertIn(rule, text)
 
 
