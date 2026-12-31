@@ -1617,7 +1617,7 @@ def ensure(project, port=0, open_browser=False, wait=15.0, lan=False):
         return url, False
     os.makedirs(os.path.join(project, ".gds"), exist_ok=True)
     cmd = [sys.executable, os.path.abspath(__file__), "--project", os.path.abspath(project)] + (["--port", str(port)] if port else [])         + (["--lan"] if lan else [])
-    kw = {"stdin": subprocess.DEVNULL, "close_fds": True}
+    kw = {"stdin": subprocess.DEVNULL, "close_fds": True, "env": dict(os.environ, PYTHONDONTWRITEBYTECODE="1")}   # no __pycache__ inside the skill
     if os.name == "nt":   # survives the shell that started it, no console window
         kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000   # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
     else:

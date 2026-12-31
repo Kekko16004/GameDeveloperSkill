@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
@@ -497,6 +498,11 @@ class Background(unittest.TestCase):
 
     def tearDown(self):
         panel.stop(self.root)
+
+    def test_the_background_panel_writes_nothing_in_the_skill(self):
+        with mock.patch.object(panel.subprocess, "Popen") as started, self.assertRaises(SystemExit):
+            panel.ensure(self.root, wait=0)                          # nobody answers: only the call matters here
+        self.assertEqual(started.call_args.kwargs["env"].get("PYTHONDONTWRITEBYTECODE"), "1")
 
     def test_ensure_is_idempotent_and_stop_ends_it(self):
         url, started = panel.ensure(self.root)
