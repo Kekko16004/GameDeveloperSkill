@@ -60,6 +60,17 @@ class ContactCheck(unittest.TestCase):
             write_glb(p, parts, **kw)
             return contact_check.check(contact_check.load_parts(str(p)), tol=0.002)
 
+    def test_a_damaged_file_is_an_error_not_a_verdict(self):
+        with tempfile.TemporaryDirectory() as t:
+            good, bad = Path(t) / "m.glb", Path(t) / "bad.glb"
+            write_glb(good, {"body": box((0, 0, 0), (1, 1, 1))})
+            self.assertEqual(contact_check.main([str(good)]), 0)
+            whole = good.read_bytes()
+            for broken in (b"glTF broken", whole[:len(whole) // 2], whole[:-4], b"", b"PK" + whole[2:]):
+                bad.write_bytes(broken)
+                self.assertEqual(contact_check.main([str(bad)]), 2, len(broken))
+            self.assertEqual(contact_check.main([str(Path(t) / "missing.glb")]), 2)
+
     def test_touching_and_embedded_parts_are_one_group(self):
         r = self.run_on({"body": box((0, 0, 0), (2, 1, 1)),
                          "lid": box((0.5, 0.2, 1.0), (1.5, 0.8, 1.1)),              # face on face

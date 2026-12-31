@@ -8,7 +8,7 @@ A silhouette cannot see a steering wheel 4 cm off its column, a wheel off its ax
 gate can. It builds a contact graph (two parts touch when their surfaces come within --tol, default 0.2 % of the model's
 diagonal, at least 1 mm; a part with a vertex inside another closed part touches it), then reports every group that is not joined to
 the main one, with the nearest part and the gap. Exit 1 when a part floats; --allow lists parts that may float on
-purpose (a hovering pickup, a detached effect). World transforms of the whole node tree are applied.
+purpose (a hovering pickup, a detached effect); exit 2 when the file cannot be read. World transforms of the whole node tree are applied.
 Needs numpy and scipy."""
 import argparse
 import json
@@ -23,9 +23,12 @@ NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 def _read_glb(path):
-    b = open(path, "rb").read()
-    if b[:4] != b"glTF":
-        raise SystemExit("%s: not a GLB" % path)
+    with open(path, "rb") as f:
+        b = f.read()
+    if len(b) < 20 or b[:4] != b"glTF":
+        raise ValueError("not a GLB")
+    if struct.unpack("<I", b[8:12])[0] != len(b):
+        raise ValueError("truncated GLB: the header says %d bytes, the file has %d; export it again" % (struct.unpack("<I", b[8:12])[0], len(b)))
     n = struct.unpack("<I", b[12:16])[0]
     j = json.loads(b[20:20 + n])
     off = 20 + n
@@ -265,7 +268,15 @@ def main(argv=None):
     ap.add_argument("--allow", default="")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    r = check(load_parts(a.glb), a.tol, tuple(x for x in a.allow.split(",") if x))
+    try:
+        parts = load_parts(a.glb)
+        if not parts:
+            raise ValueError("no part with triangles in the file")
+    except (OSError, ValueError, KeyError, IndexError, struct.error) as e:
+        said = "%s: cannot be checked: %s" % (a.glb, e)
+        print(json.dumps({"ok": False, "error": said}) if a.json else said)
+        return 2
+    r = check(parts, a.tol, tuple(x for x in a.allow.split(",") if x))
     if a.json:
         print(json.dumps(r))
     else:
