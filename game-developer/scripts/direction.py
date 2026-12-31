@@ -211,9 +211,10 @@ def words(state: dict, topic: str) -> str | None:
 
 
 def is_delegated(state: dict, topic: str) -> bool:
-    if any(covers(r, topic) for r in reserved(state)):
-        return False
-    return any(covers(s, topic) for s in scopes(state))
+    """The narrower word wins: "the jump is mine" stands inside "you do the controls", and "you do the tail key" inside "the controls are mine"."""
+    def narrowest(names):
+        return max((0 if n == "all" else len(n) for n in names if covers(n, topic)), default=-1)
+    return narrowest(scopes(state)) > narrowest(reserved(state))
 
 
 def may_decide(state: dict, topic: str) -> bool:
@@ -272,6 +273,8 @@ def put(state: dict, topic: str, **values) -> None:
     old = state["topics"].get(topic)
     if old and old["status"] == values["status"] == "confirmed" and old.get("text") != values.get("text"):
         values["earlier"] = old.get("earlier", []) + [old["text"]]
+    if old and values["status"] == "trial":                # an experiment on their words does not replace them
+        values.update({k: old[k] for k in ("text", "source", "earlier") if old.get(k) and k not in values})
     history = (old.pop("history", []) + [old]) if old else []
     state["topics"][topic] = dict(values, at=now(), **({"history": history} if history else {}))
 
@@ -376,7 +379,7 @@ def decide(state, topics, text, why, touches=()):
     if not (why or "").strip():
         raise Refused("una scelta delegata ha il suo perché (--why)")
     for t in topics:
-        put(state, t, status="delegated", text=text, why=why)
+        put(state, t, status="delegated", text=text, why=why, **({"touches": list(touches)} if touches else {}))
     close_settled(state)
     touch_brief(state, topics)
 
@@ -386,6 +389,12 @@ def settle(state, topics, status, **values):
         put(state, t, status=status, **values)
     close_settled(state)
     touch_brief(state, topics)
+
+
+def born_of(state, topics) -> list[str]:
+    """What the skill chose because of these topics (decide --touches): when they change, those choices are looked at again."""
+    return [t for t, row in state["topics"].items() if row["status"] == "delegated" and t not in topics
+            and any(covers(a, b) or covers(b, a) for a in row.get("touches", []) for b in topics)]
 
 
 def status_of_line(state, topic):
@@ -417,7 +426,7 @@ def delegate(state, scope, quote, interpreted=None):
     if verdict != "yes":
         d["interpreted"] = interpreted
     state["delegations"].append(d)
-    state["reserved"] = [r for r in reserved(state) if not any(s != "all" and covers(s, r) for s in scope)]    # "the rest" is not what they kept
+    state["reserved"] = [r for r in reserved(state) if r not in scope]      # only naming that very part gives it away: a wider word never does
     for q in state["questions"]:                           # a question they left to us is no longer theirs to answer
         if q["status"] == "open":
             left = [t for t in q["topics"] if not is_delegated(state, t)]
@@ -431,7 +440,19 @@ def reserve(state, topics, quote):
     if not (quote or "").strip():
         raise Refused("servono le parole con cui il designer lo tiene per sé (--quote)")
     state["reserved"] = sorted(set(reserved(state)) | set(known(state, topics)))
+    end_delegation(state, topics)
     return {"reserved": state["reserved"], "reopened": hand_back(state, topics)}
+
+
+def end_delegation(state, taken):
+    """What was delegated inside these topics no longer is. The words of the delegation stay in the file, with what it covered."""
+    for d in state["delegations"]:
+        left = [x for x in d["scope"] if not any(covers(s, x) for s in taken)]
+        if not d.get("revoked") and left != d["scope"]:
+            d.setdefault("gave", d["scope"])
+            d["scope"] = left or d["scope"]
+            if not left:
+                d["revoked"] = now()
 
 
 def hand_back(state, scope):
@@ -452,9 +473,7 @@ def revoke(state, scope=None):
         state["reserved"] = []
         return
     known(state, scope)
-    for d in state["delegations"]:
-        if not d.get("revoked") and all(any(covers(s, x) for s in scope) for x in d["scope"]):
-            d["revoked"] = now()
+    end_delegation(state, scope)
     state["reserved"] = sorted(set(reserved(state)) | {s for s in scope if any(covers(x, s) for x in scopes(state))})
     hand_back(state, scope)
 
@@ -590,7 +609,7 @@ def text_of(state: dict) -> str:
     word = {"guided": "guidata: decide il designer", "partial": "delega parziale: " + ", ".join("tutto" if d == "all" else d for d in o["delegated"]), "full": "delega completa"}
     lines = [f"direzione {word[o['mode']]} · temi {o['settled']}/{o['of']} · brief {o['brief']['status']}" + (" · dati simulati, non parole di una persona" if o["simulated"] else "")]
     if o["reserved"]:
-        lines.append("  tenuti dal designer: " + ", ".join(o["reserved"]))
+        lines.append("  tenuti dal designer: " + ", ".join(r + (" (deve ancora decidere)" if status_of(state, r) not in RESOLVED + ("trial",) else "") for r in o["reserved"]))
     for q in o["open"]:
         half = "; ".join(f"«{p['text']}»" for p in q.get("partial", []))
         lines.append(f"  aspetta risposta {q['id']}: {q['question']}" + (f" (ha già detto {half}; manca {', '.join(names.get(t, t) for t in q['topics'])})" if half else ""))
@@ -610,7 +629,10 @@ def show_of(state: dict, only=()) -> str:
     for t, row in state["topics"].items():
         if only and not any(covers(s, t) or covers(t, s) for s in only):
             continue
-        text = " · ".join([*row.get("earlier", []), row.get("text") or row.get("experiment") or row.get("proposal") or row.get("source") or ""])
+        said_so = [*row.get("earlier", []), row.get("text")]
+        if row["status"] == "trial":
+            said_so.append(f"prova: {row.get('experiment')} → {row.get('criterion')}")
+        text = " · ".join(x for x in said_so if x) or row.get("proposal") or row.get("source") or ""
         lines.append(f"{t} [{who[row['status']]}] {text}" + (f" (perché: {row['why']})" if row.get("why") else ""))
     return "\n".join(lines) or "nessuna decisione ancora"
 
@@ -703,10 +725,14 @@ def main(argv=None) -> int:
         elif a.cmd == "delegate":
             out = delegate(state, split(a.scope), a.quote, a.interpreted)
             out.update(mark)
+            out = dict(out, **({"stillTheirs": reserved(state)} if reserved(state) else {}))
         elif a.cmd == "revoke":
             revoke(state, split(a.scope))
         else:
             out = brief(state, a.action, a.quote, a.source, a.simulated, page_of(a.project), a.interpreted)
+        again = born_of(state, split(getattr(a, "topics", None)) or out.get("settled", [])) if a.cmd in ("reopen", "said", "answer") else []
+        if again:
+            out = dict(out, lookAgain=again)
         if mark:                                           # what is kept or taken back is a list of topics: the project itself remembers
             state["simulated"] = True
         save(a.project, state)

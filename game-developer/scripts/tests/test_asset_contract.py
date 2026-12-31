@@ -133,6 +133,15 @@ class Contract(unittest.TestCase):
         self.assertEqual(self.ask(topics=["look"])["waiting"], [])
         self.deliver()
 
+    def test_the_contract_reads_a_reservation_like_direction_does(self):
+        state = dr.new_state()
+        dr.reserve(state, ["characters"], "la protagonista la decido io")
+        dr.delegate(state, ["characters.fur"], "per il pelo fai tu")
+        dr.save(self.root, state)
+        for topic in ("characters.fur", "characters.face"):
+            self.assertEqual(ac.decisions(self.root, [topic])["topics"][topic]["status"] == "delegated", dr.is_delegated(state, topic), topic)
+        self.assertTrue(dr.is_delegated(state, "characters.fur"))
+
     # -------------------------------------------------------------------------------- the delivery
     def test_a_delivery_is_measured_not_declared(self):
         self.ask(budget={"triangles": 1})

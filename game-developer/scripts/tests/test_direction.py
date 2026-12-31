@@ -106,6 +106,53 @@ class Interview(Project):
             self.direct("said", "--topics", f"places.{part}", "--text", text, "--source", "test", "--simulated")
         self.assertNotIn("places", self.direct("status", "--json")["missing"])
 
+    KEEPS = ("reserve", "--topics", "controls.jump,controls.landing", "--quote", "il salto e l'atterraggio li voglio provare io", "--simulated")
+
+    def test_what_they_kept_survives_every_wider_delegation(self):
+        """The two sentences of a real interview, in both orders: the jump had passed to the skill without a word."""
+        rest = "per tutto il resto fai tu"
+        for scope in ("all", "controls"):
+            gives = ("delegate", "--scope", scope, "--quote", rest, "--interpreted", "il resto dei comandi", "--simulated")
+            for order in ((self.KEEPS, gives), (gives, self.KEEPS), (self.KEEPS, ("delegate", "--scope", "all", "--quote", rest, "--simulated"), gives)):
+                self.root = tempfile.mkdtemp()
+                self.direct("init")
+                for command in order:
+                    got = self.direct(*command)
+                self.assertEqual(got["mode"], "partial", order)
+                state = dr.load(self.root)
+                self.assertEqual(state["reserved"], ["controls.jump", "controls.landing"], order)
+                self.direct("decide", "--topics", "controls.jump", "--text", "automatico", "--why", "comodo", code=2)
+                self.direct("decide", "--topics", "controls.tail", "--text", "tasto dedicato", "--why", "la coda è la regola del gioco")
+                self.assertIn("controls.jump (deve ancora decidere)", self.direct("status"))
+
+    def test_only_naming_the_part_gives_it_away(self):
+        self.direct("init")
+        self.direct(*self.KEEPS)
+        got = self.direct("delegate", "--scope", "controls", "--quote", "per i comandi fai tu", "--simulated")
+        self.assertEqual(got["stillTheirs"], ["controls.jump", "controls.landing"])
+        self.direct("delegate", "--scope", "controls.landing", "--quote", "per l'atterraggio fai tu", "--simulated")
+        self.assertEqual(dr.load(self.root)["reserved"], ["controls.jump"])
+        self.direct("decide", "--topics", "controls.landing", "--text", "rullata", "--why", "tiene il ritmo")
+        self.direct("reserve", "--topics", "controls", "--quote", "no, i comandi li decido tutti io", "--simulated")               # taken back whole
+        self.direct("decide", "--topics", "controls.landing", "--text", "rullata", "--why", "tiene il ritmo", code=2)
+        self.assertEqual(self.direct("status", "--json")["mode"], "guided")
+
+    def test_a_trial_keeps_the_words_it_tries(self):
+        self.direct("init")
+        self.direct("said", "--topics", "controls.jump", "--text", "tieni premuto, conta il tempismo", "--source", "test", "--simulated")
+        self.direct("trial", "--topics", "controls.jump", "--experiment", "momento stretto e largo", "--criterion", "cinque salti di fila", "--simulated")
+        shown = self.direct("show")
+        for words in ("tieni premuto, conta il tempismo", "momento stretto e largo", "cinque salti di fila", "[da provare]"):
+            self.assertIn(words, shown)
+
+    def test_a_correction_names_what_was_chosen_because_of_it(self):
+        self.direct("init")
+        self.direct("said", "--topics", "places", "--text", "tetti di Genova", "--source", "test", "--simulated")
+        self.direct("delegate", "--scope", "sound", "--quote", "per il suono fai tu", "--simulated")
+        self.direct("decide", "--topics", "sound.rain", "--text", "pioggia sull'ardesia", "--why", "i tetti sono di ardesia", "--touches", "places")
+        self.direct("decide", "--topics", "sound.music", "--text", "niente musica", "--why", "si sente la città")
+        self.assertEqual(self.direct("reopen", "--topics", "places", "--why", "vuole il deserto")["lookAgain"], ["sound.rain"])
+
     def test_a_trial_never_leaves_false_words_of_the_designer(self):
         """Every command that writes what the designer wants takes --simulated, and whoever reads the project sees it."""
         self.direct("init")

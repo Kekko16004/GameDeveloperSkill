@@ -444,7 +444,8 @@ def decisions(project, topics):
             row = state.get("topics", {}).get(probe)
             probe = probe.rpartition(".")[0]
         waiting = [q["id"] for q in state.get("questions", []) if q["status"] == "open" and any(covers(t, topic) or covers(topic, t) for t in q["topics"])]
-        delegated = any(covers(s, topic) for s in scopes) and not any(covers(r, topic) for r in held)
+        delegated, kept = (max((0 if n == "all" else len(n) for n in names if covers(n, topic)), default=-1) for names in (scopes, held))
+        delegated = delegated > kept                                        # the narrower word wins, as in direction.py
         status = "open" if waiting else (row or {}).get("status", "delegated" if delegated else "missing")
         out[topic] = {"status": status, "text": (row or {}).get("text"), **({"questions": waiting} if waiting else {})}
     full = "all" in scopes and not held

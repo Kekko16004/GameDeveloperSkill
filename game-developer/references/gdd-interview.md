@@ -7,7 +7,7 @@ Help them discover their game; do not fill in a form for them. Go on, turn after
 - **Guided**: every new project, also after a long first message or one with pictures. `DIR init`; no menu of modes, start from their idea.
 - **Partial**, "fai tu per il pelo": `DIR delegate --scope characters.fur --quote "their words"`, decide that and write why (`DIR decide`); interview on the rest. If your choice touches one of theirs, explain the link and ask only that.
 - **Full**, "fai tu per tutto il gioco": `--scope all`. No routine questions; still study the genre, weigh alternatives, write the brief with the reasons.
-- "Fai tu per il pelo. Sul salto voglio decidere io." is two commands: `delegate`, and `DIR reserve --topics controls --quote …`, which survives a later "fai tu per il resto".
+- "Fai tu per il pelo. Sul salto voglio decidere io." is two commands: `delegate`, and `DIR reserve --topics controls.jump --quote …` (only the part they named), which survives any wider "fai tu".
 - A quote, a negation, a question, silence or a preselected option delegate nothing. They can take a part back at any time: `DIR revoke --scope controls`; your choice there becomes a proposal.
 - **What they say unasked**, the first message above all, is theirs also inside a delegation: `DIR said --topics places.rooftops --text "playable on the rooftops" --source "first message"`, one call per thing. Record on the part what is said only in part ("expressive up close" is `characters.face`): the topic stays open. Never invent a question to record it.
 - A technical fix inside an approved design needs no interview and no `init`; if it changes the design, ask. A job outside a game: `init --kind character|asset|animation|look`.
