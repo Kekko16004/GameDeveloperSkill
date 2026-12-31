@@ -7,7 +7,7 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
 | NucleonModeller | 41 | 4 | 30 |
-| NucleonEngine | 22 | 0 | 17 |
+| NucleonEngine | 23 | 0 | 17 |
 | master-modeller | 4 | 0 | 34 |
 | game-developer | 1 | 0 | 37 |
 
@@ -50,6 +50,7 @@ Dalla più importante.
 | NE-06 | Il player Linux avviato da riga di comando parte come server dedicato: i tasti simulati non arrivano al gioco | Finestra nascosta 160x90 in resa `classic`. Costa una resa inutile e serve uno schermo virtuale. | alta | visto accadere |
 | NE-28 | Capelli, occhio, tessuto e vernice del motore non hanno una prova documentata | Provare ogni modello di resa su una sfera prima di usarlo. La diffusione sotto la pelle è già stata provata. | media | letto, non ancora provato |
 | NE-07 | Il player software usa oltre 2 GB anche con una scena quasi vuota | Nessuna trovata: ridurre texture, cielo e ombre non è bastato. | media | da verificare |
+| NE-41 | Le mappe normali e di altezza vengono compresse come colori | Chiamare le normali con la fine _normal e avviare con NC_COOK_LEGACY_NORMAL_BC5=1; controllare a occhio che le luci non siano al contrario. | alta | visto accadere |
 | NE-26 | Un valore in più in un nodo di rumore azzera la scala senza avviso | Contare i valori a mano. | bassa | visto accadere |
 | NE-01 | Lo scatto da riga di comando mostra il riquadro dei fotogrammi al secondo e il logo del motore | `hideWatermark()` e `hideFramerate()` chiamati dal gioco. Costo nullo. Limite: ogni progetto deve ricordarsene. | bassa | visto accadere |
 | NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima | `NC_AUTOOPT_LODS=0` nelle prove. Si perdono i livelli di dettaglio. | media | da verificare |

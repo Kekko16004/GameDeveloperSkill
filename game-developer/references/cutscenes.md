@@ -30,6 +30,8 @@ Choose the piece before the camera (CC0 or a licence you can ship; author, page 
 
 Block it on a grey model with the final skeleton, judge twelve stills per shot. The order that reads as grief: everything stops for 0.4 s, the ears fall one after the other, the head drops and tilts, the lids come down from the outer corner, the hand looks for something to hold. Hands never pass through what they hold: measure the smallest distance between prop, body and clothes on every frame; it must stay positive.
 
+**Eyes that stay shut are a model of their own.** Lids made of two turning shells pass in a quick blink (under 0.35 s in all). Held shut in a close shot they turn into two buttons: a round groove, a straight line, bare lids in a furry face. For a hero who sleeps, weeps or keeps them closed, build a second head on the same skeleton and materials: one skin over the eyeball, the coat of the face on it, the line of the eye a soft arc hanging down with fine lashes. Swap it at a cut. Where there is no cut, stop the upper lid at three quarters and keep the lower one almost still: raised, it draws a straight line across the iris. Enlarge the most closed frame of every shot before the final run.
+
 ## 6. Shoot
 
 - Fixed time step, one process per shot (a restart begins with darker fur: it shows as a flicker), 12 warm-up frames (40 when fur or foliage fills the picture: the first ones weigh most and leave dark specks), files named by the real frame number. Measure the cost of one frame, multiply, then plan the shots.
