@@ -145,10 +145,9 @@ def line(name, r):
     said = "%s: the weight is %.1f cm out of the support towards %s" % (name, r["weight_out_m"] * 100, r["towards"])
     if r["state"] == "settles":
         return "settles  %s; it tips %.1f degrees and rests on %s: bring that part down" % (said, r["tips_deg"], r["next_to_touch"])
-    if r.get("lying"):
-        return "FALLS    %s, but it stands with Z up: the file was exported lying on its side. Export it with Y up." % said
+    asked = " Or was the file exported lying on its side? It would rest with Z up: then export it with Y up." if r.get("lying") else ""
     return ("FALLS    %s; it tips %.0f degrees before %s touches. Lean it the other way, or put the foot under that side: a strut is hinged at the "
-            "top and opens at the bottom, behind what leans on it." % (said, r["tips_deg"], r["next_to_touch"]))
+            "top and opens at the bottom, behind what leans on it.%s" % (said, r["tips_deg"], r["next_to_touch"], asked))
 
 
 def judge_file(path, groups=(), up=1, max_tip=1.5):

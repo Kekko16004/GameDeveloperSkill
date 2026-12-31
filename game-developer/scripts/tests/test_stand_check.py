@@ -98,9 +98,20 @@ class Stand(unittest.TestCase):
         tall = {"pole": box(0.02, 0.02, 1.8, (0, 0, 0.95)), "base": box(0.4, 0.4, 0.05, (0, 0, 0.025))}
         code, said = self.run_(glb(self.dir / "lamp.glb", tall))
         self.assertEqual(code, 1)
-        self.assertIn("Export it with Y up", said)
+        self.assertIn("export it with Y up", said)
         self.assertEqual(self.run_(self.dir / "lamp.glb", "--up", "z")[0], 0)
         self.assertEqual(sc.stand(lying, up=2)["state"], "stands")
+
+    def test_a_chair_that_would_stand_on_its_back_is_not_called_a_bad_export(self):
+        """Two legs gone: it falls, and lying on its back it would rest. The repair comes first, the export is only asked about."""
+        chair = {k: v for k, v in CHAIR.items() if k not in ("leg0", "leg1")}
+        r = sc.judge(chair)
+        self.assertEqual(r["state"], "falls")
+        said = sc.line("chair", r)
+        self.assertIn("put the foot under that side", said)
+        self.assertNotIn("was exported lying", said)
+        self.assertTrue(r["lying"])
+        self.assertIn("lying on its side?", said)
 
     def test_things_apart_are_judged_apart_and_parts_can_be_named(self):
         room = {**{k: (v + (2, 0, 0), f) for k, (v, f) in CHAIR.items()}, **UPSIDE_DOWN}
