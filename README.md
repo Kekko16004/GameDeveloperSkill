@@ -81,3 +81,6 @@ Con `game-launch-strategist` le due skill si passano il lavoro ([launch-link.md]
 - `INSTALL.md` — installazione e setup
 - `docs/AUDIT-2026-09.md` — perché la pipeline è fatta così (con fonti)
 - `docs/ROADMAP.md` — idee non ancora fatte
+- [docs/evidenze/Engine_gaps_Nucleon_Skills.md](docs/evidenze/Engine_gaps_Nucleon_Skills.md) — che cosa manca oggi a NucleonEngine, a NucleonModeller e alle due skill, e che cosa fare intanto
+- [docs/evidenze/prove_prima_dopo.md](docs/evidenze/prove_prima_dopo.md) — venti richieste, versione vecchia e nuova: 13 superate, 7 a metà; bersaglio sui token non raggiunto
+- [docs/evidenze/Verifica_rendering_12.md](docs/evidenze/Verifica_rendering_12.md) — dodici tecniche di rendering, accese e spente, con la tavola
