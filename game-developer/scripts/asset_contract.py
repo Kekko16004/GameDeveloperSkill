@@ -15,6 +15,7 @@
 Paths inside the files are relative to the project. A skill writes only its own files; the other one reads them. The last line of
 the output is one JSON object. Standard library only. The same file is shipped in game-developer and in master-modeller."""
 import argparse
+from array import array
 import hashlib
 import json
 import os
@@ -41,7 +42,9 @@ DEPENDS = {
     "clip": ("events", "motion evidence", "engine animation graph"),
     "material": ("engine material", "views"),
     "placement": ("contacts", "attachments", "views"),
+    "lods": ("LODs", "far views"),
 }
+PER_VERTEX = ("topology", "shape", "uv", "weights", "morphs")
 STATIC = ("material", "uv")  # changes that never touch the shape or the motion
 
 
@@ -153,6 +156,23 @@ def tight(doc, blob, index):
     return b"".join(blob[start + i * step:start + i * step + size] for i in range(acc["count"]))
 
 
+def full_detail(doc, blob, prim):
+    """(vertices of the full-detail level in order of first use, its triangles renumbered by that order). Levels of detail share the buffers of
+    the first level: counting the whole buffer would call every new distant level a change of the close-up."""
+    if "indices" not in prim:
+        return list(range(doc["accessors"][prim["attributes"]["POSITION"]]["count"])), b""
+    seat = {}
+    kind = {5121: "B", 5123: "H", 5125: "I"}[doc["accessors"][prim["indices"]]["componentType"]]
+    order = array("I", (seat.setdefault(i, len(seat)) for i in array(kind, tight(doc, blob, prim["indices"]))))
+    return list(seat), order.tobytes()
+
+
+def picked(doc, blob, index, used):
+    raw = tight(doc, blob, index)
+    size = len(raw) // max(doc["accessors"][index]["count"], 1)
+    return b"".join(raw[i * size:(i + 1) * size] for i in used)
+
+
 def picture(doc, blob, index):
     """{sha256, bytes, size, type} of an embedded image; the pixel size comes from its own header."""
     image = doc["images"][index]
@@ -196,8 +216,35 @@ def material(doc, blob, index):
     return {"name": source.get("name"), "definition": source, "maps": maps}
 
 
-def describe(path):
-    """Everything the contract states about an export, read from the file, with one digest per part and per aspect."""
+def flaws(doc, blob):
+    """What an engine loads in silence and shows as a fault later: twice the same clip, twice the same skeleton, a vertex no bone moves."""
+    out = []
+    names = [a.get("name") for a in doc.get("animations", [])]
+    out += [f"clip {n!r} is in the file {names.count(n)} times" for n in sorted({n for n in names if n and names.count(n) > 1})]
+    bones = [tuple(sorted(doc["nodes"][j].get("name", str(j)) for j in s["joints"])) for s in doc.get("skins", [])]
+    out += [f"{bones.count(b)} skeletons with the same bones ({', '.join(b[:3])}): bind every part with one skeleton id" for b in sorted({b for b in bones if bones.count(b) > 1})]
+    scale = {5126: ("f", 1), 5121: ("B", 255), 5123: ("H", 65535)}
+    for mesh in doc.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            sums = None
+            for key in sorted(k for k in prim["attributes"] if k.startswith("WEIGHTS")):
+                kind, top = scale[doc["accessors"][prim["attributes"][key]]["componentType"]]
+                raw = array(kind, tight(doc, blob, prim["attributes"][key]))
+                rows = [sum(raw[i:i + 4]) / top for i in range(0, len(raw), 4)]
+                sums = [a + b for a, b in zip(sums, rows)] if sums else rows
+            loose = sum(v < 0.5 for v in sums or [])
+            if loose:
+                out.append(f"{mesh.get('name')}: {loose} vertices that no bone moves (weights add up to less than half)")
+    return out
+
+
+DIGESTS = 2     # how the digests below are computed. 1 counted the vertices of the distant levels together with those of the close-up
+LEVELS = "NC_primitive_lods"
+
+
+def describe(path, digests=DIGESTS):
+    """Everything the contract states about an export, read from the file, with one digest per part and per aspect.
+    digests=1 computes them the old way, to read a delivery recorded then."""
     doc, blob = glb_parts(path)
     nodes, meshes = doc.get("nodes", []), doc.get("meshes", [])
     parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
@@ -210,32 +257,34 @@ def describe(path):
         if "mesh" not in node:
             continue
         mesh, digest, tris, verts, used = meshes[node["mesh"]], {}, 0, 0, []
-        bags = {k: hashlib.sha256() for k in ("topology", "shape", "uv", "weights", "morphs")}
+        bags = {k: hashlib.sha256() for k in (*PER_VERTEX, "lods")}
         sets = set()
         for prim in mesh.get("primitives", []):
             attr = prim["attributes"]
-            count = doc["accessors"][attr["POSITION"]]["count"]
+            seen, order = full_detail(doc, blob, prim) if digests > 1 else (
+                range(doc["accessors"][attr["POSITION"]]["count"]), tight(doc, blob, prim["indices"]) if "indices" in prim else b"")
+            count = len(seen)
             verts += count
-            bags["topology"].update(struct.pack("<II", prim.get("mode", 4), count))
-            if "indices" in prim:
-                bags["topology"].update(tight(doc, blob, prim["indices"]))
+            bags["topology"].update(struct.pack("<II", prim.get("mode", 4), count) + order)
+            levels = (prim.get("extensions") or {}).get(LEVELS, {}).get("levels", [])
+            bags["lods"].update(json.dumps([[doc["accessors"][n["indices"]]["count"], n.get("screenSize")] for n in levels]).encode())
             tris += doc["accessors"][prim["indices"]]["count"] // 3 if "indices" in prim else count // 3
-            bags["shape"].update(tight(doc, blob, attr["POSITION"]))
+            bags["shape"].update(picked(doc, blob, attr["POSITION"], seen))
             for key in sorted(attr):
                 if key.startswith("TEXCOORD"):
-                    bags["uv"].update(tight(doc, blob, attr[key]))
+                    bags["uv"].update(picked(doc, blob, attr[key], seen))
                     sets.add(key)
                 elif key.startswith(("JOINTS", "WEIGHTS")):
-                    bags["weights"].update(tight(doc, blob, attr[key]))
+                    bags["weights"].update(picked(doc, blob, attr[key], seen))
             for target in prim.get("targets", []):
                 for key in sorted(target):
-                    bags["morphs"].update(tight(doc, blob, target[key]))
+                    bags["morphs"].update(picked(doc, blob, target[key], seen))
             row = material(doc, blob, prim.get("material"))
             used.append(row["name"])
             if row["name"] is not None:
                 materials[row["name"]] = {"digest": short(row["definition"]), "double_sided": bool(row["definition"].get("doubleSided")),
                                           "alpha": row["definition"].get("alphaMode", "OPAQUE"), "maps": row["maps"]}
-        digest = {k: v.hexdigest()[:16] for k, v in bags.items()}
+        digest = {k: v.hexdigest()[:16] for k, v in bags.items() if digests > 1 or k != "lods"}
         digest["material"] = short([materials[m]["digest"] if m is not None else None for m in used])
         digest["placement"] = short([node.get(k) for k in ("matrix", "translation", "rotation", "scale")] + [label(parent[i]) if i in parent else None])
         triangles += tris
@@ -260,7 +309,7 @@ def describe(path):
         clips[anim.get("name") or f"anim{i}"] = {"seconds": round(end, 4), "channels": len(anim["channels"]), "digest": bag.hexdigest()[:16]}
     images = [picture(doc, blob, i) for i in range(len(doc.get("images", [])))]
     empties = [label(i) for i, n in enumerate(nodes) if "mesh" not in n and i not in joints and not n.get("children")]
-    return {"parts": parts, "skins": skins, "clips": clips, "materials": materials, "attachments": empties,
+    return {"digests": digests, "parts": parts, "skins": skins, "clips": clips, "materials": materials, "attachments": empties,
             "extensions": {"used": sorted(doc.get("extensionsUsed", [])), "required": sorted(doc.get("extensionsRequired", []))},
             "cost": {"triangles": triangles, "materials": len(materials), "draw_primitives": sum(len(p["materials"]) for p in parts.values()),
                      "joints": max([len(s["joints"]) for s in skins] or [0]), "images": len(images),
@@ -278,7 +327,7 @@ def compare(old, new):
         if a is None or b is None:
             changed[name] = ["added" if a is None else "removed"]
             continue
-        aspects = [k for k in ("topology", "shape", "uv", "weights", "morphs", "material", "placement") if a["digest"][k] != b["digest"][k]]
+        aspects = [k for k in (*PER_VERTEX, "material", "placement", "lods") if a["digest"].get(k) != b["digest"].get(k)]
         if "topology" in aspects:  # new vertices renumber everything stored per vertex: those are consequences, not separate edits
             aspects = [k for k in aspects if k in ("topology", "material", "placement")]
         if aspects:
@@ -291,12 +340,34 @@ def compare(old, new):
     return changed
 
 
+def before(project, old, glb, was=None):
+    """(the previous delivery, the new export) described the same way, or None when they cannot be compared.
+    A delivery recorded with older digests is described again from its own file, if that exact file is still there. If it is not, the old
+    digests of the new file still tell, unless distant levels are in play: then an old digest cannot say which vertices changed."""
+    then = old.get("digests", 1)
+    need(then <= DIGESTS, f"the previous delivery was recorded by a newer version of this script (digests {then}, here {DIGESTS}): update the skill")
+    if was:
+        need(sha(inside(project, was, "--was")) == old["export"]["sha256"], f"--was: {was} is not the export of delivery {old['revision']}")
+    if then == DIGESTS:
+        return old, describe(glb)
+    for name in (was, old["export"]["path"]):
+        path = Path(project) / name if name else None
+        if path and path.is_file() and sha(path) == old["export"]["sha256"]:
+            return {**old, **describe(path)}, describe(glb)
+    now = describe(glb, then)
+    doubt = LEVELS in old["extensions"]["used"] + now["extensions"]["used"] and any(set(v) & set(PER_VERTEX) for v in compare(old, now).values())
+    return None if doubt else (old, now)
+
+
 def touches(row, name, aspects):
-    """Does this change reach that piece of evidence? A clip only reaches pictures of that clip; paint never reaches a measurement."""
+    """Does this change reach that piece of evidence? A clip only reaches pictures of that clip; paint never reaches a
+    measurement; a distant level only reaches evidence of kind `lods`."""
     if name.startswith("(clip) "):
         return row.get("clip") == name[7:]
     if name != "(skeleton)" and "*" not in (row.get("shows") or ["*"]) and name not in row["shows"]:
         return False
+    if set(aspects) == {"lods"}:
+        return row.get("kind") == "lods"
     return not (row.get("kind") == "geometry" and set(aspects) <= set(STATIC))
 
 
@@ -390,12 +461,15 @@ def request(project, asset, source):
     return doc
 
 
-def deliver(project, asset, source, glb, extra):
+def deliver(project, asset, source, glb, extra, was=None):
     asked, old = load(project, asset, "request"), load(project, asset, "delivery")
     if asked:
         need(not asked.get("waiting"), f"the request still waits for the designer on: {', '.join(asked['waiting'])}")
+    wrong = flaws(*glb_parts(inside(project, glb, "delivery.export")))
+    need(not wrong, "delivery.export: " + "; ".join(wrong))
     facts = read(extra) if extra else {}
-    unknown = sorted(set(facts) - {"events", "root_motion", "groom", "lods", "collision", "evidence", "scope_cuts", "questions", "fixed", "notes"})
+    unknown = sorted(set(facts) - {"events", "root_motion", "groom", "lods", "collision", "evidence", "scope_cuts", "questions", "fixed", "notes",
+                                   "keep_unproven"})
     need(not unknown, f"--from: unknown fields {unknown}")
     doc = {"schema": SCHEMA, "role": "delivery", "asset": asset, "revision": (old or {}).get("revision", 0) + 1,
            "answers": asked["revision"] if asked else None, "source": bind(project, source, "delivery.source"),
@@ -415,9 +489,17 @@ def deliver(project, asset, source, glb, extra):
     known = {d["id"] for d in (asked or {}).get("defects") or []}
     need(set(doc.get("fixed") or []) <= known, f"delivery.fixed names defects nobody asked about: {sorted(set(doc.get('fixed') or []) - known)}")
     if old:
-        doc["impact"] = impact(old, doc, old.get("evidence") or [])
-        broken = sorted({f"{name}: {aspect}" for row in (asked or {}).get("keep") or [] for name, aspects in doc["impact"]["changed"].items() for aspect in aspects
-                         if ("*" in row["parts"] or name in row["parts"]) and ("*" in row["aspects"] or aspect in row["aspects"])})
+        pair = before(project, old, inside(project, glb, "delivery.export"), was)
+        kept = (asked or {}).get("keep") or []
+        if pair:
+            doc["impact"] = impact(*pair, old.get("evidence") or [])
+        else:
+            doc["impact"] = {"comparable": False, "changed": {}, "why": f"delivery {old['revision']} was recorded with older digests and its export is not at "
+                             f"{old['export']['path']} any more: what changed is not known, look at every part and every piece of evidence again"}
+            need(not kept or facts.get("keep_unproven"), f"the designer asked to keep something and it cannot be proven: {doc['impact']['why']}. If the old "
+                 "file is elsewhere pass it with --was FILE; if it is lost, say in `keep_unproven` who compared the two by eye, and how")
+        broken = sorted({f"{name}: {aspect}" for row in kept for name, aspects in doc["impact"]["changed"].items() for aspect in aspects
+                         if ("*" in row["parts"] or name in row["parts"]) and (aspect in row["aspects"] or aspect == "removed" or "*" in row["aspects"] and aspect != "lods")})
         need(not broken, f"the designer asked to keep these as they were, and they changed: {', '.join(broken)}")
         doc["history"] = [*old.get("history", []), {"revision": old["revision"], "export_sha256": old["export"]["sha256"]}]
     write(where(project, asset, "delivery"), doc)
@@ -514,7 +596,7 @@ def check(project, asset):
     if asked:
         attempt("request", lambda: check_request(project, json.loads(json.dumps(asked))))
     if made and not problems:
-        now = describe(Path(project) / made["export"]["path"])
+        now = describe(Path(project) / made["export"]["path"], made.get("digests", 1))
         attempt("delivery", lambda: need(not compare(made, now), f"the recorded parts differ from the export: {compare(made, now)}"))
     if seen and made:
         attempt("receipt", lambda: need(seen["delivery"] == made["revision"], f"it confirms delivery {seen['delivery']}, the current one is {made['revision']}"))
@@ -534,6 +616,7 @@ def main():
     cmd.add_argument("--source", required=True)
     cmd.add_argument("--glb", required=True)
     cmd.add_argument("--from", dest="extra")
+    cmd.add_argument("--was", help="the export of the previous delivery, when it was moved")
     for name in ("next", "check"):
         sub.add_parser(name).add_argument("asset", nargs="?")
     cmd = sub.add_parser("impact")
@@ -549,9 +632,10 @@ def main():
             result = {"ok": True, "revision": doc["revision"], "waiting": doc["waiting"], "summary": f"request {a.asset} r{doc['revision']}"
                       + (f", waits for: {', '.join(doc['waiting'])}" if doc["waiting"] else "")}
         elif a.command == "deliver":
-            doc = deliver(a.project, a.asset, a.source, a.glb, a.extra)
+            doc = deliver(a.project, a.asset, a.source, a.glb, a.extra, a.was)
             result = {"ok": True, "revision": doc["revision"], "cost": doc["cost"], "summary": f"delivery {a.asset} r{doc['revision']}: "
-                      f"{len(doc['parts'])} parts, {doc['cost']['triangles']} triangles, {len(doc['clips'])} clips"}
+                      f"{len(doc['parts'])} parts, {doc['cost']['triangles']} triangles, {len(doc['clips'])} clips"
+                      + ("" if doc.get("impact", {}).get("comparable", True) else "; not comparable with the previous one")}
             result.update({k: doc[k] for k in ("over_budget", "impact") if k in doc})
         elif a.command == "receipt":
             doc = receipt(a.project, a.asset, a.source)

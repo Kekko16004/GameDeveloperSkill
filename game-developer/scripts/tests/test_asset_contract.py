@@ -15,7 +15,7 @@ import asset_contract as ac  # noqa: E402
 import direction as dr  # noqa: E402
 
 
-def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2):
+def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2, clips=1, skins=1):
     """A small real export: one triangle a part, one material a part, a skeleton and one clip `run`."""
     blob, views, accessors = b"", [], []
 
@@ -38,8 +38,8 @@ def glb(path, parts=("Body", "Scarf"), lift=0.0, color=0.5, clip=1.0, joints=2):
     times = put(struct.pack("<2f", 0, clip), 5126, "SCALAR", 2, min=[0], max=[clip])
     moves = put(struct.pack("<6f", 0, 0, 0, 0, clip, 0), 5126, "VEC3", 2)
     doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors, "nodes": nodes,
-           "meshes": meshes, "materials": materials, "skins": [{"joints": list(range(base, base + joints)), "inverseBindMatrices": bind}],
-           "animations": [{"name": "run", "samplers": [{"input": times, "output": moves}], "channels": [{"sampler": 0, "target": {"node": base, "path": "translation"}}]}]}
+           "meshes": meshes, "materials": materials, "skins": [{"joints": list(range(base, base + joints)), "inverseBindMatrices": bind}] * skins,
+           "animations": [{"name": "run", "samplers": [{"input": times, "output": moves}], "channels": [{"sampler": 0, "target": {"node": base, "path": "translation"}}]}] * clips}
     text = json.dumps(doc).encode()
     text += b" " * (-len(text) % 4)
     body = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(blob), 0x004E4942) + blob
@@ -211,6 +211,39 @@ class Contract(unittest.TestCase):
         glb(self.path("cat.glb"), clip=2.0)
         moved = ac.impact(first, ac.describe(self.path("cat.glb")), evidence)
         self.assertEqual((moved["changed"], moved["evidence_kept"]), ({"(clip) run": ["clip"]}, ["SHAPE", "SCARF"]))
+
+    def test_twice_the_same_clip_or_skeleton_never_leaves(self):
+        for change, word in (({"clips": 2}, "clip 'run' is in the file 2 times"), ({"skins": 2}, "2 skeletons with the same bones")):
+            glb(self.path("cat.glb"), **change)
+            with self.assertRaisesRegex(ac.Refused, word):
+                self.deliver()
+        glb(self.path("cat.glb"))
+        self.deliver()
+
+    def test_a_kept_part_that_disappears_is_refused_with_the_example_of_the_guide(self):
+        self.ask()
+        self.deliver()
+        self.ask(keep=[{"parts": ["*"], "aspects": ["shape", "topology", "skeleton", "weights"], "why": "silhouette and rig approved"}])
+        glb(self.path("cat.glb"), parts=("Body",))
+        with self.assertRaisesRegex(ac.Refused, "Scarf: removed"):
+            self.deliver()
+
+    def test_a_delivery_recorded_before_is_read_the_way_it_was_written(self):
+        """Digests written by the script of 30 December 2026 for this same cat: the file still holds, and a new colour is a new colour."""
+        old = {"Body": ("f3fc77b632afd85b", "d8b87038ed2ace74", "66a0d2990afe1024"), "Scarf": ("f3fc77b632afd85b", "815465f3673f7dbe", "68e4830e0e1b161f")}
+        self.deliver()
+        p = self.path(".mm/contract/cat.delivery.json")
+        with open(p, encoding="utf-8") as f:
+            made = json.load(f)
+        del made["digests"]
+        nothing = "e3b0c44298fc1c14"
+        for name, (topology, shape, material) in old.items():
+            made["parts"][name]["digest"] = {"topology": topology, "shape": shape, "uv": nothing, "weights": nothing, "morphs": nothing, "material": material, "placement": "9318536c7a8f9758"}
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(made, f)
+        self.assertEqual(ac.check(self.root, "cat"), [])
+        glb(self.path("cat.glb"), color=0.9)                                        # written over the old file: only its old digests are left
+        self.assertEqual(self.deliver()["impact"]["changed"], {"Body": ["material"], "Scarf": ["material"]})
 
     def test_the_command_line_ends_with_one_json_line_and_the_right_code(self):
         def run(*a):
