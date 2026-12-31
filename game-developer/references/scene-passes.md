@@ -14,6 +14,7 @@ python SKILL/scripts/scene_passes.py status|check|board --scene rooftops
 - One sentence: where are we, who lives here, what happened just before the player arrived.
 - Three references looked at and written down as **decisions** (how the light falls, what the ground is made of, how things lean), not as links.
 - Three fixed cameras: `wide` (the whole place), `play` (what the player really sees), `close` (one metre from a surface). They never move again.
+- **Photograph a finished scene.** Shoot only when nothing is still loading: count the models and textures expected and present, and repeat the shot after 30 more frames, the two must match. A roof or a head that arrives late has already been judged as a design fault.
 
 ## The ladder
 
