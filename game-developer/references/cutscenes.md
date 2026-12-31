@@ -17,6 +17,7 @@ Choose the piece before the camera (CC0 or a licence you can ship; author, page 
 - Eyes on the upper third, the camera at the height of the hero's eyes, never of a person's. In the close shot the head fills two thirds of the frame height (65-85 mm).
 - Something soft in front, the subject, something far away: three depths in every frame. An object that matters is alone in its light.
 - **The near plane first.** Engines draw nothing closer than it: NucleonEngine up to 31 December 2026 stops at 0.3 m, which cuts open a book in the foreground. Measure the closest object of every shot and set the plane to a tenth of that distance, for the shot alone (`setPerspective(fov, 0.02, 1000)`, repeated at every cut). Then open the first, middle and last frame at full size and look at the edges of what stands in front, before anybody else sees them.
+- **Focus follows the nearer eye, frame by frame,** taken from the head bone and smoothed over 3-4 frames; a fixed distance loses the hero as soon as she leans (a head went from sharp to less than half as sharp in four seconds). Write a focus by hand only to hand the look over to an object.
 - One move at most, slow, for a reason (it reveals, or it comes 3-4 % closer in 8 s). Hold one second after the event: that is where people feel it.
 
 ## 4. Light
