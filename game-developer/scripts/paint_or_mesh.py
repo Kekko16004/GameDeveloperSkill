@@ -70,8 +70,8 @@ def parts(path):
         if "mesh" not in nodes[i] or "skin" in nodes[i]:
             continue
         prims = doc["meshes"][nodes[i]["mesh"]]["primitives"]
-        box = [acc[p["attributes"]["POSITION"]] for p in prims]
-        if not all("min" in b and "max" in b for b in box):
+        box = [acc[p["attributes"]["POSITION"]] for p in prims if p["attributes"]["POSITION"] < len(acc)]
+        if not box or not all("min" in b and "max" in b for b in box):
             continue
         lo, hi = [min(b["min"][k] for b in box) for k in range(3)], [max(b["max"][k] for b in box) for k in range(3)]
         size = [(hi[k] - lo[k]) * math.sqrt(sum(here[r][k] ** 2 for r in range(3))) for k in range(3)]
