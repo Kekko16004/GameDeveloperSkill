@@ -45,6 +45,9 @@ class Sheet(unittest.TestCase):
         for rule in rules:
             self.assertRegex(text, re.compile(rule, re.I), phase)
 
+    def test_who_picks_the_look_when_it_is_delegated(self):
+        self.says("visual-identity", "con l'estetica delegata la sessione principale", "When the look is delegated", r"decide --topics look")
+
     def test_words_on_a_screen(self):
         self.says("prototype", "ui-bridge.md", "inside the bars", "640x360, 1280x720 and 1920x1080")
         self.says("ui", "inside the bars", "never covers the protagonist", "640x360, 1280x720 and 1920x1080", "opacity is inherited", r"SetEscapeQuits\(false\)")

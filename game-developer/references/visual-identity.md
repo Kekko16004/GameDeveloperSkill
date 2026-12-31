@@ -13,7 +13,7 @@ Two choices of the owner, always in this order: **the direction of the whole gam
 - **Surface rule:** how detailed, how worn, what is never textured.
 - **One thing it forbids.**
 
-Ask with `panel.py --ask --images`. The answer becomes `.gds/art/IDENTITY.md`: the chosen picture, the six rules, 3 "yes" and 3 "no" examples. Every art, level, effects and interface worker reads it first; [art-direction.md](art-direction.md) scores against it.
+Ask with `panel.py --ask --images`. **When the look is delegated** (`direction.py status`), the main session picks one, says why (`direction.py decide --topics look --text "…" --why "…"`), shows all three with "tell me what to change" and goes on. The choice becomes `.gds/art/IDENTITY.md`: the chosen picture, the six rules, 3 "yes" and 3 "no" examples. Every art, level, effects and interface worker reads it first; [art-direction.md](art-direction.md) scores against it.
 
 ## 2. The interface
 
