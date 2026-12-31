@@ -6,8 +6,8 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
-| NucleonModeller | 41 | 4 | 30 |
-| NucleonEngine | 23 | 0 | 17 |
+| NucleonModeller | 43 | 4 | 30 |
+| NucleonEngine | 24 | 0 | 17 |
 | master-modeller | 4 | 0 | 34 |
 | game-developer | 1 | 0 | 37 |
 
@@ -51,6 +51,7 @@ Dalla più importante.
 | NE-28 | Capelli, occhio, tessuto e vernice del motore non hanno una prova documentata | Provare ogni modello di resa su una sfera prima di usarlo. La diffusione sotto la pelle è già stata provata. | media | letto, non ancora provato |
 | NE-07 | Il player software usa oltre 2 GB anche con una scena quasi vuota | Nessuna trovata: ridurre texture, cielo e ombre non è bastato. | media | da verificare |
 | NE-41 | Le mappe normali e di altezza vengono compresse come colori | Chiamare le normali con la fine _normal e avviare con NC_COOK_LEGACY_NORMAL_BC5=1; controllare a occhio che le luci non siano al contrario. | alta | visto accadere |
+| NE-42 | La luce che attraversa il pelo passa anche attraverso il corpo | Nelle inquadrature di spalle mettere hairBacklit a 0 e aggiungere un riempimento debole dal lato della camera. | alta | visto accadere |
 | NE-26 | Un valore in più in un nodo di rumore azzera la scala senza avviso | Contare i valori a mano. | bassa | visto accadere |
 | NE-01 | Lo scatto da riga di comando mostra il riquadro dei fotogrammi al secondo e il logo del motore | `hideWatermark()` e `hideFramerate()` chiamati dal gioco. Costo nullo. Limite: ogni progetto deve ricordarsene. | bassa | visto accadere |
 | NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima | `NC_AUTOOPT_LODS=0` nelle prove. Si perdono i livelli di dettaglio. | media | da verificare |
@@ -91,6 +92,8 @@ Dalla più importante.
 | NM-69 | `tube` e `sheet` nascono senza UV | `unwrap`, oppure `uv=(1,1)` sul foglio | media | visto accadere |
 | NM-70 | Una sola misura di mappe per tutto il file | Ridurre le mappe dopo | media | visto accadere |
 | NM-73 | `hair` non ha un tetto ai triangoli e `chain` sul pelo lascia anelli separati | Due modelli, uno pieno e uno lontano | media | visto accadere |
+| NM-74 | Il pelo non ha livelli di dettaglio: `export --lods` li scarta tutti | Tenere un filo su tre e allargarlo di tre volte; controllare la copertura | alta | visto accadere |
+| NM-75 | L'anteprima fedele non mostra usura dei bordi, sporco nelle fessure e occlusione | Esportare con --bake-materials e guardare il file esportato | alta | letto, non ancora provato |
 | NM-57 | La topologia automatica potrebbe non dare anelli chiusi abbastanza estesi | Anelli guida a mano: vedi NM-24. | media | da verificare |
 | NM-56 | `check-glb` non esamina le animazioni | `motion_check.py` di master-modeller per piedi e cicli; un validatore esterno per la struttura. | media | letto, non ancora provato |
 | NM-43 | Lo spostamento della superficie esiste solo in cottura, non in resa | Cuocere a ogni prova. | bassa | letto, non ancora provato |
