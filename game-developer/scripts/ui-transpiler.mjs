@@ -101,10 +101,12 @@ ${handlers}
 
 // The owner's folder for the interface (.gds/project.json "layout", gds_paths.py content), else the one an old project already has.
 function uiFolder() {
-  try {
-    const p = JSON.parse(fs.readFileSync("./.gds/project.json", "utf8"));
-    if (p.layout && p.layout.ui) return p.layout.ui;
-  } catch { /* nothing recorded */ }
+  if (fs.existsSync("./.gds/project.json")) {
+    let p;
+    try { p = JSON.parse(fs.readFileSync("./.gds/project.json", "utf8").replace(/^\uFEFF/, "")); }
+    catch (e) { console.error(`.gds/project.json è rovinato (${e.message}): non so in che cartella va l'interfaccia. Rimetti .gds/project.json.bak o la versione di git.`); process.exit(2); }
+    if (p?.layout?.ui) return p.layout.ui;
+  }
   const old = ["./Assets/_Game", "./Assets/Game"].find((d) => fs.existsSync(d));
   return old ? `${old}/UI` : "./Assets/UI";
 }

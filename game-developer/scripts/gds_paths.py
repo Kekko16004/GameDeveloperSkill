@@ -133,13 +133,28 @@ def display(project, path):
 
 # ---------------------------------------------------------------- project.json and the content root
 
+class Damaged(SystemExit):
+    """.gds/project.json is there and cannot be read: the program that needs it stops with this sentence. A guess would send files to the
+    wrong folders, change who decides, and the next write would erase the owner's answers."""
+
+
 def load_project(project):
-    try:
-        with open(os.path.join(work_dir(project), PROJECT_JSON), encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    """{} when nothing is recorded yet. A file that is there and cannot be read raises Damaged, for readers and writers alike."""
+    p = os.path.join(work_dir(project), PROJECT_JSON)
+    if not os.path.lexists(p):
         return {}
+    try:
+        with open(p, encoding="utf-8-sig") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+        why = "non è un oggetto JSON"
+    except (OSError, ValueError) as e:
+        why = e
+    rel = WORK + "/" + PROJECT_JSON
+    back = (f"rimetti {rel}.bak (l'ultima versione buona) o quella di git" if os.path.exists(p + ".bak") else
+            "rimetti la versione di git; se non c'è, spostalo da parte e riscrivi le risposte del proprietario con `content --set` e `workflow` (sono in GDD.md e DECISIONI.md)")
+    raise Damaged(f"{rel} è rovinato ({why}). Non l'ho toccato. Cartelle e modo di lavorare non si indovinano: {back}")
 
 
 def save_project(project, data):
@@ -148,6 +163,8 @@ def save_project(project, data):
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=1, sort_keys=True)
         f.write("\n")
+    if os.path.exists(p):                                  # the answers just read were valid: keep them one step back
+        shutil.copyfile(p, p + ".bak")
     os.replace(tmp, p)
     return p
 
@@ -471,6 +488,7 @@ def init_direction(project):
 
 def resolve(project):
     """What the folder is, without writing anything."""
+    load_project(project)                                  # damaged answers are said here, at the first command, not at the first wrong folder
     ours = [n for n in (os.path.join(WORK, PROJECT_JSON), "GDD.md", "GAME_TASKS.md", os.path.join(WORK, "GAME_TASKS.md")) if os.path.exists(os.path.join(project, n))]
     if ours or dr.found(project):
         kind, step = "ours", "/resumegame"
@@ -575,6 +593,14 @@ def main(argv=None):
     m.add_argument("project")
     m.add_argument("--apply", action="store_true")
     a = ap.parse_args(argv)
+    try:
+        return run(ap, a)
+    except Damaged as e:
+        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return 2
+
+
+def run(ap, a):
     if a.cmd == "where":
         out = {"read": read_path(a.project, a.rel), "write": write_path(a.project, a.rel, make_dirs=False)}
     elif a.cmd == "resolve":

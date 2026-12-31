@@ -2,6 +2,8 @@
 """Offline tests of gds_paths.py (.gds/ working folder, old root folders, the content root and its layout):  python scripts/tests/test_gds_paths.py"""
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -94,6 +96,62 @@ class DirectionState(unittest.TestCase):
                 self.assertEqual(gp.init(d)["direction"], "legacy")
                 self.assertIsNone(dr.load(d))
                 self.assertTrue(dr.gate(d)["ok"])
+
+
+class DamagedAnswers(unittest.TestCase):
+    """A file that cannot be read is not a file that is missing: nobody goes on with a guess and nobody writes over it."""
+    CUT = '{"engine": "nucleon", "workflow": {"mode": "director"}, "folders": {"levels": "Mondo/Livelli"'
+
+    def cli(self, *a):
+        r = subprocess.run([sys.executable, "-B", gp.__file__, *a], capture_output=True, text=True, encoding="utf-8")
+        self.assertNotIn("Traceback", r.stderr)
+        return r.returncode, json.loads(r.stdout.strip().splitlines()[-1])
+
+    def test_every_command_stops_and_the_file_stays(self):
+        for text in (self.CUT, "", "[]", "null", "{\x00"):
+            with tempfile.TemporaryDirectory() as d:
+                p = touch(d, ".gds", "project.json", text=text)
+                touch(d, "x.ncproject")                                             # the engine is known without the file: it must still be said
+                for a in (("resolve", d), ("workflow", d), ("workflow", d, "--mode", "director"), ("content", d), ("content", d, "--set", "project"),
+                          ("backend", d, "--set", "nmodeller"), ("fun-gate", d, "salto", "--passed-by", "owner"), ("dir", d, "levels")):
+                    code, out = self.cli(*a)
+                    self.assertEqual((code, out["ok"]), (2, False), (a, out))
+                    self.assertIn("project.json è rovinato", out["error"])
+                self.assertEqual(open(p, encoding="utf-8").read(), text)
+
+    def test_missing_is_still_a_question_and_a_bom_is_not_damage(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.cli("workflow", d)[1]["ask"], True)
+            touch(d, ".gds", "project.json", text="\ufeff" + '{"engine": "nucleon", "workflow": {"mode": "director"}}')
+            self.assertEqual(self.cli("workflow", d)[1]["mode"], "director")
+
+    def test_the_last_good_answers_are_one_step_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            gp.set_content(d, "project", "nucleon", folders={"levels": "Content/Mondo"})
+            gp.set_workflow(d, mode="director")
+            p = os.path.join(d, ".gds", "project.json")
+            open(p, "w").write(self.CUT)
+            self.assertIn("project.json.bak", self.cli("resolve", d)[1]["error"])
+            os.replace(p + ".bak", p)
+            self.assertEqual(gp.content_root(d)["layout"]["levels"], "Content/Mondo")
+
+    def test_the_other_scripts_stop_with_the_same_sentence(self):
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, ".gds", "project.json", text=self.CUT)
+            touch(d, ".gds", "GAME_TASKS.md", text="| ID | Fase | Descrizione | Spec / File | Evidenza | Dipende | Ed | Stato | Inizio | Durata | Note |\n|---|---|---|---|---|---|---|---|---|---|---|\n| TASK-001 | SYS | x | `a.lua` | | | no | [ ] | | | phase:systems |\n")
+            r = subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(gp.__file__), "brief.py"), "--project", d, "TASK-001"], capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("project.json è rovinato", r.stdout + r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not here")
+    def test_the_interface_is_not_written_in_a_guessed_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            touch(d, ".gds", "project.json", text=self.CUT)
+            a = [touch(d, "a.html", text="<div class='x'>ciao</div>"), touch(d, "a.css", text=".x{color:red}")]
+            r = subprocess.run(["node", os.path.join(os.path.dirname(gp.__file__), "ui-transpiler.mjs"), *a], cwd=d, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertFalse(os.path.exists(os.path.join(d, "Assets")))
 
 
 class ContentRoot(unittest.TestCase):
