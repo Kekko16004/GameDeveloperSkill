@@ -98,7 +98,7 @@ Nucleon: `Content/Scripts/gds_telemetry.lua` (`ncli setup`): registra solo con i
 
 ## Catture per store e trailer
 
-Nucleon: `ncli capture plan.json` (harness `gds_capture.lua`) in Play vero: camera (`position`/`lookAt`/`fov`, `follow`), tasti premuti come un giocatore, HUD nascosto, sequenze di frame → GIF (con Pillow). `manifest.json` etichetta ogni file `produced: real-play`. Dall'editor la foto è la vista di gioco (MCP); per le misure da store (1920×1080) `ncli capture plan.json --write-only <cartella del gioco pacchettizzato>` e si avvia il gioco.
+Nucleon: `ncli capture plan.json` (harness `gds_capture.lua`) in Play vero: camera (`position`/`lookAt`/`fov`, `follow`), tasti premuti come un giocatore, HUD nascosto, 40 fotogrammi fermi dopo ogni spostamento della camera (`settle`: pelo, lucidi e luce rimbalzata si formano lì; prima si giudicavano al buio), sequenze di frame → GIF (con Pillow). `manifest.json` etichetta ogni file `produced: real-play`. Dall'editor la foto è la vista di gioco (MCP); per le misure da store (1920×1080) `ncli capture plan.json --write-only <cartella del gioco pacchettizzato>` e si avvia il gioco.
 
 ## Catture fedeli alle regole
 

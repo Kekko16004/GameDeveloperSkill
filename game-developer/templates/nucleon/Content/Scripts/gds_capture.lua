@@ -4,7 +4,8 @@
 -- hides UI documents; it never touches timers, score, spawns or the game state. Every shot is labelled real-play.
 -- Shot fields: name, at (seconds of play), camera ("player" | {position, lookAt, fov} | {follow = "pawn", offset}),
 -- hide (UI documents to hide, e.g. {"UI/hud.rml"}), press (key held for `hold` s before the shot), frames + interval
--- (a GIF sequence), wait (extra seconds after the camera move). One log line per file:
+-- (a GIF sequence), wait (extra seconds after the camera move), settle (frames after a camera move before the picture: 40;
+-- fur, gloss and bounced light build up over them, at 25 a coat is still 5 % dark; a shot with `press` waits 3). One log line per file:
 --   GDS-CAPTURE shot <name> <file> ok|failed      ...      GDS-CAPTURE DONE shots=<n> failed=<m>
 local f = io.open("Saved/gds-capture.lua", "rb")
 if not f then return end
@@ -32,8 +33,8 @@ local function setCamera(cam)
 end
 
 local seq = 0
+local function waitFrames(n) for _ = 1, n do Wait(0) end end
 local function shoot(file)
-  Wait(0) Wait(0) Wait(0)   -- let the frame with the new camera be drawn
   if not plan.viaEditor then return TakeScreenshot(file) end   -- packaged / standalone: the game window
   -- Play In Editor: TakeScreenshot would grab the whole editor window, so ncli captures the game viewport (MCP
   -- capture_viewport) when it reads the "ready" line, and answers by creating Saved/gds-capture-ack-<n>
@@ -71,13 +72,15 @@ CreateThread(function()
     local camOk, camErr = pcall(setCamera, s.camera)
     if not camOk then print(("GDS-CAPTURE note %s: camera %s"):format(s.name, tostring(camErr))) end
     if s.wait then waitSeconds(s.wait) end
+    local moved = s.camera ~= nil and s.camera ~= "player" and not s.press
+    waitFrames(math.max(3, s.settle or (moved and 40 or 3)))   -- (3: the frame with the new camera is drawn)
     local n = s.frames or 1
     for k = 1, n do
       local file = n > 1 and ("%s/%s_%03d.png"):format(out, s.name, k) or ("%s/%s.png"):format(out, s.name)
       local ok = shoot(file)
       if ok then ok_n = ok_n + 1 else fail_n = fail_n + 1 end
       print(("GDS-CAPTURE shot %s %s %s"):format(s.name, file, ok and "ok" or "failed"))
-      if k < n then waitSeconds(s.interval or 0.08) end
+      if k < n then waitSeconds(s.interval or 0.08) waitFrames(3) end
     end
     for _, doc in ipairs(s.hide or {}) do pcall(ShowUI, doc) end
     if s.camera and s.camera ~= "player" then pcall(ResetCamera) end

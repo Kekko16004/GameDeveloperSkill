@@ -55,4 +55,4 @@ Pass: no score under 3 and an average of at least 3.4: `scene_passes.py score --
 - The same prop copied in a row; three rocks, three sizes, same rotation.
 - Textures that are photos of a pattern without height or roughness: a sticker on plastic ([surfaces.md](surfaces.md)).
 - Pictures from new angles after every pass: nobody can compare them.
-- Speckle and stair-stepped edges in the evidence: wait for the temporal filter to settle (30 still frames) and photograph at twice the size.
+- Speckle and stair-stepped edges in the evidence: wait for the picture to settle (40 still frames) and photograph at twice the size.

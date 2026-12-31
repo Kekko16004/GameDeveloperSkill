@@ -40,7 +40,8 @@ MOVING = ("06", "07", "09", "10", "11")       # these need a sequence too: one p
 COLUMNS = ("N.", "Tecnica", "Scena e istante", "Controllo", "Metodo richiesto", "Metodo effettivo", "Prove", "Giudizio visivo", "Costo ms",
            "Limite", "Gap", "Stato")
 SQUARE, SEEN = 8, 0.01                         # a verified pair differs, to the eye, on at least this share of the picture
-READY, SETTLE = 6, 14                          # frames before the clock of a case starts, then frames with everything still
+READY, SETTLE = 6, 40                          # frames before the clock of a case starts, then frames with everything still (fur, gloss and bounced light
+                                               # build up over them: at 25 a coat still misses 5 % of its light)
 NOT_COPIED = {".git", ".gds", ".nucleon", "Saved", "launch", "node_modules"}
 
 
