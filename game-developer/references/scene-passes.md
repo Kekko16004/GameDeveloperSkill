@@ -22,7 +22,7 @@ python SKILL/scripts/scene_passes.py status|check|board --scene rooftops
 |---|---|---|
 | `forms` | grey masses only | one dominant shape, three depths, the route reads in a 160 px picture. No grid: heights differ 15-30 %, walls and roofs turn 2-7 degrees |
 | `secondary` | eaves, chimneys, dormers, gutters, frames, thickness | no plane wider than 3 m without something that casts a shadow; roofs sag 1-3 %; nothing is thinner than it would be in life |
-| `contact` | where two things meet | bases, corners and joints have trim, dirt, moss, debris or snow; nothing stands on a perfect line |
+| `contact` | where two things meet | bases, corners and joints have trim, dirt, moss, debris or snow; nothing stands on a perfect line; **what stands free would stay up**: look at it from the side and the back, `--things MODELS` measures it (`stand_check.py`) |
 | `materials` | surfaces at three scales | tone over 1-5 m, pattern over 10-50 cm, grain under 5 mm; colour, normal and roughness change together; no repeat visible from `play`; wet and dry differ. `close` takes `--surfaces MODELS` and refuses what looks like plastic ([surfaces.md](surfaces.md)) |
 | `story` | dressing in groups of 3, 5, 7 | someone lives here: three things say who. Busy, medium and quiet areas about 10/30/60; one spot worth a stop |
 | `accident` | what time and people did | missing and crooked pieces, chips where things hit, streaks under metal, one repair. Never the same on two sides |

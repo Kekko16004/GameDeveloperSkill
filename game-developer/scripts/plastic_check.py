@@ -51,6 +51,15 @@ def kind_of(name):
     return "finished wood" if kind == "raw wood" and FINISHED.search(name) else kind
 
 
+def eight_bits(image):
+    """A picture of 16 or 32 bits per texel at the scale of the others: Pillow would cut it at 255 and read every roughness as 1."""
+    if not image.mode.startswith(("I", "F")):
+        return image
+    a = np.asarray(image, np.float64)
+    top = 1.0 if image.mode == "F" and a.max() <= 1 else 65535.0
+    return Image.fromarray(np.clip(np.rint(a / top * 255), 0, 255).astype(np.uint8))
+
+
 def lean(normal, scale=1.0, used=None):
     """Mean angle in degrees between the mapped normals and the surface, over the texels in use."""
     n = (np.asarray(normal.convert("RGB"), np.float32) - 128) / 127
@@ -116,7 +125,7 @@ def picture(gltf, binary, slot):
     except (KeyError, IndexError):
         return None                                                               # a picture kept outside the file, or in a format of its own
     at = view.get("byteOffset", 0)
-    return Image.open(io.BytesIO(binary[at:at + view["byteLength"]]))
+    return eight_bits(Image.open(io.BytesIO(binary[at:at + view["byteLength"]])))
 
 
 def numbers(gltf, binary, index):
@@ -187,7 +196,7 @@ def judge_unity(root, only="*"):
     def opened(guid):
         try:
             image = Image.open(where[guid])
-            image.load()
+            image = eight_bits(image)
             image.thumbnail((1024, 1024))
             return image
         except (KeyError, OSError):
@@ -246,8 +255,8 @@ def main(argv=None):
     elif arg.unity:
         rows = judge_unity(arg.unity, arg.only)
     else:
-        rough = middle(Image.open(arg.rough).convert("L")) if arg.rough else 0.6
-        rows = {arg.name or "maps": (["maps"], *verdict(arg.name, lean(Image.open(arg.normal)) if arg.normal else None, 1 - rough if arg.smoothness else rough))}
+        rough = middle(eight_bits(Image.open(arg.rough)).convert("L")) if arg.rough else 0.6
+        rows = {arg.name or "maps": (["maps"], *verdict(arg.name, lean(eight_bits(Image.open(arg.normal))) if arg.normal else None, 1 - rough if arg.smoothness else rough))}
     bad = 0
     for name, (parts, refused, lines) in rows.items():
         if any(fnmatch.fnmatchcase(n, p.strip()) for n in [name, *parts] for p, _, _ in allowed):

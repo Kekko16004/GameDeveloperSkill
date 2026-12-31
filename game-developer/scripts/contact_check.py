@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""vendored from master-modeller scripts/contact_check.py, keep in sync
-contact_check.py - no floating parts: every part of a GLB must touch the rest of the model (any backend).
+"""contact_check.py - no floating parts: every part of a GLB must touch the rest of the model (any backend).
 
     python contact_check.py model.glb [--tol M] [--allow name,name] [--json]
 
@@ -9,11 +8,14 @@ gate can. It builds a contact graph (two parts touch when their surfaces come wi
 diagonal, at least 1 mm; a part with a vertex inside another closed part touches it), then reports every group that is not joined to
 the main one, with the nearest part and the gap. Exit 1 when a part floats; --allow lists parts that may float on
 purpose (a hovering pickup, a detached effect); exit 2 when the file cannot be read. World transforms of the whole node tree are applied.
+When nothing floats it adds one line if the thing would fall over on a floor (stand_check.py): right for what is held, hung or planted, a
+mistake for what stands. That line never changes the exit code.
 Needs numpy and scipy."""
 import argparse
 import json
 import struct
 import sys
+from pathlib import Path
 
 import numpy as np
 try:
@@ -51,7 +53,10 @@ def _accessor(j, binc, i):
     stride = bv.get("byteStride", 0) or dt.itemsize * nc
     raw = np.frombuffer(binc, np.uint8, count=stride * (a["count"] - 1) + dt.itemsize * nc, offset=start)
     rows = np.lib.stride_tricks.as_strided(raw, (a["count"], dt.itemsize * nc), (stride, 1))
-    return np.ascontiguousarray(rows).view(dt).reshape(a["count"], nc)
+    rows = np.ascontiguousarray(rows).view(dt).reshape(a["count"], nc)
+    if a.get("normalized") and dt.kind in "iu":                          # KHR_mesh_quantization
+        rows = np.maximum(rows / float(np.iinfo(dt).max), -1.0)
+    return rows
 
 
 def _local(nd):
@@ -290,6 +295,12 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": said}) if a.json else said)
         return 2
     r = check(parts, a.tol, tuple(x for x in a.allow.split(",") if x))
+    if not r["floating"] and not _read_glb(a.glb)[0].get("skins"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import stand_check
+        s = stand_check.judge({n: p for n, p in parts.items() if len(p[1])})
+        if s["state"] == "falls":
+            r["stand"] = stand_check.line(Path(a.glb).name, s)
     if a.json:
         print(json.dumps(r))
     else:
@@ -298,6 +309,8 @@ def main(argv=None):
         for f in r["floating"]:
             print("FLOATING %s: nearest %s (from %s), gap %.1f mm"
                   % ("+".join(f["parts"]), f["nearest"], f["from"], f["gap_m"] * 1000))
+        if "stand" in r:
+            print("note, unless it is held, hung or planted: " + " ".join(r["stand"].split()))
         print("ok" if not r["floating"] else "FAIL: %d floating group(s)" % len(r["floating"]))
     return 1 if r["floating"] else 0
 

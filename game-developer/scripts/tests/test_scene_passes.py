@@ -42,7 +42,7 @@ class Climb(unittest.TestCase):
 
     def close(self, step, verdict="better", judge="gd-reviewer", more=()):
         return self.run_("close", "--pass", step, "--verdict", verdict, "--weakest", "flat roofs", "--by", "gd-level-designer", "--judge", judge,
-                         *more or (("--surfaces", "flat: painted low-poly look") if step == "materials" else ()))
+                         *more or {"materials": ("--surfaces", "flat: painted low-poly look"), "contact": ("--things", "none: a street without furniture")}.get(step, ()))
 
     def start(self, *more):
         code, r = self.run_("init", "--sentence", "A courier's roofs after the rain", *more)
@@ -110,6 +110,24 @@ class Climb(unittest.TestCase):
         self.assertIn("1 of 1 materials look like plastic", self.close("materials", more=("--surfaces", str(assets)))[1]["error"])
         self.assertIn("in words", self.close("materials", more=("--surfaces", str(assets), "--allow", "OakBeam=ok"))[1]["error"])
         self.assertEqual(self.close("materials", more=("--surfaces", str(assets), "--allow", "OakBeam*=grain cut in the mesh"))[1]["closed"], "materials")
+
+    def test_contact_asks_whether_things_stand(self):
+        from test_stand_check import RIGHT, UPSIDE_DOWN, glb
+        self.start()
+        self.shoot("forms", 10, "before")
+        for i, step in enumerate(("forms", "secondary", "contact")):
+            self.shoot(step, 20 + i * 8)
+            if step != "contact":
+                self.close(step)
+        models = self.dir / "Models"
+        models.mkdir()
+        self.assertIn("--things", self.close("contact", more=("--change", "x"))[1]["error"])
+        self.assertIn("in words", self.close("contact", more=("--things", "none: yes"))[1]["error"])
+        self.assertIn("no .glb", self.close("contact", more=("--things", str(models)))[1]["error"])
+        glb(models / "Table.glb", RIGHT)
+        glb(models / "Photo.glb", UPSIDE_DOWN)
+        self.assertIn("1 of 2 things would fall", self.close("contact", more=("--things", str(models)))[1]["error"])
+        self.assertEqual(self.close("contact", more=("--things", str(models), "--allow", "Photo=screwed to the wall"))[1]["closed"], "contact")
 
     def test_cost_may_not_change_the_picture(self):
         self.start()

@@ -5,6 +5,7 @@
     scene_passes.py shot   --scene ID --pass forms --camera play --image FILE [--stage before|after]
     scene_passes.py close  --scene ID --pass forms --verdict better|same|worse --weakest TEXT --by NAME --judge NAME [--change TEXT]
     ... close --pass materials also takes --surfaces MODELS [--allow NAME=why] (references/surfaces.md)
+    ... close --pass contact also takes --things MODELS [--allow NAME=why]: what stands free has its weight over its feet (stand_check.py)
     scene_passes.py reopen --scene ID --pass light --why TEXT
     scene_passes.py score  --scene ID --judge NAME --values 4,3,3,4,3,4,3,3,4,3
     scene_passes.py status | check | board --scene ID
@@ -141,6 +142,32 @@ def surfaces(places, allow):
     return f"{len(rows)} materials measured"
 
 
+def things(places, allow):
+    """Would the free-standing things of the scene stay up? .glb files or folders of them, or 'none: why'."""
+    if not places:
+        raise ValueError("--things MODELS: the .glb files of what stands free, or their folder, for stand_check.py; or \"none: why\" when nothing does")
+    if places[0].startswith("none:"):
+        if len(places[0].split()) < 3:
+            raise ValueError("--things \"none: why\", in words")
+        return places[0]
+    try:
+        import stand_check
+    except ImportError as why:
+        raise ValueError(f"{why}: python -m pip install numpy scipy in the environment of this project, the balance of the things is measured") from why
+    reasons = [row.partition("=") for row in allow]
+    if any(len(w.split()) < 2 for _, _, w in reasons):
+        raise ValueError("--allow NAME=why, in words")
+    files = [f for place in map(Path, places) for f in (sorted(place.rglob("*.glb")) if place.is_dir() else [place])]
+    if not files or not all(f.is_file() for f in files):
+        raise ValueError(f"no .glb in {', '.join(places)}")
+    rows = [(f.stem, r) for f in files for r in stand_check.judge_file(f)]
+    down = [stand_check.line(r["name"], r).split(". ")[0].replace("FALLS    ", "") for stem, r in rows if r["state"] == "falls"
+            and not any(fnmatch.fnmatchcase(n, p.strip()) for n in (stem, r["name"]) for p, _, _ in reasons)]
+    if down:
+        raise ValueError(f"{len(down)} of {len(rows)} things would fall over; turn them, or --allow NAME=\"hangs from the beam\": " + "; ".join(down[:6]))
+    return f"{len(rows)} things stand"
+
+
 def check(s):
     out = []
     for p in s.todo():
@@ -181,7 +208,8 @@ def main(argv=None):
     ap.add_argument("--by", help="who did the work of the pass")
     ap.add_argument("--judge", help="who compared the pictures; never the one who did the work")
     ap.add_argument("--surfaces", action="append", default=[], metavar="MODELS", help="to close `materials`: .glb files, a folder of them or Assets of Unity; or \"flat: why\"")
-    ap.add_argument("--allow", action="append", default=[], metavar="NAME=why", help="a material that is smooth on purpose")
+    ap.add_argument("--things", action="append", default=[], metavar="MODELS", help="to close `contact`: .glb files of what stands free, or their folder; or \"none: why\"")
+    ap.add_argument("--allow", action="append", default=[], metavar="NAME=why", help="a material that is smooth on purpose, a thing that is held, hung or planted")
     ap.add_argument("--why")
     ap.add_argument("--values")
     a = ap.parse_args(argv)
@@ -240,6 +268,8 @@ def main(argv=None):
                 raise ValueError("; ".join(bad))
             if a.step == "materials" and a.verdict == "better":
                 e["surfaces"] = surfaces(a.surfaces, a.allow)
+            if a.step == "contact" and a.verdict == "better":
+                e["things"] = things(a.things, a.allow)
             e["tries"] = e.get("tries", 0) + 1
             s.d["history"].append({"at": now(), "event": a.verdict, "pass": a.step, "weakest": a.weakest, "by": a.by.strip(), "judge": a.judge.strip(), "change": a.change or ""})
             if a.verdict == "better":
