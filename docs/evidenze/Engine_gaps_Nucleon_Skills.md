@@ -1,14 +1,14 @@
 # Lacune note di NucleonEngine, NucleonModeller e delle due skill
 
-Aggiornato: 31 dicembre 2026. Serve a chi lavora con le skill: dice che cosa può andare storto e che cosa fare intanto.
+Aggiornato: 1 gennaio 2027. Serve a chi lavora con le skill: dice che cosa può andare storto e che cosa fare intanto.
 
 NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difetti visti da fuori e la soluzione provvisoria, non i dettagli interni. Gli ID sono gli stessi del registro completo.
 
 | Programma o skill | Lacune aperte | di cui corrette e non ancora uscite | Già risolte |
 |---|---|---|---|
-| NucleonModeller | 18 | 2 | 81 |
-| NucleonEngine | 46 | 7 | 26 |
-| master-modeller | 5 | 2 | 37 |
+| NucleonModeller | 14 | 0 | 95 |
+| NucleonEngine | 32 | 1 | 49 |
+| master-modeller | 2 | 0 | 41 |
 | game-developer | 0 | 0 | 42 |
 
 ## Come leggere lo stato
@@ -23,10 +23,10 @@ NucleonEngine e NucleonModeller sono programmi non pubblici: qui ci sono i difet
 ## Le cinque distanze più visibili
 
 1. **Un protagonista che regge da vicino: prima la forma, poi il pelo.** È ciò che si nota per primo: visi e animali costruiti in fretta sembrano pupazzi. *Intanto:* aprire prima le guide sui personaggi, cercare le misure vere in due fonti, giudicare in grigio e far guardare il risultato a chi non l'ha costruito. (MM-25, MM-28)
-2. **Immagine pulita anche quando si muove.** Appena la camera gira brulicano le zone appena scoperte, le fughe bagnate e i riflessi stretti; un cavo sottile sparisce. *Intanto:* giudicare una sequenza e non una foto, allargare cavi e ringhiere lontani, evitare superfici molto lucide con rilievo fitto. (NE-31, NE-10, NE-16, NE-13, NE-30, NE-35)
-3. **Luce vera dentro il pelo, sulla pelle e negli occhi.** Il pelo resta chiaro fino alla radice, e la pelle di chi si muove sembra plastica. *Intanto:* scurire la radice nel colore e provare `NC_HAIR_ENV` e `NC_SSS_SKINNED` nel file del progetto. (NE-14, NE-12, NE-29)
-4. **Lampade, ombre e riflessi che non tradiscono la scena.** Disco a gradini nella nebbia attorno alle luci, ombre vicine ancora a gradini, pozze che non riflettono la luce dei lampioni. *Intanto:* materiali luminosi vicino all'acqua, `spotResolution=1024` se le lampade importanti sono più di una. (NE-15, NE-04, NE-17)
-5. **Movimento che reagisce, e controlli che si accorgono degli errori.** Gli errori che nascono solo mentre si gioca, passando da una clip all'altra, si trovano tardi. *Intanto:* dare le molle a coda, orecchie e ciocche nel modellatore, e lanciare i controlli sulle clip prima di portare il file nel motore. (NE-06)
+2. **Immagine pulita anche quando si muove.** Appena la camera gira brulicano le zone appena scoperte, le fughe bagnate e i riflessi stretti; un cavo sottile sparisce. *Intanto:* giudicare una sequenza e non una foto, allargare cavi e ringhiere lontani, evitare superfici molto lucide con rilievo fitto. (NE-31, NE-35)
+3. **Luce vera dentro il pelo, sulla pelle e negli occhi.** Il pelo resta chiaro fino alla radice, e la pelle di chi si muove sembra plastica. *Intanto:* scurire la radice nel colore e provare `NC_HAIR_ENV` e `NC_SSS_SKINNED` nel file del progetto. (NE-29)
+4. **Lampade, ombre e riflessi che non tradiscono la scena.** Disco a gradini nella nebbia attorno alle luci, ombre vicine ancora a gradini, pozze che non riflettono la luce dei lampioni. *Intanto:* materiali luminosi vicino all'acqua, `spotResolution=1024` se le lampade importanti sono più di una. (NE-74, NE-71, NE-68, NE-64)
+5. **Movimento che reagisce, e controlli che si accorgono degli errori.** Gli errori che nascono solo mentre si gioca, passando da una clip all'altra, si trovano tardi. *Intanto:* dare le molle a coda, orecchie e ciocche nel modellatore, e lanciare i controlli sulle clip prima di portare il file nel motore. (NE-79)
 
 ## NucleonEngine
 
@@ -34,52 +34,38 @@ Dalla più importante.
 
 | ID | Che cosa succede | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|
-| NE-14 | Il pelo non fa ombra dentro la propria massa | Scurire la radice nel colore. È un trucco: non segue la luce. | alta | letto, non ancora provato, correzione in corso |
 | NE-31 | In movimento restano puntini e rumore: zone appena scoperte, fughe bagnate, riflessi stretti | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere, correzione in corso |
-| NE-12 | La diffusione sotto la pelle è spenta sui personaggi animati | Accendere `NC_SSS_SKINNED` nel file del progetto. Effetto e costo su un personaggio animato non misurati. | alta | letto, non ancora provato, correzione in corso |
-| NE-15 | Ombre locali a blocchetti e ombre morbide spente nel profilo Balanced | `renderProfileValues={softShadows=true, spotResolution=1024}`. Il costo su scheda grafica non è stato misurato qui. | alta | visto accadere, correzione in corso |
 | NE-29 | Manca un asset di fili veri con disegno dedicato | Pelo a triangoli dal modellatore. Pesa: 223 MB per 873.000 peli. | alta | letto, non ancora provato, correzione in corso |
-| NE-10 | Un cavo largo un quarto di pixel quasi sparisce | Allargare il cavo da lontano. Oppure `featureToggles={NC_TAA_FIXED_SAMPLE=true}` nel progetto: torna il cavo, ma tornano i puntini su pelo e bordi. | media | visto accadere, correzione in corso |
-| NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Fotografare il manto fermo dal fotogramma 64 in poi. Da lontano ciocche piatte, `hair_cards(manto, fit=true)`, al posto dei fili: indicazione non ancora provata. | alta | visto accadere |
-| NE-16 | L'ombra di una lampada a punto ha cuciture fra le facce del cubo e gradini a luce radente | `spotResolution=1024`: a 512 i gradini sono circa il doppio. La cucitura resta. | media | visto accadere, correzione in corso |
-| NE-13 | `NC_HAIR_DITHER` acceso aggiunge grana quadrettata alle carte con texture | Interruttore spento. Il bordo delle carte resta più netto. | media | visto accadere, correzione in corso |
-| NE-04 | Attorno alle luci puntiformi la nebbia disegna un disco a bordo netto e a gradini | Densità 0,006, `local` 0,5, raggi più larghi del visibile. Si perde intensità del fascio. I valori di `fogScatter` provati allora non avevano effetto (NE-33): la forza è `volumetricScattering`. | media | visto accadere, correzione in corso |
-| NE-17 | Con le ombre in atlante il raggio della sorgente è uno per tutte le lampade | Un `lightSize` di compromesso per tutta la scena. | media | letto, non ancora provato, correzione in corso |
-| NE-06 | Il player Linux avviato da riga di comando parte come server dedicato: i tasti simulati non arrivano al gioco | Finestra nascosta 160x90 in resa `classic`. Costa una resa inutile e serve uno schermo virtuale. | alta | visto accadere, correzione in corso |
+| NE-35 | Il pelo si spezza in puntini quando il filo è più sottile di un pixel | Fotografare il manto fermo dal fotogramma 64 in poi. Da lontano ciocche piatte, `hair_cards(manto, fit=true)`, al posto dei fili: indicazione non ancora provata. | alta | visto accadere, correzione in corso |
 | NE-07 | Il player software usa oltre 2 GB anche con una scena quasi vuota | Nessuna trovata: ridurre texture, cielo e ombre non è bastato. | media | da verificare, correzione in corso |
 | NE-42 | La luce che attraversa il pelo passa anche attraverso il corpo | Nelle inquadrature di spalle mettere hairBacklit a 0 e aggiungere un riempimento debole dal lato della camera. | alta | visto accadere, correzione in corso |
-| NE-43 | Un bordo d'ombra quasi parallelo alla griglia della mappa fa i dentini a sega | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | corretto, non ancora uscito, correzione pronta |
 | NE-44 | Le superfici ruvide lontane scintillano perché la rugosità dei mip non conta le normali perse | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato, correzione in corso |
-| NE-45 | Con NTU e TSR restano puntini nelle zone appena scoperte | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato |
-| NE-47 | Dove una luce sfiora il manto il pelo si riempie di scacchi a bordo netto | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere, correzione in corso |
+| NE-45 | Con NTU e TSR restano puntini nelle zone appena scoperte | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato, correzione in corso |
 | NE-49 | Le mappe di colore dentro un modello vengono compresse in BC1 e mostrano blocchi da vicino | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | letto, non ancora provato, correzione in corso |
 | NE-50 | Un materiale senza texture perde UV e tangenti: il pelo non riceve la direzione dei fili | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere, correzione in corso |
 | NE-51 | Al primo avvio gli oggetti compaiono tardi: ogni variante dello shader principale costa da 7 a 22 s di compilazione | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | visto accadere, correzione in corso |
 | NE-52 | Da lontano il rilievo si perde nei livelli piccoli delle normali e il riflesso torna liscio | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato |
 | NE-53 | Ogni mappa di una decalcomania è ridotta a 256 x 256: bordi molli o a gradini sui segni grandi | Nessuna provata. Giudicare sempre una sequenza, non una foto. | alta | letto, non ancora provato |
-| NE-58 | L'esposizione automatica si assesta durante la ripresa, non prima | Esposizione fissa per l'inquadratura. | alta | corretto, non ancora uscito, correzione pronta |
-| NE-59 | Una traccia camera non può tenere a fuoco un personaggio | Uno script che scrive dofTrackPoint, con l'opzione -scripts. | alta | corretto, non ancora uscito, correzione pronta |
-| NE-67 | Un evento mandato dal server in `onPlayerJoined` si perde | Nessuna provata. | alta | visto accadere, correzione in corso |
-| NE-68 | Le ombre di contatto escono nere, a puntini e con il bordo a scalini | Nessuna provata. | media | visto accadere |
-| NE-69 | Materiali a strati, Substrate, Toon, domini e spostamento dei vertici risultano scritti e mai eseguiti | Nessuna provata. | media | letto, non ancora provato |
-| NE-70 | La cornea trasparente tinge l'occhio di rosso da mezza distanza | Nessuna provata. | alta | corretto, non ancora uscito, correzione pronta |
-| NE-71 | Triangoli scuri grandi sulla palpebra di un personaggio | Nessuna provata. | alta | visto accadere, correzione in corso |
+| NE-68 | Le ombre di contatto escono nere, a puntini e con il bordo a scalini | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-69 | Materiali a strati, Substrate, Toon, domini e spostamento dei vertici risultano scritti e mai eseguiti | Nessuna provata. | media | letto, non ancora provato, correzione in corso |
+| NE-71 | Triangoli scuri su palpebre e superfici curve sotto una lampada | Nessuna provata. | alta | visto accadere, correzione in corso |
 | NE-72 | In un gioco impacchettato un modello virtualizzato con normali o ruvidità tiene in memoria tutte le pagine | Nessuna provata. | media | visto accadere, correzione in corso |
-| NE-01 | Lo scatto da riga di comando mostra il riquadro dei fotogrammi al secondo e il logo del motore | `hideWatermark()` e `hideFramerate()` chiamati dal gioco. Costo nullo. Limite: ogni progetto deve ricordarsene. | bassa | visto accadere, correzione in corso |
-| NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima | `NC_AUTOOPT_LODS=0` nelle prove. Si perdono i livelli di dettaglio. | media | da verificare, correzione in corso |
-| NE-25 | Il motore non conferma se la diffusione sotto la superficie è stata eseguita | Stato del materiale più confronto d'immagine. Prova indiretta. | bassa | visto accadere, correzione in corso |
-| NE-30 | La striscia d'ombra nel fascio segue l'oggetto in ritardo | Oggetti e luci più lenti nel fascio. | bassa | visto accadere, correzione in corso |
-| NE-40 | A pochi fotogrammi al secondo le texture restano piccole per oltre un minuto | Scartare i primi 40 fotogrammi di ogni ripresa e controllare che nel registro non restino righe «[stuck]». | media | visto accadere, correzione in corso |
-| NE-46 | Con FSR i puntini in ingresso passano nell'immagine finale | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato |
-| NE-48 | Ombre a raggi e mappe virtuali accese non fanno nulla nel percorso Standard, senza avviso | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | visto accadere |
+| NE-74 | Le ombre del sole si ridisegnano tutte a ogni fotogramma, anche a camera ferma | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-77 | Illuminato di taglio il manto resta troppo chiaro | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-78 | Il bianco dell'occhio in ombra diventa una macchia blu scura nell'angolo | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-79 | Molte prove con immagini non girano in automatico su nessuna scheda grafica | Nessuna provata. | media | letto, non ancora provato, correzione in corso |
+| NE-46 | Con FSR i puntini in ingresso passano nell'immagine finale | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato, correzione in corso |
+| NE-48 | Ombre a raggi e mappe virtuali accese non fanno nulla nel percorso Standard, senza avviso | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | visto accadere, correzione in corso |
 | NE-54 | I vertici di .ncmesh sono in float pieni: 48 byte l'uno, il doppio del necessario | Nessuna provata. Giudicare sempre una sequenza, non una foto. | media | letto, non ancora provato, correzione in corso |
-| NE-55 | Vertici in float anche nella memoria della scheda video | Nessuna provata. Giudicare sempre una sequenza, non una foto. | bassa | letto, non ancora provato |
-| NE-56 | La schermata di caricamento finisce nel primo fotogramma di un filmato avviato dal gioco | Usare il comando dell'editor, o scartare il primo fotogramma. | media | corretto, non ancora uscito, correzione pronta |
-| NE-57 | Rendere solo un intervallo salta gli eventi che lo precedono | Partire un secondo prima e buttarlo. | media | corretto, non ancora uscito, correzione pronta |
-| NE-60 | Una luce non può avere la lista dei soli oggetti che illumina | Assegnare i canali a mano su luci e oggetti. | media | letto, non ancora provato |
+| NE-55 | Vertici in float anche nella memoria della scheda video | Nessuna provata. Giudicare sempre una sequenza, non una foto. | bassa | letto, non ancora provato, correzione in corso |
+| NE-60 | Una luce non può avere la lista dei soli oggetti che illumina | Assegnare i canali a mano su luci e oggetti. | media | letto, non ancora provato, correzione in corso |
 | NE-61 | Una cattura fatta dal gioco non aspetta che la luce sia assestata | Contare 40 fotogrammi prima della cattura. | media | corretto, non ancora uscito, correzione pronta |
 | NE-64 | Con un oggetto vicinissimo alla camera, due superfici lontane e vicine fra loro si confondono | Tenere le pareti lontane a più di mezzo metro fra loro, o fissare il Near Clip di quella camera. | bassa | visto accadere, correzione in corso |
-| NE-73 | I ciuffi d'erba della scena d'esempio sono quasi neri alla base e si staccano dal prato | Nessuna provata. | media | visto accadere |
+| NE-73 | I ciuffi d'erba della scena d'esempio sono quasi neri alla base e si staccano dal prato | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-75 | Con il gruppo 2 e le ombre di prima una maglia sottile resta più chiara del 23 % | Nessuna provata. | bassa | visto accadere, correzione in corso |
+| NE-76 | In OpenGL con il driver software il player arriva a 3,2 GiB con tre oggetti e viene chiuso in un contenitore da 4 | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-80 | Un modello .glb scritto dallo script e caricato subito viene letto vuoto | Nessuna provata. | media | visto accadere, correzione in corso |
+| NE-81 | Una chiave di configurazione sbagliata viene ignorata in silenzio | Nessuna provata. | media | visto accadere, correzione in corso |
 
 ## NucleonModeller
 
@@ -88,23 +74,19 @@ Dalla più importante.
 | ID | Che cosa succede | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|
 | NM-33 | La resa fedele è lenta e il pelo non lascia passare la luce | Toppe piccole al posto del personaggio intero. | media | visto accadere, correzione in corso |
-| NM-64 | Un pezzo di legno fatto di più parti ha una sola direzione di vena | Tenere separati piano, colonna e gambe | media | visto accadere |
-| NM-88 | I materiali a nodi possono uscire con il disegno e senza rilievo: sembrano plastica, e nessuno avvisa | `plastic_check.py` delle skill, poi `strength=1` e profondità vera in metri | alta | visto accadere |
-| NM-92 | Un maglione esportato per il gioco mostra una striscia, gradini e un buco sotto l'ascella | Usare la versione a punti veri, o un capo senza maniche | alta | visto accadere, correzione in corso |
-| NM-93 | Con alcune misure d'occhio `lids()` torna alle palpebre vecchie, in un pezzo solo | Cambiare il raggio dell'occhio di mezzo millimetro | alta | visto accadere, correzione in corso |
-| NM-95 | Sotto il tetto di una casa di `building()` il muro e l'ultimo solaio stanno sullo stesso piano | Coprire la fascia con una cornice | alta | visto accadere, correzione in corso |
-| NM-96 | Le case di `building()` sono scatole: tetto senza spessore, finestre senza telaio né davanzale, solai a vista | Usare building() per la pianta e costruire la facciata a pezzi | alta | visto accadere, correzione in corso |
-| NM-98 | I materiali procedurali escono senza occlusione: un poro riflette il cielo come la superficie piana | Cuocere l'occlusione da un modello ad alta definizione | alta | visto accadere, correzione in corso |
 | NM-99 | Il contorno della testa umana è a tratti dritti su cranio, nuca, mandibola e orecchio | nessuno buono | alta | visto accadere, correzione in corso |
-| NM-100 | Nella resa `pbr` la pupilla è grigia e l'iride è velata | nessuno buono | alta | visto accadere, correzione in corso |
 | NM-101 | L'orecchio umano è una conca liscia senza pieghe, con macchie di colore su orecchio e mento | nessuno buono | alta | visto accadere, correzione in corso |
-| NM-43 | Lo spostamento della superficie esiste solo in cottura, non in resa | Cuocere a ogni prova. | bassa | letto, non ancora provato, correzione in corso |
-| NM-87 | Solo il pelo esce con i vertici compressi, il resto del modello in float pieni | Nessuno | media | corretto, non ancora uscito, correzione pronta |
-| NM-90 | Nessun controllo dice se un oggetto starebbe in piedi | Guardare di lato e da dietro | media | corretto, non ancora uscito |
-| NM-89 | `retopo` di una mano a pochi triangoli può uscire a 12-46 facce, in silenzio | Chiedere almeno 900 triangoli | media | visto accadere, correzione in corso |
-| NM-91 | Una forma casuale su cinquanta ha due incroci e tre triangoli rovesciati nell'atlante | Nessuno necessario: l'errore è sotto il pixel | bassa | visto accadere |
-| NM-94 | Dopo un'unione restano pochi punti che non cambiano la forma | Nessuno necessario | bassa | visto accadere, correzione in corso |
-| NM-97 | Fra un'isola e l'altra dell'atlante resta il nero oltre i primi 4 texel | Chiedere un riempimento più largo nella cottura | media | visto accadere, correzione in corso |
+| NM-102 | La pelle sotto un manto non prende il colore del pelo: con un manto più scuro traspare a puntini chiari | Scurire la pelle a mano dopo il manto | alta | visto accadere, correzione in corso |
+| NM-103 | Il manto non dice quanta pelle resta scoperta: sul tronco un animale finito ne mostrava un quarto | Alzare `cover=` a 3 o più sul tronco e guardare da vicino | alta | visto accadere, correzione in corso |
+| NM-109 | A palpebra mezza chiusa l'occhio diventa nero e perde il riflesso | Nessuna provata. | alta | visto accadere, correzione in corso |
+| NM-91 | Una forma casuale su cinquanta ha due incroci e tre triangoli rovesciati nell'atlante | Nessuno necessario: l'errore è sotto il pixel | bassa | visto accadere, correzione in corso |
+| NM-104 | Accanto al cordoncino di un cuscino l'ombra ha due tagli netti | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-105 | `mat()` con il nome del pezzo in una variabile non fa nulla e non lo dice | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-106 | Un `def` con testo su più righe rompe le valutazioni successive della sessione | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-107 | `bump(attr(...))` esce piatto e `displace=` rifiuta `attr()` | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-108 | La resa `--look pbr` ignora la trasparenza dei materiali a nodi | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-110 | L'angolo interno dell'occhio ha una pallina rosa e un incavo troppo scuro | Nessuna provata. | media | visto accadere, correzione in corso |
+| NM-111 | Un segnetto di 3 mm resta dove la cucitura delle mappe attraversa uno smusso | Nessuna provata. | bassa | visto accadere, correzione in corso |
 
 ## game-developer
 
@@ -120,10 +102,7 @@ Dalla più importante.
 | ID | Che cosa succede | File della skill | Che cosa fare intanto | Peso | Stato |
 |---|---|---|---|---|---|
 | MM-25 | Su volti e animali la versione della sera del 30 dicembre fa peggio della precedente | `SKILL.md`, `references/anatomy-forms.md`, `references/techniques/organic-forms.md` | Aggiornare la skill: le guide giuste ora vengono prima, ma l'effetto non è ancora provato. Per un volto o un animale aprire comunque prima `characters.md` e `character-detail-method.md`, e cercare le misure in due fonti. | alta | visto accadere, correzione in corso |
-| MM-28 | Capelli ricci, barba corta e basette: ricetta e soglie del controllo mai giudicate su un viso finito | `references/hair-and-fur.md`, `scripts/coat_check.py` | Usare `--kind hair` o `--kind beard` e guardare comunque il viso da vicino: un esito buono non è un giudizio. | media | letto, non ancora provato |
-| MM-32 | Il danno insegnato per intonaci e lamiere sembra un timbro | Guide su usura e superfici | Pelle continua spostata con `proc`, due soglie di distacco, rigonfiamento prima della rottura, materiale vero sotto. | media | visto accadere, correzione in corso |
-| MM-30 | Nessuna misura nativa per il passaggio sotto una volta né per il giunto di un bracciolo imbottito | `references/categories/architecture.md`, `references/categories/creatures.md` | Far passare la capsula del personaggio sotto la volta dentro il motore, e dire che la prova è quella. | media | corretto, non ancora uscito |
-| MM-42 | `stand_check.py` dichiara «esportato sdraiato» un oggetto a cui mancano solo le gambe | `scripts/stand_check.py` | `nmodeller check-glb`, che dà la riga intera | bassa | corretto, non ancora uscito |
+| MM-28 | Capelli ricci, barba corta e basette: ricetta e soglie del controllo mai giudicate su un viso finito | `references/hair-and-fur.md`, `scripts/coat_check.py` | Usare `--kind hair` o `--kind beard` e guardare comunque il viso da vicino: un esito buono non è un giudizio. | media | letto, non ancora provato, correzione in corso |
 
 ## Già risolte
 
@@ -171,6 +150,7 @@ Se le incontri, stai usando una versione vecchia.
 | NM-40 | `join()` perde pezzi senza avviso |
 | NM-41 | Una `def` non si può usare dopo `\|` |
 | NM-42 | Più di 50 argomenti d'aiuto esistono ma non si trovano |
+| NM-43 | Lo spostamento della superficie esiste solo in cottura, non in resa |
 | NM-44 | La simulazione dei capelli non resiste alla torsione |
 | NM-45 | `sub=` di `blobs` non accetta una catena |
 | NM-46 | La mappa radice-punta delle carte non è collegata al materiale |
@@ -189,11 +169,22 @@ Se le incontri, stai usando una versione vecchia.
 | NM-60 | `fit(pose=)` dichiara «nessun punto dentro», ma nel file esportato ce ne sono ancora |
 | NM-61 | Il manto esportato come `.ncactor` esce quasi bianco nel motore |
 | NM-62 | Un GLB semplice ripete la stessa immagine per ogni parte |
+| NE-01 | Lo scatto da riga di comando mostra il riquadro dei fotogrammi al secondo e il logo del motore |
 | NE-02 | L'antialias temporale resta fermo su un solo campione: pelo, baffi e bordi a puntini quadrati |
 | NE-03 | `CreateCloth` con una texture fa cadere il player |
+| NE-04 | Attorno alle luci puntiformi la nebbia disegna un disco a bordo netto e a gradini |
 | NE-05 | La scena si disegna e si fotografa prima che la geometria sia arrivata |
+| NE-06 | Il player Linux avviato da riga di comando parte come server dedicato: i tasti simulati non arrivano al gioco |
+| NE-08 | I livelli di dettaglio automatici si calcolano all'avvio e si rifanno se il processo si chiude prima |
 | NE-09 | `renderProfileValues` fuori posto, o senza profilo `custom`, viene ignorato in silenzio |
+| NE-10 | Un cavo largo un quarto di pixel quasi sparisce |
 | NE-11 | Gli interruttori di pelo, pelle, occhi e TAA non si potevano impostare dal progetto |
+| NE-12 | La diffusione sotto la pelle è spenta sui personaggi animati |
+| NE-13 | `NC_HAIR_DITHER` acceso aggiunge grana quadrettata alle carte con texture |
+| NE-14 | Il pelo non fa ombra dentro la propria massa |
+| NE-15 | Ombre locali a blocchetti e ombre morbide spente nel profilo Balanced |
+| NE-16 | L'ombra di una lampada a punto ha cuciture fra le facce del cubo e gradini a luce radente |
+| NE-17 | Con le ombre in atlante il raggio della sorgente è uno per tutte le lampade |
 | NE-18 | La cornea arriva come un velo grigio sopra l'iride |
 | NE-19 | Il lettore glTF ignora in silenzio le estensioni dei materiali |
 | NE-20 | Un `.ncmat` senza mappe cancella quelle dentro il GLB |
@@ -201,9 +192,11 @@ Se le incontri, stai usando una versione vecchia.
 | NE-22 | La riflessione planare perde ciò che esce dall'inquadratura |
 | NE-23 | Ogni lampada di livello disegna un disco luminoso netto, tagliato dalla scena |
 | NE-24 | `thickness` è descritto in due modi opposti |
+| NE-25 | Il motore non conferma se la diffusione sotto la superficie è stata eseguita |
 | NE-26 | Un valore in più in un nodo di rumore azzera la scala senza avviso |
 | NE-27 | L'occlusione ambientale disegna una cornice scura a destra e in alto |
 | NE-28 | Capelli, occhio, tessuto e vernice del motore non hanno una prova documentata |
+| NE-30 | La striscia d'ombra nel fascio segue l'oggetto in ritardo |
 | NE-33 | `fogScatter` accetta un numero senza avvisare e lo tratta come «vero» |
 | NE-34 | `SetEntityVisible` su una decalcomania o sull'acqua ferma lo script |
 | NE-36 | Il gioco si fermava quando creava un attore col modello mai letto |
@@ -234,7 +227,9 @@ Se le incontri, stai usando una versione vecchia.
 | MM-26 | Nessun controllo trova due parti che si attraversano solo durante un movimento |
 | MM-27 | `route_job.py` richiede i materiali di un personaggio anche quando sono già delegati |
 | MM-29 | `nm_runner.py` respinge le carte di capelli che nascono dentro la testa |
+| MM-30 | Nessuna misura nativa per il passaggio sotto una volta né per il giunto di un bracciolo imbottito |
 | MM-31 | `contact_check.py` si ferma con un errore di programma su un modello troncato |
+| MM-32 | Il danno insegnato per intonaci e lamiere sembra un timbro |
 | MM-33 | La prima ricetta per appoggiare un foglio sulla forma vera lo faceva affondare |
 | MM-34 | La guida delle forme organiche tace su due trappole: anelli lungo gli arti e tagli che portano via le braccia |
 | MM-35 | Nessuna guida dice di giudicare la sagoma di un animale con lo spessore del pelo |
@@ -279,8 +274,10 @@ Se le incontri, stai usando una versione vecchia.
 | NE-37 | `ssao = false` nel progetto veniva ignorato senza dirlo |
 | NE-38 | La posizione di un osso può essere quella di un pezzo con lo stesso nome |
 | NE-39 | Il piano vicino di serie, a 0,30 m, taglia gli oggetti in primo piano senza avviso |
+| NE-40 | A pochi fotogrammi al secondo le texture restano piccole per oltre un minuto |
 | NE-41 | Le mappe normali e di altezza vengono compresse come colori |
 | NM-63 | Materiali pronti: solo undici famiglie, nessuna lucidatura, nessun nome |
+| NM-64 | Un pezzo di legno fatto di più parti ha una sola direzione di vena |
 | MM-37 | La skill quasi non nominava i materiali pronti: i pezzi uscivano a tinta piatta |
 | MM-38 | Occhi spenti nel gioco anche con un modello perfetto: nessuna regola né misura |
 | MM-39 | Nessuna regola sul rilievo e sulla rugosità veri: legno, pietra e stoffa sembrano plastica in ogni motore |
@@ -313,10 +310,33 @@ Se le incontri, stai usando una versione vecchia.
 | NM-84 | «Annulla» dopo una molla, una posa o una clip toglie il passo prima |
 | NM-85 | `mat("pezzo", color=..)` su una riga da sola risponde OK e perde il colore |
 | NM-86 | Un modello tutto a colori piatti passa i controlli in silenzio |
+| NM-87 | Solo il pelo esce con i vertici compressi, il resto del modello in float pieni |
+| NM-88 | I materiali a nodi possono uscire con il disegno e senza rilievo: sembrano plastica, e nessuno avvisa |
+| NM-89 | `retopo` di una mano a pochi triangoli può uscire a 12-46 facce, in silenzio |
+| NM-90 | Nessun controllo dice se un oggetto starebbe in piedi |
+| NM-92 | Un maglione esportato per il gioco mostra una striscia, gradini e un buco sotto l'ascella |
+| NM-93 | Con alcune misure d'occhio `lids()` torna alle palpebre vecchie, in un pezzo solo |
+| NM-94 | Dopo un'unione restano pochi punti che non cambiano la forma |
+| NM-95 | Sotto il tetto di una casa di `building()` il muro e l'ultimo solaio stanno sullo stesso piano |
+| NM-96 | Le case di `building()` sono scatole: tetto senza spessore, finestre senza telaio né davanzale, solai a vista |
+| NM-97 | Fra un'isola e l'altra dell'atlante resta il nero oltre i primi 4 texel |
+| NM-98 | I materiali procedurali escono senza occlusione: un poro riflette il cielo come la superficie piana |
+| NE-43 | Un bordo d'ombra quasi parallelo alla griglia della mappa fa i dentini a sega |
+| NE-47 | Dove una luce sfiora il manto il pelo si riempie di scacchi a bordo netto |
+| NE-56 | La schermata di caricamento finisce nel primo fotogramma di un filmato avviato dal gioco |
+| NE-57 | Rendere solo un intervallo salta gli eventi che lo precedono |
+| NE-58 | L'esposizione automatica si assesta durante la ripresa, non prima |
+| NE-59 | Una traccia camera non può tenere a fuoco un personaggio |
 | NE-62 | Il programma cade mentre si chiude |
 | NE-63 | Uno script che cancella un modello ancora nella scena lo fa liberare due volte |
 | NE-65 | Le risorse di un server dedicato non partono mai |
 | NE-66 | `Lod:addLevel` rifiuta ogni Lod: da script non si possono aggiungere livelli di dettaglio |
+| NE-67 | Un evento mandato dal server in `onPlayerJoined` si perde |
+| NE-70 | La cornea trasparente tinge l'occhio di rosso da mezza distanza |
+| MM-42 | `stand_check.py` dichiara «esportato sdraiato» un oggetto a cui mancano solo le gambe |
+| NM-100 | Nella resa `pbr` la pupilla è grigia e l'iride è velata |
+| NE-82 | Baffi, ciglia e cavi lontani diventano file di puntini |
+| MM-43 | I controlli leggono male i file compatti di NucleonModeller |
 
 ## Le dodici tecniche di resa
 
